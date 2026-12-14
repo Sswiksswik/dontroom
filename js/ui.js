@@ -32,7 +32,7 @@ function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add
 
 // ── 부팅 ──
 async function boot() {
-  U.net = new Net(LOCAL, DEV && qs.has('tab'));
+  U.net = new Net(LOCAL, DEV ? (qs.get('tab') || '') : '');
   try { await U.net.init(); } catch (e) { $('#main').innerHTML = `<div class="screen"><div class="card">연결에 실패했다.<br><span class="small muted">${esc(e.message)}</span></div></div>`; return; }
   const room = (qs.get('room') || '').toUpperCase();
   if (room) {
@@ -51,7 +51,8 @@ function linkFor(code) {
 
 function enter(code, seat) {
   U.code = code; U.pid = seat.pid;
-  history.replaceState(null, '', linkFor(code));
+  const own = new URL(linkFor(code)); if (DEV && qs.get('tab')) own.searchParams.set('tab', qs.get('tab'));
+  history.replaceState(null, '', own.toString());
   U.net.watch(code, onState, onLog);
   U.net.presence(code, U.pid);
   U.net.watchPresence(code, (o) => { U.online = o; renderHeader(); });
