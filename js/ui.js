@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js';
-import * as E from './engine.js';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES } from './data.js';
-import * as MUS from './music.js';
-import { buildEndings } from './endings.js';
-import * as SND from './sound.js';
+import { Net } from './net.js?v=20261215030459';
+import * as E from './engine.js?v=20261215030459';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES } from './data.js?v=20261215030459';
+import * as MUS from './music.js?v=20261215030459';
+import { buildEndings } from './endings.js?v=20261215030459';
+import * as SND from './sound.js?v=20261215030459';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
