@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#15171a">
+<title>0못방</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-th="mono">
+<div id="app">
+  <header id="hdr" hidden></header>
+  <main id="main"></main>
+  <section id="rp" hidden>
+    <div id="rpLog"></div>
+    <div id="rpWait"></div>
+    <form id="rpForm" autocomplete="off">
+      <button type="button" id="lieBtn" hidden>거짓말했다</button>
+      <input id="rpIn" maxlength="300" placeholder="RP 입력" enterkeyhint="send">
+      <button type="submit" id="rpSend">보내기</button>
+    </form>
+  </section>
+  <div id="ticker" hidden></div>
+  <nav id="status" hidden></nav>
+  <nav id="tabs" hidden></nav>
+</div>
+<div id="sheet"></div>
+<div id="modal"></div>
+<div id="fx"></div>
+<div id="toast"></div>
+<script type="module" src="js/ui.js"></script>
+</body>
+</html>

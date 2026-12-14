@@ -1,0 +1,15 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "$code.matches(/^[A-Z2-9]{5}$/)",
+        ".write": "$code.matches(/^[A-Z2-9]{5}$/)",
+        "log": {
+          "$id": { ".validate": "newData.hasChildren(['t']) && (!newData.child('text').exists() || newData.child('text').val().length < 2000)" }
+        }
+      }
+    }
+  }
+}

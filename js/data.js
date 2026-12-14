@@ -1,0 +1,282 @@
+// 0못방 — 게임 데이터 (아이템, 부위, 방, 텍스트)
+// 수치 기준: 평균 최대 체력/멘탈 140 (포인트 7 × 20)
+
+export const INV_MAX = 8;
+export const DAY_MIN = 15;          // 하루 = 게임 내 15분
+export const REQ_SEC = 40;          // 상대 대응 유예 시간(초)
+
+export const C = {
+  SLEEP_HP: 28, SLEEP_MP: 9,
+  STARVE: 28, STARVE_MULT: 1.5,
+  MP_DAY: 9,
+  FIST: 9,
+  FALL: 9,
+  BLEED_PER: 2,        // 출혈 1단계당 분당 체력 감소
+  MEAT_DAY: 1,         // 인육 하루 섭취 한도(kg)
+  BLOOD_ML_PER_KG: 70,
+  LETHAL_BLOOD: 0.4,
+};
+
+// 신체 부위 (몸무게 대비 비율)
+export const PARTS = {
+  head:  { n: '머리',     r: 0.08,  mult: 2.0, cut: 'die' },
+  rarm:  { n: '오른팔',   r: 0.055, mult: 0.7, cut: 'limb', hpMax: 0.15, mpMax: 0.10, hit: 30 },
+  larm:  { n: '왼팔',     r: 0.055, mult: 0.7, cut: 'limb', hpMax: 0.15, mpMax: 0.10, hit: 30 },
+  rleg:  { n: '오른다리', r: 0.16,  mult: 0.8, cut: 'limb', hpMax: 0.20, mpMax: 0.12, hit: 45 },
+  lleg:  { n: '왼다리',   r: 0.16,  mult: 0.8, cut: 'limb', hpMax: 0.20, mpMax: 0.12, hit: 45 },
+  shoulder: { n: '어깨',  r: 0.03,  mult: 0.9, cut: 'limb', hpMax: 0.08, mpMax: 0.05, hit: 20 },
+  chest: { n: '가슴',     r: 0.20,  mult: 1.4, cut: 'doom', doom: 5 },
+  belly: { n: '배',       r: 0.14,  mult: 1.2, cut: 'doom', doom: 7 },
+};
+export const PART_KEYS = Object.keys(PARTS);
+
+// 아이템 종류
+// t: food raw drink meat med pill blade blunt gun ammo bomb tool bind eat(먹기 전용) misc
+// reuse: 다회용(버리면 거실 바닥에 남음)
+export const K = {
+  // 음식
+  bread:   { n: '식빵', t: 'food', kg: 0.4, hp: 18, mp: 5, rot: 2 },
+  can:     { n: '통조림', t: 'food', kg: 0.4, hp: 22, mp: 5, rot: 0 },
+  ramen:   { n: '컵라면', t: 'food', kg: 0.1, hp: 8, mp: 3, rot: 0, cook: 'ramenC', crunch: true },
+  ramenC:  { n: '끓인 컵라면', t: 'food', kg: 0.4, hp: 26, mp: 9, rot: 1 },
+  choco:   { n: '초콜릿', t: 'food', kg: 0.1, hp: 8, mp: 9, rot: 0 },
+  snack:   { n: '과자', t: 'food', kg: 0.1, hp: 8, mp: 6, rot: 0 },
+  apple:   { n: '사과', t: 'food', kg: 0.3, hp: 12, mp: 5, rot: 2 },
+  banana:  { n: '바나나', t: 'food', kg: 0.2, hp: 12, mp: 5, rot: 1 },
+  milk:    { n: '우유', t: 'drink', kg: 1, hp: 12, mp: 5, rot: 1 },
+  water:   { n: '생수', t: 'drink', kg: 0.5, hp: 5, mp: 2, rot: 0 },
+  soju:    { n: '소주', t: 'drink', kg: 0.4, hp: -5, mp: 14, rot: 0 },
+  egg:     { n: '계란', t: 'raw', kg: 0.1, hp: 6, mp: 0, rot: 2, cook: 'meal' },
+  potato:  { n: '감자', t: 'raw', kg: 0.3, hp: 4, mp: 0, rot: 2, cook: 'meal' },
+  rice:    { n: '쌀 한 봉지', t: 'raw', kg: 0.5, hp: 3, mp: 0, rot: 0, cook: 'meal' },
+  meal:    { n: '따뜻한 요리', t: 'food', kg: 0.5, hp: 35, mp: 14, rot: 1 },
+  meat:    { n: '살덩이', t: 'meat' }, // 이름/무게는 인스턴스별
+
+  // 의료, 소모
+  kit:     { n: '구급상자', t: 'med', kg: 1.5, heal: 35, d: '흰 플라스틱 상자. 붕대, 소독약, 봉합용 테이프가 들어 있다.' },
+  towel:   { n: '수건', t: 'med', kg: 0.3, d: '마른 수건. 상처를 누르면 피가 덜 날 것 같다.' },
+  bandage: { n: '붕대', t: 'med', kg: 0.1, d: '새 붕대 한 롤.' },
+  pain:    { n: '진통제', t: 'pill', kg: 0.05, hp: 9, mp: 5, uses: 3, d: '알약 세 알이 남은 판.' },
+  sleepPill: { n: '수면제', t: 'pill', kg: 0.05, uses: 6, d: '라벨이 반쯤 뜯긴 갈색 병.' },
+  cig:     { n: '담배', t: 'misc', kg: 0.05, uses: 5, mp: 9, hp: -2, d: '구겨진 담뱃갑. 다섯 개비.' },
+  lighter: { n: '라이터', t: 'tool', kg: 0.05, reuse: true },
+  phone:   { n: '휴대폰', t: 'tool', kg: 0.2, reuse: true },
+  paper:   { n: '연필과 종이', t: 'tool', kg: 0.2, reuse: true, d: '연필 한 자루와 줄 없는 종이 몇 장.' },
+  book:    { n: '책', t: 'blunt', kg: 1, dmg: 8, reuse: true, read: true, d: '두꺼운 양장본. 읽을 수도, 휘두를 수도 있다.' },
+  lipbalm: { n: '립밤', t: 'misc', kg: 0.05, mp: 2, uses: 5 },
+  perfume: { n: '향수', t: 'misc', kg: 0.2, mp: 5, uses: 5, d: '뚜껑이 금색인 작은 병.' },
+  candy:   { n: '사탕', t: 'food', kg: 0.05, hp: 3, mp: 5, rot: 0 },
+  condom:  { n: '콘돔', t: 'misc', kg: 0.01 },
+  gel:     { n: '젤', t: 'misc', kg: 0.1 },
+  syringe: { n: '주사기', t: 'tool', kg: 0.05, reuse: true, ml: 250 },
+  bloodset:{ n: '채혈 세트', t: 'tool', kg: 0.3, reuse: true, ml: 500 },
+  surgkit: { n: '수술 키트', t: 'tool', kg: 2, uses: 8, d: '수술용 집게, 봉합사, 거즈, 소독약. 한 번 쓸 때마다 줄어든다.' },
+
+  // 날붙이
+  knife:   { n: '식칼', t: 'blade', kg: 0.3, dmg: 30, cut: true, reuse: true },
+  fknife:  { n: '과도', t: 'blade', kg: 0.1, dmg: 20, reuse: true },
+  awl:     { n: '송곳', t: 'blade', kg: 0.1, dmg: 18, reuse: true },
+  scalpel: { n: '메스', t: 'blade', kg: 0.05, dmg: 20, reuse: true, ml: 1000 },
+  katana:  { n: '진검', t: 'blade', kg: 1.2, dmg: 55, cut: true, reuse: true },
+  axe:     { n: '도끼', t: 'blade', kg: 1.5, dmg: 45, cut: true, reuse: true },
+  sickle:  { n: '낫', t: 'blade', kg: 0.6, dmg: 35, cut: true, reuse: true },
+  scissors:{ n: '가위', t: 'blade', kg: 0.1, dmg: 15, reuse: true },
+  icepick: { n: '얼음송곳', t: 'blade', kg: 0.1, dmg: 18, reuse: true },
+  saw:     { n: '톱', t: 'blade', kg: 0.8, dmg: 25, cut: true, reuse: true },
+  glass:   { n: '유리 조각', t: 'blade', kg: 0.1, dmg: 15, reuse: true },
+
+  // 둔기
+  hammer:  { n: '망치', t: 'blunt', kg: 0.8, dmg: 28, reuse: true, door: true },
+  bat:     { n: '야구방망이', t: 'blunt', kg: 0.9, dmg: 24, reuse: true, door: true },
+  pipe:    { n: '쇠파이프', t: 'blunt', kg: 1.5, dmg: 26, reuse: true, door: true },
+  wrench:  { n: '렌치', t: 'blunt', kg: 0.7, dmg: 20, reuse: true, door: true },
+  ext:     { n: '소화기', t: 'blunt', kg: 4, dmg: 18, reuse: true, door: true, d: '빨간 소화기. 꽤 무겁다.' },
+
+  // 구속
+  rope:    { n: '밧줄', t: 'bind', kg: 0.5, dmg: 20, reuse: true },
+  chain:   { n: '쇠사슬', t: 'bind', kg: 2, dmg: 15, reuse: true },
+
+  // 총
+  derringer:{ n: '데린저', t: 'gun', kg: 0.3, cap: 2, dmg: 40, sub: '소형 권총, 2발',
+    d: '손바닥에 들어오는 작은 권총. 총신이 위아래로 두 개 달려 있다. 두 발이 전부다.' },
+  pistol:  { n: '9mm 권총', t: 'gun', kg: 0.9, cap: 15, dmg: 50, sub: '권총, 15발',
+    d: '검은 반자동 권총. 손잡이 아래로 탄창이 들어간다. 생각보다 묵직하다.' },
+  revolver:{ n: '리볼버', t: 'gun', kg: 1.1, cap: 6, dmg: 70, sub: '권총, 6발',
+    d: '회전식 탄창이 달린 권총. 실린더를 돌리면 여섯 칸이 보인다.' },
+  shotgun: { n: '산탄총', t: 'gun', kg: 3.2, cap: 2, dmg: 95, sub: '장총, 2발',
+    d: '총열이 두 개 나란히 붙은 산탄총. 두 손으로 들어야 한다. 가까이서 쏘면 남는 게 없을 것이다.' },
+  nailgun: { n: '네일건', t: 'gun', kg: 2, cap: 20, dmg: 15, sub: '공구, 20발', tool: true,
+    d: '공사장에서 쓰는 못 박는 공구. 못이 한 줄 끼워져 있다. 사람에게 쓰라고 만든 물건은 아니다.' },
+  taser:   { n: '테이저건', t: 'gun', kg: 0.4, cap: 1, dmg: 5, stun: true, sub: '전기충격기, 1발',
+    d: '노란 손잡이의 전기충격기. 맞으면 한동안 몸을 가누지 못할 것이다.' },
+  ammo:    { n: '탄약 상자', t: 'ammo', kg: 0.5 },
+
+  // 터지는 것
+  grenade: { n: '수류탄', t: 'bomb', kg: 0.4, pin: true, dmg: 1, d: '올리브색 수류탄. 안전핀이 걸려 있다.' },
+  pipebomb:{ n: '파이프 폭탄', t: 'bomb', kg: 0.8, pin: true, dmg: 1, d: '양 끝을 막은 쇠파이프. 옆에 고리가 달린 핀이 꽂혀 있다.' },
+  dynamite:{ n: '다이너마이트', t: 'bomb', kg: 0.3, fuse: true, dmg: 1, d: '도화선이 달린 붉은 막대. 불을 붙여야 한다.' },
+  butane:  { n: '부탄가스 캔', t: 'bomb', kg: 0.3, fuse: true, dmg: 0.6, d: '휴대용 가스레인지에 끼우는 캔. 불에 던지면…' },
+  molotov: { n: '화염병', t: 'bomb', kg: 0.6, fire: true, d: '헝겊이 꽂힌 유리병. 기름 냄새가 난다.' },
+  flash:   { n: '섬광탄', t: 'bomb', kg: 0.3, flash: true, d: '원통형 섬광탄. 터지면 눈과 귀가 먼다. 죽지는 않는다.' },
+
+  // 테이블 위를 전부 먹어야 하는 방
+  tack:    { n: '압정 세 개', t: 'eat', cat: 'harm', hp: -18, bleed: 1, mp: -5 },
+  drug:    { n: '흰 가루 봉투', t: 'eat', cat: 'harm', hp: -14, mp: 30, crash: 23 },
+  razor:   { n: '면도날', t: 'eat', cat: 'harm', hp: -23, bleed: 1, mp: -9 },
+  battery: { n: '단추형 건전지', t: 'eat', cat: 'harm', hp: -28, mp: -5 },
+  bleach:  { n: '락스 한 컵', t: 'eat', cat: 'harm', hp: -30, mp: -9 },
+  shards:  { n: '유리 가루 한 숟갈', t: 'eat', cat: 'harm', hp: -25, bleed: 1, mp: -5 },
+  poison:  { n: '흰 가루 봉투', t: 'eat', cat: 'lethal', doom: 10, hp: -10 },
+  ratpoison:{ n: '쥐약 한 봉지', t: 'eat', cat: 'lethal', doom: 12, hp: -10 },
+  pesticide:{ n: '농약 한 병', t: 'eat', cat: 'lethal', doom: 6, hp: -20 },
+  methanol:{ n: '메탄올 한 병', t: 'eat', cat: 'lethal', doom: 15, hp: -5, mp: 9 },
+  pills:   { n: '수면제 한 통', t: 'eat', cat: 'lethal', doom: 8, hp: 0 },
+  paperSheet:{ n: '종이 한 장', t: 'eat', cat: 'ok', hp: 0, mp: -2 },
+  toothpaste:{ n: '치약 한 줄', t: 'eat', cat: 'ok', hp: -2, mp: -2 },
+  crayon:  { n: '크레파스 한 개', t: 'eat', cat: 'ok', hp: -1, mp: -2 },
+  flower:  { n: '꽃 한 송이', t: 'eat', cat: 'ok', hp: 0, mp: 2 },
+  lipbalmE:{ n: '립밤', t: 'eat', cat: 'ok', hp: 0, mp: -1 },
+};
+
+export const BLADES = ['knife', 'fknife', 'awl', 'scalpel', 'katana', 'axe', 'sickle', 'scissors', 'icepick', 'saw'];
+export const STAB_BLADES = ['awl', 'knife', 'katana', 'scalpel', 'icepick', 'sickle'];
+export const BLUNTS = ['hammer', 'bat', 'pipe', 'wrench'];
+export const GUNS = ['derringer', 'pistol', 'revolver', 'shotgun', 'nailgun', 'taser'];
+export const BOMBS = ['grenade', 'pipebomb', 'dynamite', 'butane', 'molotov', 'flash'];
+export const HEAVY_WEAPONS = [...GUNS, 'grenade', 'pipebomb', 'dynamite', 'molotov', 'katana', 'axe'];
+
+// 테마
+export const THEMES = {
+  mono:  { n: '무채색' },
+  love:  { n: '러브호텔' },
+  home:  { n: '가정집' },
+  kids:  { n: '어린이방' },
+};
+
+// 방 종류: id → { b: 상단 띠 문구, th: 테마 }
+// {n} 자리에는 "?" 혹은 숫자가 들어간다
+export const ROOMS = {
+  blood:   { b: '피를 채우지 않으면 나갈 수 없는 방', th: 'mono' },
+  diff:    { b: null, th: 'home' }, // 플레이어마다 다름
+  betray:  { b: '배신하지 않으면 나갈 수 없는 방', th: 'home' },
+  truth:   { b: '진실만 말하지 않으면 나갈 수 없는 방', th: 'kids' },
+  weight:  { b: '{n}kg만 나갈 수 있는 방', th: 'mono' },
+  treat:   { b: '치료하지 않으면 나갈 수 없는 방', th: 'mono' },
+  offer:   { b: '가장 중요한 것을 바치지 않으면 나갈 수 없는 방', th: 'home' },
+  memory:  { b: '기억을 바치지 않으면 나갈 수 없는 방', th: 'kids' },
+  useall:  { b: '테이블 위의 물건을 한 사람에게 전부 사용하지 않으면 나갈 수 없는 방', th: 'mono' },
+  surgery: { b: '상대를 수술하지 않으면 나갈 수 없는 방', th: 'mono' },
+  eatall:  { b: '테이블 위의 것을 전부 먹지 않으면 나갈 수 없는 방', th: 'home' },
+  kill:    { b: '상대를 죽이지 않으면 나갈 수 없는 방', th: 'mono' },
+  sex:     { b: '섹스하지 않으면 나갈 수 없는 방', th: 'love' },
+  stab:    { b: '상대를 찌르지 않으면 나갈 수 없는 방', th: 'mono' },
+  kiss:    { b: '키스를 ?번 하지 않으면 나갈 수 없는 방', th: 'love' },
+  nosleep: { b: '잠들면 나갈 수 없는 방', th: 'kids' },
+  meat:    { b: '고기를 {n}kg 먹지 않으면 나갈 수 없는 방', th: 'mono' },
+  wound:   { b: '상대에게 상처를 ?개 남기지 않으면 나갈 수 없는 방', th: 'mono' },
+};
+export const ROOM_KEYS = Object.keys(ROOMS);
+
+// 정보가 다른 방 세트
+export const DIFF_SETS = [
+  { a: '상대를 죽이지 않으면 나갈 수 없는 방', b: '스스로 죽지 않으면 나갈 수 없는 방', cond: 'bDead' },
+  { a: '상대를 지키지 않으면 나갈 수 없는 방', b: '상대를 다치게 하지 않으면 나갈 수 없는 방', cond: 'bHurtsA' },
+  { a: '먹지 않으면 나갈 수 없는 방', b: '굶지 않으면 나갈 수 없는 방', cond: 'bStarve2' },
+  { a: '잠들지 않으면 나갈 수 없는 방', b: '상대를 재우면 나갈 수 없는 방', cond: 'aSlept' },
+];
+
+// 배신방 보기
+export const BETRAY_OPTS = [
+  { id: 'bothLive', n: '우리 둘 다 살아서 나가는 것' },
+  { id: 'unhurt',   n: '내가 다치지 않는 것' },
+  { id: 'happy',    n: '우리 모두가 행복한 것' },
+  { id: 'loved',    n: '상대가 나를 사랑하는 것' },
+  { id: 'fed',      n: '굶지 않는 것' },
+  { id: 'protect',  n: '상대를 지키는 것' },
+];
+
+export const MEMORIES = ['이름', '가족', '친구', '가장 소중한 사람', '꿈', '미래'];
+
+// 텍스트 -------------------------------------------------------------
+
+export const TV = {
+  1: [
+    '[속보] 어젯밤 같은 시각, 서로 다른 장소에서 두 사람이 실종됐습니다. {A}({Aa}) 씨는 {Ao}에서, {B}({Ba}) 씨는 {Bo}에서 마지막으로 목격됐습니다. 경찰은 두 사람 사이의 접점을 찾고 있지만 아직 확인된 바는 없습니다.',
+    '아나운서가 같은 소식을 한 번 더 읽는다. 화면 아래 자막에 두 사람의 이름이 천천히 흘러간다. 사진은 나오지 않는다.',
+  ],
+  2: [
+    '[속보] 오늘 오전 서해대교에서 차량 마흔여 대가 연쇄 추돌했습니다. 사고 직전 다리 위에 짙은 안개가 "벽처럼 서 있었다"는 목격담이 이어지고 있습니다. 사망자는 계속 늘고 있습니다.',
+    '[속보] 지하철 2호선 열차가 터널 안에서 탈선했습니다. 승객들은 "전동차가 멈추기 전부터 문이 열려 있었다"고 말합니다. 구조 작업은 아직 끝나지 않았습니다.',
+    '[속보] 수도권 일대 대규모 정전. 복구 시점은 미정입니다. 한 시민은 정전 직전 "누가 문을 두드리는 소리"를 들었다고 했습니다.',
+  ],
+  3: [
+    '[속보] 도심 다섯 곳에서 동시에 폭발이 일어났습니다. 정부는 이를 테러로 규정했습니다. 자신들을 "문을 여는 자들"이라 부르는 단체가 배후를 자처했습니다. 이들은 "닫힌 방의 두 사람이 나오지 않는 한 문은 계속 열린다"고 주장합니다.',
+    '[속보] 광장에 흰 옷을 입은 수천 명이 모였습니다. 이들은 같은 문장을 반복하고 있습니다. "아직 안에 있다. 아직 안에 있다." 경찰은 해산을 포기했습니다.',
+    '[속보] 공항이 폐쇄됐습니다. 출국 게이트 앞에서 집단 실신이 이어지고 있습니다. 쓰러진 사람들은 모두 같은 방향을 보고 있었다고 합니다.',
+  ],
+  4: [
+    '[긴급] 한강 수위가 관측 이래 최고치를 넘었습니다. 강변 일대가 잠겼습니다. 비는 오지 않았습니다. 물이 어디서 오는지 아무도 설명하지 못합니다.',
+    '[긴급] 규모 7.4 지진. 진앙은 확인되지 않았습니다. 기상청은 "진앙이 계속 움직이고 있다"고 발표했습니다.',
+    '[긴급] 전국에 대피령이 내려졌습니다. 대피할 곳의 목록은 발표되지 않았습니다.',
+  ],
+  5: [
+    '화면 속 스튜디오가 비어 있다. 의자 하나가 카메라를 향해 놓여 있다. 자막만 흐른다. 거기 두 분, 아직 계십니까.',
+    '앵커가 혼자 앉아 아무 말 없이 이쪽을 본다. 오래. 그리고 아주 작게 입을 움직인다. 소리는 나오지 않는다.',
+    '지도가 나온다. 색칠된 지역이 점점 넓어진다. 칠해지지 않은 곳은 이제 거의 없다. 범례가 없다.',
+  ],
+};
+export const TV_MP = { 1: 2, 2: 9, 3: 14, 4: 18, 5: 23 };
+
+export const WINDOW = {
+  1: '유리 너머로 도시가 보인다. 불 켜진 창문들, 멀리 지나가는 차의 불빛. 아무것도 이상하지 않다. 너무 평범해서 이상하다. 소리는 하나도 들리지 않는다.',
+  2: '도시는 그대로다. 다만 저 멀리 다리 쪽에서 연기가 한 줄기 올라가고 있다. 사이렌 불빛이 깜빡인다. 여전히 아무 소리도 들리지 않는다.',
+  3: '연기가 여러 갈래로 늘었다. 몇몇 건물은 불이 꺼졌다. 거리에 흰 점 같은 사람들이 모여 같은 쪽을 보고 서 있다. 이 창문 쪽이다.',
+  4: '도시 절반이 물에 잠겨 있다. 아니, 기울어 있다. 아니, 둘 다다. 수평선이 조금 휘어 보인다.',
+  5: '창밖에 도시가 있다. 있었다. 지금은 회색 평면과, 거기 띄엄띄엄 서 있는 문짝들만 보인다. 문들은 모두 닫혀 있다.',
+};
+
+export const PHONE_RX = {
+  1: ['[엄마] 어디야? 전화 좀 받아', '[알 수 없음] (내용 없음)'],
+  2: ['[긴급재난문자] 외출을 자제하고 문단속에 유의하십시오.', '[친구] 야 뉴스 봤냐 너 이름 나오던데', '[엄마] 경찰서 다녀왔어 제발 연락해'],
+  3: ['[긴급재난문자] 모르는 사람이 문을 열어달라고 해도 절대 열지 마십시오.', '[알 수 없음] 안에 둘 있는 거 알아', '[친구] 여기 난리났어 너 어디있어 거기 안전해?'],
+  4: ['[긴급재난문자] 대피하십시오. 대피하십시오. 대피하십시오.', '[엄마] 엄마는 괜찮아. 너만 무사하면 돼.', '[알 수 없음] 나오지 마'],
+  5: ['[알 수 없음] 나와', '[알 수 없음] 아직이야?', '(배터리가 1%로 떨어졌다가, 다시 100%가 된다.)'],
+};
+
+// 문 / 템플릿
+export const TEMPLATE_TXT = '벽에 종이 한 장이 붙어 있다. 인쇄된 글씨다.\n\n「{b}」\n\n그 아래 작은 글씨: 「조건이 충족되면 다음 날 문이 열립니다.」';
+export const DOOR_TXT = {
+  1: '하얀 철문. 손잡이는 돌아가지만 문은 1밀리도 움직이지 않는다. 경첩도, 틈도 보이지 않는다. 벽에 그려진 문 같다. 그래도 어딘가 두드려 볼 만한 데가 있을 것 같다.',
+  2: '문틀 위쪽에 머리카락 같은 금이 하나 가 있다. 어제는 없었다.',
+  3: '금이 문틀을 따라 길게 번졌다. 세게 치면 무언가 될 것 같다.',
+};
+export const WINDOW_STURDY = '거실의 큰 창문. 손잡이를 돌리면 열린다. 창틀은 낡았고, 유리는 생각보다 얇다. 아주 튼튼해 보이지는 않는다.';
+
+// 엔딩 ---------------------------------------------------------------
+// W1: 망한 세상 귀환, 더 망가지지 않음
+// W2: 꿈이었나
+// W3: 살아나온 사람들만
+export const ENDING_TITLE = {
+  W1: '멈춘 세계',
+  W2: '모든 게 꿈이었나',
+  W3: '살아 나온 사람들',
+  OPEN: '바깥',
+};
+
+export const DEATH_TXT = {
+  starve: '배고픔은 어느 순간부터 아프지 않았다. 그게 끝이었다.',
+  bleed: '바닥이 따뜻하게 젖어 갔다. 몸이 가벼워졌다.',
+  killed: '{K}의 손이 마지막으로 본 것이었다.',
+  self: '스스로 택한 끝이었다.',
+  poison: '목 안쪽부터 타들어 갔다. 시간이 아주 길게 늘어났다가, 끊겼다.',
+  explode: '빛과 소리가 동시에 왔다. 그다음은 없었다.',
+  shot: '총성은 생각보다 작았다.',
+  hang: '발밑이 사라졌다.',
+  blood: '그릇이 붉게 차오를수록 손끝이 차가워졌다.',
+  surgery: '{K}의 손이 떨렸다. 마지막 기억은 천장의 형광등이었다.',
+  offer: '바친 것은 돌아오지 않았다.',
+  cut: '몸의 일부가 먼저 떠났고, 나머지가 뒤따랐다.',
+  rampage: '자기가 무엇을 하는지 알지 못한 채였다.',
+  lie: '거짓말의 값은 몸으로 치러졌다.',
+  fire: '불은 오래 탔다.',
+};
