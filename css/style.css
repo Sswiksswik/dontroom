@@ -374,3 +374,13 @@ body[data-walk="7"] #app, body[data-walk="8"] #app, body[data-walk="9"] #app { f
 /* 기다리는 화면 팁 */
 .tip { text-align: center; font-size: 13px; opacity: .55; margin-top: 18px; padding: 0 16px; line-height: 1.6; transition: opacity .35s; min-height: 2.6em; }
 .tip.fade { opacity: 0; }
+
+/* 창밖 걷기: 맵 위에 글자, 위쪽 화살표로 나아가기 */
+.walkMap { position: relative; }
+.walkMap .wUp { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; background: none; border: 0; color: var(--ink); cursor: pointer; padding: 4px 14px; }
+.walkMap .wUp .ar { font-size: 34px; line-height: 1; }
+.walkMap .wUp small { font-size: 11px; opacity: .6; }
+.walkMap .wUp:active { transform: translateX(-50%) translateY(-3px); }
+.walkMap .wTxt { position: absolute; left: 8%; right: 8%; bottom: 40px; text-align: center; font-size: 14px; line-height: 1.6; color: var(--ink); }
+.walkMap .walkN { position: absolute; right: 10px; top: 8px; font-size: 12px; }
+.walkMap .wBack { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); background: none; border: 0; color: var(--mute); font-size: 13px; padding: 6px 12px; cursor: pointer; }
