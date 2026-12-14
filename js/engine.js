@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215041235';
+} from './data.js?v=20261215042345';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -93,7 +93,7 @@ export function itemName(S, iid, viewer) {
     const base = `${it.ofName}의 ${PARTS[it.part]?.n || '몸'} 살덩이`;
     return `${it.drained ? '핏물이 빠진 ' : ''}${it.cooked ? '구운 ' : ''}${base} ${it.kg}kg${it.rot ? ' (썩음)' : ''}`;
   }
-  let n = k.n;
+  let n = it.name || k.n;
   if (k.t === 'gun') {
     const seen = viewer && S.p[viewer]?.seen?.[iid];
     n = seen ? `${k.n}(${k.sub})` : '총 한 자루';
@@ -139,7 +139,15 @@ function addMp(G, p, v, key) {
   if (v > 0 && key && !once(p, key)) return 0;
   const before = p.mp;
   p.mp = clamp(Math.round(p.mp + v), 0, p.mpMax);
-  if (p.mp <= 0 && before > 0 && p.alive) breakMind(G, p);
+  if (p.mp <= 0 && before > 0 && p.alive) {
+    if (!p.did.mindRoll) {
+      p.did.mindRoll = 1;
+      const r = d10(), b = lb(p);
+      G.dice(`${p.name} 정신 버티기 (하루 한 번): 1d10=${r}${fmtB(b)} → ${r + b} · ${r + b >= 7 ? '성공' : '실패'} (7 이상)`);
+      if (r + b >= 7) { p.mp = 1; G.priv(pidOf(G.S, p), '무너지기 직전에 겨우 정신을 붙잡았다.', { warn: true }); return p.mp - before; }
+    }
+    breakMind(G, p);
+  }
   return p.mp - before;
 }
 function addHp(p, v) { p.hp = clamp(Math.round(p.hp + v), 0, p.hpMax); }
@@ -152,6 +160,12 @@ function hurt(G, tgtPid, amt, o = {}) {
   amt = Math.max(0, Math.round(amt));
   if (amt > 0 && p.sleep && !(o.cause === 'starve') && !p.calmed) { p.sleep = false; p.sedated = 0; p.wakeAt = null; G.log(`${josa(p.name, '이')} 고통에 잠에서 깼다.`); }
   p.hp = Math.max(0, p.hp - amt);
+  if (p.hp <= 0 && !p.deathRolled) {
+    p.deathRolled = 1;
+    const r = d10(), b = lb(p);
+    G.dice(`${p.name} 죽음 버티기 (한 판에 한 번): 1d10=${r}${fmtB(b)} → ${r + b} · ${r + b >= 7 ? '성공' : '실패'} (7 이상)`);
+    if (r + b >= 7) { p.hp = 1; G.log(`${josa(p.name, '이')} 쓰러지기 직전에 이를 악물고 버텼다.`, { big: true }); }
+  }
   if (o.bleed && p.alive) { p.bleed = (p.bleed || 0) + o.bleed; if (o.by && o.by !== tgtPid) p.bleedBy = o.by; }
   if (o.by && o.by !== tgtPid && amt > 0) {
     S.w.f.hurt = S.w.f.hurt || {};
@@ -236,6 +250,7 @@ function newDay(G, opt = {}) {
     else if (!p.broken) addMp(G, p, -C.MP_DAY);
     if (p.calmed) { p.broken = false; p.calmed = false; p.mp = Math.max(1, p.mp); if (p.mp < 1) p.mp = 1; p.mp = 1; G.priv(pid, '긴 잠에서 깼다. 머리가 텅 비어 있다. 그래도 지금은 내가 나다.'); }
     if (p.crash) { addMp(G, p, -p.crash); p.crash = 0; }
+    if (p.bleed > 0 && !p.inner) { const r = d10(), b = lb(p); if (r + b >= 6) { p.bleed -= 1; G.priv(pid, `밤사이 피가 조금 굳었다. (자연 지혈 1d10=${r}${fmtB(b)} → ${r + b} 성공)`); } }
     p.ate = false; p.did = {}; p.sleep = false; p.vigil = false; p.sedated = 0; p.wakeAt = null; p.drunk = 0; p.meatToday = 0; p.subdued = null; p.kissed = false;
   }
   // 부패
@@ -251,15 +266,36 @@ function newDay(G, opt = {}) {
   }
   // 방별 하루 훅
   dayHook(G);
+  morningLuck(G);
   S.day++; S.dayStart = G.now; S.spent = 0; S.tickMin = 0;
   G.logs.push({ t: 'day', text: `DAY ${S.day}`, ts: G.now });
   G.fx('day');
   if (S.w.cond && !S.w.open && S.w.condDay < S.day) { S.w.open = true; G.log('문 너머에서 철컥, 하고 무언가 풀리는 소리가 났다.', { big: true }); G.fx('unlock'); }
+  if (S.w.morningNote) { G.sys(S.w.morningNote); S.w.morningNote = null; }
+  if (S.w.morningBad) { const ev = S.w.morningBad; S.w.morningBad = null; runEvent(G, ev); }
   if (S.day === 2) G.sys('창문이 오늘따라 약해 보인다.');
   if (S.day === 3) G.sys('문틀의 금이 길게 번져 있다.');
   checkCond(G); checkEnd(G);
 }
 
+// 아침의 운: 두 사람 행운 평균. 높으면 물건·음식 1~2개, 낮으면 나쁜 일
+function morningLuck(G) {
+  const S = G.S; const act = PIDS.filter((q) => active(S.p[q])); if (!act.length) return;
+  const avg = act.reduce((a, q) => a + lb(S.p[q]), 0) / act.length;
+  const r = d10() + Math.round(avg);
+  if (r >= 8) {
+    const n = r >= 11 ? 2 : 1;
+    for (let i = 0; i < n; i++) {
+      const k = pick(['bread', 'can', 'choco', 'egg', 'ham', 'kimchi', 'apple', 'candle', 'vitamin', 'bandage', 'water', 'cards']);
+      const food = ['food', 'raw', 'drink'].includes(K[k].t);
+      const id = newItem(S, k, K[k].uses ? { uses: K[k].uses } : {});
+      (food ? S.w.store : S.w.floor).push(id);
+    }
+    S.w.morningNote = '밤사이 방 어딘가에 처음 보는 것이 생겼다. ' + (n > 1 ? '두 개다.' : '');
+  } else if (r <= 3) {
+    S.w.morningBad = pick(['blackout', 'voice', 'tv', 'cold']);
+  }
+}
 function dayHook(G) {
   const S = G.S, R = S.room;
   if (R.type === 'truth' && S.day + 1 >= 3) setCond(G);
@@ -1090,8 +1126,14 @@ function idleEvent(G) {
   S.lastAct = G.now;
   const act = PIDS.filter((q) => active(S.p[q]));
   if (!act.length) return;
+  const avg = act.reduce((a, q) => a + lb(S.p[q]), 0) / act.length;
+  const good = ['food', 'thing', 'knock', 'drip', 'daynight'], bad = ['blackout', 'voice', 'tv', 'cold', 'paper', 'flicker'];
+  const pGood = clamp(0.4 + avg * 0.12, 0.15, 0.8); // 행운이 높을수록 좋은 일이 더 자주
+  runEvent(G, Math.random() < pGood ? pick(good) : pick(bad));
+}
+function runEvent(G, ev) {
+  const S = G.S; const act = PIDS.filter((q) => active(S.p[q])); if (!act.length) return;
   const one = pick(act), p1 = S.p[one];
-  const ev = pick(['blackout', 'knock', 'voice', 'food', 'paper', 'tv', 'flicker', 'drip', 'thing', 'cold', 'daynight']);
   switch (ev) {
     case 'blackout': G.log('불이 나갔다. 완전한 어둠. …몇 초 뒤, 형광등이 다시 켜졌다. 뭔가 자리가 바뀐 것 같다.', { big: true }); G.fx('lights'); for (const q of act) addMp(G, S.p[q], -5); break;
     case 'knock': G.log('현관 쪽에서 노크 소리가 났다. 세 번. 그리고 조용해졌다.', { big: true }); G.fx('knock'); break;
@@ -1199,13 +1241,19 @@ function eatEffects(G, pid, iid, fromOther) {
   if (it.k === 'meat') {
     if ((p.meatToday || 0) >= C.MEAT_DAY) { G.priv(pid, '목구멍이 거부한다. 오늘은 더 넘어가지 않는다.'); return false; }
     p.meatToday = (p.meatToday || 0) + 1; it.kg -= 1; S.w.meatEaten = (S.w.meatEaten || 0) + 1;
-    if (it.rot) { hurt(G, pid, 20, { cause: 'poison' }); addMp(G, p, -14); G.log(`${josa(p.name, '이')} 썩은 살점을 삼켰다.`); }
+    if (it.rot && d10() + lb(p) < 6) { hurt(G, pid, 20, { cause: 'poison' }); addMp(G, p, -14); G.log(`${josa(p.name, '이')} 썩은 살점을 삼켰다. 속이 뒤집힌다.`); }
+    else if (it.rot) { addMp(G, p, -14); G.log(`${josa(p.name, '이')} 썩은 살점을 삼켰다. 이상하게 아무렇지도 않다.`); }
     else { addHp(p, it.cooked ? 15 : 10); addMp(G, p, it.cooked ? -5 : -14); G.log(`${josa(p.name, '이')} ${it.ofName}의 ${PARTS[it.part].n}을(를) 1kg 먹었다.`); }
     p.ate = true;
     if (it.kg <= 0) { for (const q of PIDS) { const pp = S.p[q]; if (pp) { const j = pp.inv.indexOf(iid); if (j >= 0) pp.inv.splice(j, 1); } } delete S.it[iid]; }
     return true;
   }
-  if (it.rot) { hurt(G, pid, 15, { cause: 'poison' }); addMp(G, p, -5); G.priv(pid, `${josa(k.n, '은')} 상해 있었다. 속이 뒤집힌다.`); }
+  if (it.rot) {
+    const r = d10(), b = lb(p), ok = r + b >= 6;
+    G.dice(`${p.name} 상한 음식: 1d10=${r}${fmtB(b)} → ${r + b} · ${ok ? '무사' : '탈남'} (6 이상)`, { to: pid });
+    if (ok) { addHp(p, Math.round((k.hp || 0) / 2)); G.priv(pid, `${josa(itemName(S, iid, pid), '은')} 상해 있었지만, 다행히 탈이 나지 않았다.`); }
+    else { hurt(G, pid, 15, { cause: 'poison' }); addMp(G, p, -5); G.priv(pid, `${josa(itemName(S, iid, pid), '은')} 상해 있었다. 속이 뒤집힌다.`); }
+  }
   else { addHp(p, (k.hp || 0) + (it.bonus || 0) + (it.hpX || 0)); if (it.mpX) addMp(G, p, it.mpX, 'eat'); if (k.mp > 0) addMp(G, p, k.mp, 'eat'); else if (k.mp < 0) addMp(G, p, k.mp); G.priv(pid, `${josa(k.n, '을')} ${k.t === 'drink' ? '마셨다' : '먹었다'}.`); }
   if (k.alc && !it.rot) { p.drunk = (p.drunk || 0) + k.alc; G.priv(pid, p.drunk >= 3 ? '세상이 기울어 있다. 손에 힘이 들어가지 않는다.' : '얼굴이 달아오른다. 조금 취했다.'); }
   if (k.t !== 'drink' || it.k === 'milk') p.ate = true;
@@ -1244,6 +1292,7 @@ function cookMany(G, pid, iids) {
   const uniq = [...new Set(kinds)].sort();
   let out = RECIPES[uniq.join('+')] || 'dMystery';
   const extra = {};
+  if (out === 'dMystery') { const ns = uniq.map((k) => K[k].n.replace(' 한 봉지', '').replace('통조림 ', '')); extra.name = ns.length === 1 ? `익힌 ${ns[0]}` : ns.length === 2 ? `${josa(ns[0], '과')} ${ns[1]}` : `${josa(ns[0], '과')} ${ns[1]}, 그리고 ${josa(ns[2], '을')} 곁들인 요리`; }
   if (kinds.length > uniq.length) extra.hpX = (kinds.length - uniq.length) * 8; // 같은 재료를 더 넣으면 양이 늘어난다
   if (out === 'dMystery') { extra.hpX = (extra.hpX || 0) + Math.round(kinds.reduce((a, k) => a + (K[k].hp || 2), 0) * 1.6); extra.mpX = 3; }
   if (rotten) extra.rot = 1;
@@ -1251,7 +1300,7 @@ function cookMany(G, pid, iids) {
   for (const i of iids) removeItem(S, p, i);
   const id = newItem(S, out, extra); p.inv.push(id);
   addMp(G, p, 5, 'cook');
-  G.log(`${josa(p.name, '이')} ${josa(kinds.map((k) => K[k].n).join(', '), '으로')} ${josa(K[out].n, '을')} 만들었다.`);
+  G.log(`${josa(p.name, '이')} ${josa(kinds.map((k) => K[k].n).join(', '), '으로')} ${josa(extra.name || K[out].n, '을')} 만들었다.`);
   return spend(G, 3);
 }
 function cook(G, pid, iid) {
@@ -1631,7 +1680,10 @@ function phys(G, pid, kind) {
       if (db) { S.w.f.hit[`${pid}>${q}`] = 1; hurt(G, q, db, { by: pid, cause: 'killed' }); }
       if (da) hurt(G, pid, da, { by: q, cause: 'killed' });
       const winner = (lossB >= 3 || db >= 30 || db > da) ? pid : q, loser = other(winner);
-      if (S.p[loser].alive && S.p[winner].alive) { S.p[loser].subdued = { by: winner, day: S.day }; G.log(`${josa(S.p[winner].name, '이')} ${josa(S.p[loser].name, '을')} 바닥에 짓눌렀다. 제압했다.`); }
+      if (S.p[loser].alive && S.p[winner].alive) {
+        S.p[loser].subdued = { by: winner, day: S.day }; G.log(`${josa(S.p[winner].name, '이')} ${josa(S.p[loser].name, '을')} 바닥에 짓눌렀다. 제압했다.`);
+        if (contest(G, winner, loser, 0, 0, '치명타 (행운 대항)')) { hurt(G, loser, 15, { by: winner, cause: 'killed' }); G.log(`${josa(S.p[winner].name, '이')} 급소를 정확히 쳤다.`, { big: true }); G.fx('hit'); }
+      }
       for (const x of [pid, q]) if (S.p[x].alive) addMp(G, S.p[x], -5);
       if (p.alive) addMp(G, p, -3);
       checkCond(G); return spend(G, 2);
