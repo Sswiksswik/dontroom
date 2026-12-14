@@ -1,6 +1,6 @@
 /* 0못방 — 선 없이 색과 명암 대비로만. 모바일: 방 위 / 대화 아래, PC: 소지품 | 방 | 대화 */
-@font-face { font-family: 'ChosunGs'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/ChosunGs.woff') format('woff'); font-display: swap; }
-@font-face { font-family: 'ChosunSm'; src: url('../fonts/ChosunSm.woff2') format('woff2'), url('../fonts/ChosunSm.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'ChosunKm'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/ChosunKm.woff') format('woff'); font-display: swap; }
+@font-face { font-family: 'ChosunSm'; src: url('../fonts/ChosunSm.ttf') format('truetype'); font-display: swap; }
 @font-face { font-family: 'ChosunNm'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_one@1.0/Chosunilbo_myungjo.woff') format('woff'); font-display: swap; }
 
 :root {
@@ -10,7 +10,7 @@
   --warn: #8b2e2e; --warnBg: #ecd9d7; --me: #121416; --you: #7a828a;
   --r: 6px;
   --f: 'ChosunSm', 'ChosunNm', 'Noto Serif KR', 'Apple SD Gothic Neo', serif;
-  --fh: 'ChosunGs', 'ChosunSm', 'ChosunNm', serif;
+  --fh: 'ChosunKm', 'ChosunSm', 'ChosunNm', serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 body[data-th="love"] { --bg: #efe5e8; --floor: #f8f2f4; --zone: #e4d2d8; --zoneHi: #d6bcc5; --panel: #f8f2f4; --soft: #e9dce1; --ink: #3a2930; --mute: #957d85; --acc: #7d4a59; --accInk: #fbf2f5; --ban: #5c3a46; --banInk: #f6eaee; --warn: #8f3045; --warnBg: #eed6dc; --me: #7d4a59; --you: #b0909a; }
@@ -255,3 +255,41 @@ body.lightsoff #app { filter: brightness(.3); transition: filter 1.5s; }
 .ending .tx { white-space: pre-wrap; font-size: 15.5px; line-height: 1.9; }
 .ending .who { font-size: 12px; color: var(--mute); letter-spacing: .1em; }
 .relTag { display: inline-block; background: var(--zone); border-radius: 4px; padding: 1px 8px; font-size: 12.5px; }
+
+/* 장면 (자르기, 관계, 수술, 교수대: 검게 / 폭발물: 긴장) */
+.scene { min-height: 100%; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 30px 20px; text-align: center; }
+.scene.dark { background: #050506; color: #9a9ea3; }
+.scene.tense { background: var(--warnBg); color: var(--warn); }
+.scene .sl { font-family: var(--fh); font-size: 19px; line-height: 1.5; color: inherit; }
+.scene .st { font-family: var(--mono); font-size: 28px; letter-spacing: .1em; }
+.scene .sh { font-size: 12.5px; opacity: .7; }
+.scene .btn.ghost { width: auto; color: inherit; opacity: .6; }
+.scene .btn.ghost:hover { background: rgba(255,255,255,.06); opacity: 1; }
+body.in-dark #roomPane { background: #050506; }
+body.in-scene #invView, body.in-scene #paneTabs { opacity: .35; pointer-events: none; }
+a.btn { text-decoration: none; color: inherit; }
+
+/* ── 도형 최소화: 누를 수 있는 것만 면을 가진다 ── */
+.card { background: transparent; padding: 4px 0; }
+.li.item { background: transparent; padding-left: 0; padding-right: 0; min-height: 40px; }
+.notice { background: transparent; padding: 4px 0; color: var(--mute); }
+.notice.warn { background: transparent; color: var(--warn); }
+#status { background: transparent; }
+#chatPane { background: var(--bg); }
+#rpForm { background: transparent; }
+#rpIn { background: var(--soft); }
+.m { background: transparent; padding: 2px 0; border-radius: 0; max-width: 92%; }
+.m.me { background: transparent; color: var(--acc); text-align: right; }
+.m.me .who { color: var(--mute); opacity: 1; }
+.n.priv { background: transparent; padding: 0 0 0 0; }
+.n.priv.warn { background: transparent; }
+.plan { background: transparent; }
+.relTag { background: transparent; padding: 0; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--zoneHi); }
+.back { background: transparent; padding: 6px 2px; color: var(--mute); }
+.back:hover { background: transparent; color: var(--ink); }
+.btn.ghost { background: transparent; }
+.slot.empty { background: transparent; outline: 0; }
+#sheet .pane, #modal .box, #offline .box { background: var(--bg); }
+.chip:hover { background: transparent; }
+.chip:hover .av { filter: brightness(1.15); }
+@media (min-width: 900px) { #side { background: transparent; } }

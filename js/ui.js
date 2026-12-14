@@ -79,6 +79,7 @@ function renderTitle() {
       <div class="field"><label>코드로 참가</label><input id="joinCode" maxlength="5" placeholder="ABCDE" style="text-transform:uppercase;font-family:var(--mono);letter-spacing:.2em;font-size:18px"></div>
       <button class="btn" data-k="${hk('main', () => join($('#joinCode').value))}">참가하기</button>
     </div>
+    <a class="btn ghost" href="music.html" target="_blank">배경음악만 듣기</a>
     <div class="sub center small">폭력, 죽음, 성적인 암시가 나옵니다. 친구끼리 하세요.</div>
   </div>`;
   $('#optRel').addEventListener('change', (e) => { $('#optRelC').hidden = e.target.value !== '__custom'; });
@@ -318,7 +319,6 @@ function renderPlay() {
 }
 function renderPaneTabs() {
   resetH('pt');
-  document.body.classList.toggle('tab-inv', U.tab === 'inv');
   const n = me()?.inv.length || 0;
   $('#paneTabs').innerHTML = `<button class="${U.tab === 'room' ? 'on' : ''}" data-k="${hk('pt', () => setTab('room'))}">방</button><button class="${U.tab === 'inv' ? 'on' : ''}" data-k="${hk('pt', () => setTab('inv'))}">소지품 ${n}/${INV_MAX}</button>`;
 }
@@ -337,10 +337,11 @@ function renderHeader() {
 }
 function updateTimer() {
   const S = U.S, el = $('#timer'); if (!el || !S || S.phase !== 'play') return;
+  const sl = $('#sceneLeft'); if (sl && S.scene) { const left = Math.max(0, Math.ceil((S.scene.until - U.net.now()) / 1000)); sl.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; }
   const gm = E.gameMinute(S, U.net.now()); const len = S.opts.fast ? 60000 : 900000;
   const remMs = Math.max(0, (DAY_MIN - gm) / DAY_MIN * len);
   const m = Math.floor(remMs / 60000), s = Math.floor(remMs / 1000) % 60;
-  el.textContent = `${S.pausedAt ? '⏸ ' : ''}${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  el.textContent = `${E.frozen(S) ? '⏸ ' : ''}${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 function statusTags(p) {
@@ -378,9 +379,23 @@ function notices() {
   }
   return out.join('');
 }
+function renderScene() {
+  const S = U.S, sc = S.scene;
+  const left = Math.max(0, Math.ceil((sc.until - U.net.now()) / 1000));
+  const mm = Math.floor(left / 60), ss = left % 60;
+  return `<div class="scene ${sc.dark ? 'dark' : 'tense'}">
+    <div class="sl">${esc(sc.label || '')}</div>
+    <div class="st" id="sceneLeft">${mm}:${String(ss).padStart(2, '0')}</div>
+    <div class="sh">${sc.dark ? '화면이 어둡다. 아래에서 대화할 수 있다.' : '곧 터진다.'}</div>
+    <button class="btn ghost" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'sceneEnd' }).then(errT))}">바로 결과 보기</button>
+  </div>`;
+}
 function renderView() {
   resetH('rv');
   const S = U.S, p = me();
+  document.body.classList.toggle('in-scene', !!S.scene); document.body.classList.toggle('in-dark', !!(S.scene && S.scene.dark));
+  if (S.scene) { $('#roomView').innerHTML = renderScene(); return; }
+  if (U.tab === 'inv' && narrow()) { $('#roomView').innerHTML = notices() + invHtml('rv'); return; }
   const top = U.stack[U.stack.length - 1];
   let html = notices();
   if (top.v === 'map') html += renderMap();
@@ -433,8 +448,7 @@ function goZone(z) {
   U.stack = [{ v: 'map' }, { v: 'zone', z }];
   renderView();
 }
-function renderInv() {
-  resetH('iv');
+function invHtml(ns) {
   const S = U.S, p = me();
   const slots = [];
   for (let i = 0; i < INV_MAX; i++) {
@@ -442,11 +456,13 @@ function renderInv() {
     if (!iid) { slots.push('<div class="slot empty"></div>'); continue; }
     const k = K[S.it[iid]?.k] || {};
     const danger = ['blade', 'blunt', 'gun', 'bomb', 'bind'].includes(k.t);
-    slots.push(`<div class="slot ${danger ? 'danger' : ''}" data-k="${hk('iv', () => openItem(iid))}">${esc(E.itemName(S, iid, U.pid))}</div>`);
+    slots.push(`<div class="slot ${danger ? 'danger' : ''}" data-k="${hk(ns, () => openItem(iid))}">${esc(E.itemName(S, iid, U.pid))}</div>`);
   }
-  $('#invView').innerHTML = `<div class="invTitle">소지품 <small>${p.inv.length}/${INV_MAX} · ${p.kg}kg</small></div><div class="inv">${slots.join('')}</div>
+  return `<div class="invTitle">소지품 <small>${p.inv.length}/${INV_MAX} · ${p.kg}kg</small></div><div class="inv">${slots.join('')}</div>
     <div class="small muted" style="margin-top:8px">누르면 지금 있는 곳(${E.ZONES[p.zone]?.n || ''}) 기준으로 할 수 있는 것이 뜬다.</div>`;
 }
+function renderInv() { resetH('iv'); $('#invView').innerHTML = invHtml('iv'); }
+const narrow = () => window.innerWidth < 900;
 
 // ── 시트 ──
 function openSheet(fn) { U.sheet = () => { resetH('sh'); fn(); }; U.sheet(); $('#sheet').classList.add('on'); }
@@ -457,6 +473,7 @@ function sheetHtml(title, inner) {
 }
 function openItem(iid) {
   const S = U.S; const it = S.it[iid];
+  if (S.scene) return toast('지금은 할 수 없다.');
   if (it && K[it.k]?.t === 'gun' && !me().seen[iid]) U.net.act(U.code, U.pid, { t: 'inspect', iid });
   openSheet(() => {
     const S2 = U.S; if (!S2.it[iid] || !me().inv.includes(iid)) return closeSheet();
@@ -470,6 +487,7 @@ function actButtonsSheet(acts) {
   return `<div class="stack">${acts.map((a) => `<button class="btn act ${a.warn ? 'warn' : ''}" ${a.disabled ? 'disabled' : ''} data-k="${hk('sh', () => doAct(a))}"><span class="lbl">${esc(a.label)}${a.note || a.disabled ? `<small>${esc(a.disabled || a.note)}</small>` : ''}</span>${a.cost >= 1 ? `<span class="cost">${a.cost}분</span>` : ''}</button>`).join('')}</div>`;
 }
 function openPartner() {
+  if (U.S.scene) return toast('지금은 할 수 없다.');
   openSheet(() => {
     const S = U.S; const v = E.partnerView(S, U.pid); const o = pt();
     const can = E.canAct(S, U.pid);
@@ -717,6 +735,7 @@ function playFx(name) {
   const fx = $('#fx');
   if (['hit', 'stab', 'cut', 'gun', 'explode'].includes(name)) { const a = $('#app'); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake'); }
   if (['gun', 'explode'].includes(name)) { const f = document.createElement('div'); f.className = 'flash on'; fx.appendChild(f); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); setTimeout(() => f.remove(), 1600); }
+  if (name === 'dark') { /* 장면 화면이 어두워짐 — renderView 에서 처리 */ }
   if (name === 'lights') { document.body.classList.add('lightsoff'); setTimeout(() => document.body.classList.remove('lightsoff'), 6000); }
   if (name === 'death') { const d = document.createElement('div'); d.className = 'dark on'; fx.appendChild(d); setTimeout(() => d.classList.remove('on'), 900); setTimeout(() => d.remove(), 2400); }
   if (name === 'day') { const d = document.createElement('div'); d.className = 'dayc'; d.textContent = `DAY ${U.S?.day || ''}`; fx.appendChild(d); requestAnimationFrame(() => d.classList.add('on')); setTimeout(() => d.classList.remove('on'), 1600); setTimeout(() => d.remove(), 2600); }
@@ -728,13 +747,13 @@ function watchOffline(S) {
   const q = E.other(U.pid), off = U.online[q] === false && ['play', 'pre', 'profile'].includes(S.phase) && E.active(me()) !== false;
   const partnerGone = !S.p[q] || (S.phase === 'play' && !E.active(S.p[q]));
   if (off && !partnerGone) {
-    if (!U.offSince) { U.offSince = Date.now(); if (S.phase === 'play' && !S.pausedAt) U.net.act(U.code, U.pid, { t: 'pause' }); }
+    if (!U.offSince) { U.offSince = Date.now(); if (S.phase === 'play' && !S.freeze?.r?.offline) U.net.act(U.code, U.pid, { t: 'pause' }); }
     const left = Math.max(0, OFF_MS - (Date.now() - U.offSince));
     showOffline(left);
     if (left <= 0) { U.offSince = 0; hideOffline(); U.net.act(U.code, U.pid, { t: 'abandon' }); }
   } else {
     if (U.offSince) { U.offSince = 0; hideOffline(); }
-    if (S.phase === 'play' && S.pausedAt && U.online[q] !== false && U.online[U.pid] !== false) U.net.act(U.code, U.pid, { t: 'resume' });
+    if (S.phase === 'play' && S.freeze?.r?.offline && U.online[q] !== false && U.online[U.pid] !== false) U.net.act(U.code, U.pid, { t: 'resume' });
   }
 }
 function showOffline(left) {
@@ -753,7 +772,7 @@ function loop() {
     updateTimer(); updateReqLeft();
     SND.hum(SND.soundOn());
     const now = U.net.now(); const gm = E.gameMinute(S, now);
-    const need = !S.pausedAt && Math.floor(gm) > S.tickMin || gm >= DAY_MIN || (S.req && now > S.req.until);
+    const need = (S.scene && now >= S.scene.until) || (!E.frozen(S) && (Math.floor(gm) > S.tickMin || gm >= DAY_MIN)) || (S.req && now > S.req.until);
     if (need) {
       if (!U.needSince) U.needSince = now;
       const partnerOff = U.online[E.other(U.pid)] === false;

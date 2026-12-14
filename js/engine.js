@@ -113,8 +113,22 @@ export function canAct(S, pid) {
 }
 export function gameMinute(S, now) {
   const len = S.opts.fast ? 60000 : 900000;
-  const t = S.pausedAt || now;
+  const t = (S.freeze && S.freeze.at) || now;
   return (t - S.dayStart) / len * DAY_MIN + S.spent;
+}
+export const frozen = (S) => !!(S.freeze && S.freeze.at);
+function freezeOn(G, why) {
+  const S = G.S; S.freeze = S.freeze || {};
+  if (!S.freeze.at) S.freeze.at = G.now;
+  S.freeze.r = { ...(S.freeze.r || {}), [why]: 1 };
+}
+function freezeOff(G, why) {
+  const S = G.S; if (!S.freeze || !S.freeze.at) return;
+  const r = { ...(S.freeze.r || {}) }; delete r[why];
+  if (Object.keys(r).length) { S.freeze.r = r; return; }
+  const d = G.now - S.freeze.at;
+  S.dayStart += d; if (S.req) S.req.until += d;
+  S.freeze = null;
 }
 const once = (p, key) => { if (p.did[key]) return false; p.did[key] = 1; return true; };
 
@@ -175,7 +189,7 @@ function breakMind(G, p) {
 // ── 시간 진행 ─────────────────────────────────────────────────────────
 function advance(G) {
   const S = G.S;
-  if (S.phase !== 'play' || S.pausedAt) return;
+  if (S.phase !== 'play' || frozen(S)) return;
   let guard = 0;
   while (S.phase === 'play' && guard++ < 200) {
     const gm = gameMinute(S, G.now);
@@ -774,12 +788,14 @@ function handle(G, pid, a) {
     return;
   }
   // ── 플레이 ──
-  if (a.t === 'pause') { if (S.phase === 'play' && !S.pausedAt) { S.pausedAt = G.now; G.sys('상대의 연결이 끊겼다. 시간이 멈췄다.'); } return; }
-  if (a.t === 'resume') { if (S.pausedAt) { const d = G.now - S.pausedAt; S.dayStart += d; if (S.req) S.req.until += d; S.pausedAt = null; G.sys('다시 연결됐다. 시간이 흐른다.'); } return; }
+  if (a.t === 'pause') { if (S.phase === 'play' && !(S.freeze && S.freeze.r && S.freeze.r.offline)) { freezeOn(G, 'offline'); G.sys('상대의 연결이 끊겼다. 시간이 멈췄다.'); } return; }
+  if (a.t === 'resume') { if (S.freeze && S.freeze.r && S.freeze.r.offline) { freezeOff(G, 'offline'); G.sys('다시 연결됐다. 시간이 흐른다.'); } return; }
+  if (a.t === 'sceneEnd') { if (S.scene && S.phase === 'play') resolveScene(G); return; }
   if (a.t === 'abandon') { if (S.phase !== 'end') { S.phase = 'abandoned'; } return; }
-  if (a.t === 'tick') { advance(G); reqTimeout(G); return; }
+  if (a.t === 'tick') { if (S.scene && G.now >= S.scene.until) resolveScene(G); advance(G); reqTimeout(G); return; }
   if (S.phase !== 'play') return;
-  if (S.pausedAt) return (G.err = '상대를 기다리는 중이다. 시간이 멈춰 있다.');
+  if (S.freeze && S.freeze.r && S.freeze.r.offline) return (G.err = '상대를 기다리는 중이다. 시간이 멈춰 있다.');
+  if (S.scene && !['respond', 'feel', 'inspect', 'lie'].includes(a.t)) return (G.err = '지금은 다른 것을 할 수 없다.');
   advance(G); reqTimeout(G);
   if (S.phase !== 'play') return;
 
@@ -929,10 +945,34 @@ function handle(G, pid, a) {
       if (a.kind === 'cover') { G.log(`${josa(me, '이')} ${josa(cp.name, '을')} 덮어줬다.`); return spend(G, 1); }
       return;
     }
-    case 'cutCorpse': return cutPart(G, pid, a.q, a.part, a.iid, true);
+    case 'cutCorpse': return cutScene(G, pid, a.q, a.part, a.iid, true);
   }
 }
 
+// ── 장면: 시간이 걸리는 행동은 결과가 바로 나오지 않고 대화할 시간을 준다 ──
+export const SCENE_MS = { cut: 300000, sex: 300000, surgery: 300000, gallows: 300000, bomb: 20000 };
+function startScene(G, sc) {
+  const S = G.S;
+  if (S.scene) return false;
+  const ms = SCENE_MS[sc.kind] || 300000;
+  S.scene = { ...sc, at: G.now, until: G.now + (S.opts.fast ? Math.min(ms, 20000) : ms) };
+  freezeOn(G, 'scene');
+  if (sc.dark) G.fx('dark');
+  return true;
+}
+function resolveScene(G) {
+  const S = G.S, sc = S.scene; if (!sc) return;
+  S.scene = null; freezeOff(G, 'scene');
+  const alive = (q) => S.p[q] && S.p[q].alive;
+  switch (sc.kind) {
+    case 'cut': if (alive(sc.from) || sc.corpse) cutPart(G, sc.from, sc.to, sc.part, sc.iid, sc.corpse); break;
+    case 'sex': if (alive(sc.a) && alive(sc.b)) doSexNow(G, sc.a, sc.b); break;
+    case 'surgery': if (alive(sc.from) && alive(sc.to)) surgeryNow(G, sc.from, sc.iid); break;
+    case 'gallows': gallowsNow(G, sc.from, sc.who); break;
+    case 'bomb': bombNow(G, sc.from, sc); break;
+  }
+  checkCond(G); checkEnd(G);
+}
 const now36 = (G) => G.now.toString(36) + Math.floor(Math.random() * 1000);
 
 function initRoomPlayers(G) {
@@ -1132,13 +1172,18 @@ function respond(G, pid, a) {
 function doSex(G, a, b) {
   const S = G.S, pa = S.p[a], pb = S.p[b];
   pa.zone = pb.zone = 'bed';
+  G.log(`${josa(pb.name, '이')} ${pa.name}의 손을 잡았다. 침대 머리맡의 불이 꺼졌다.`, { big: true });
+  G.fx('lights');
+  startScene(G, { kind: 'sex', a, b, dark: true, label: '불이 꺼져 있다.' });
+}
+function doSexNow(G, a, b) {
+  const S = G.S, pa = S.p[a], pb = S.p[b];
+  pa.zone = pb.zone = 'bed';
   const gel = hasK(S, pa, (k, it) => it.k === 'gel') || hasK(S, pb, (k, it) => it.k === 'gel');
   const condom = hasK(S, pa, (k, it) => it.k === 'condom') || hasK(S, pb, (k, it) => it.k === 'condom');
   const drop1 = (k) => { for (const x of [pa, pb]) { const i = x.inv.find((ii) => S.it[ii]?.k === k); if (i) { removeItem(S, x, i); return; } } };
   if (gel) drop1('gel'); if (condom) drop1('condom');
-  G.fx('lights');
-  G.log(`${josa(pb.name, '이')} ${pa.name}의 손을 잡았다. 침대 머리맡의 불이 꺼졌다.`, { big: true });
-  G.sys('……');
+  G.sys('…… 불이 다시 켜졌다.');
   for (const x of [a, b]) { hurt(G, x, gel ? 5 : 14, { cause: 'self' }); if (condom && S.p[x].alive) addMp(G, S.p[x], 3); if (S.p[x].alive) S.p[x].feel = 'sex'; }
   S.w.f.sex = 1;
   checkCond(G);
@@ -1177,7 +1222,7 @@ function applyHarm(G, from, to, iid, verb, part) {
   const S = G.S, f = S.p[from], t = S.p[to], it = S.it[iid]; if (!it) return;
   const k = K[it.k] || {};
   if (S.w.useSet.includes(iid)) S.w.used[iid] = to;
-  if (verb === 'cut') return cutPart(G, from, to, part, iid);
+  if (verb === 'cut') return cutScene(G, from, to, part, iid);
   if (verb === 'draw') return drawFrom(G, from, to, iid);
   return weaponHit(G, from, to, iid, verb, part);
 }
@@ -1215,7 +1260,7 @@ function useSelf(G, pid, a) {
   const S = G.S, p = S.p[pid];
   if (!p.inv.includes(a.iid)) return;
   if (S.w.useSet.includes(a.iid)) S.w.used[a.iid] = pid;
-  if (a.verb === 'cut') return cutPart(G, pid, pid, a.part || randPart(p), a.iid);
+  if (a.verb === 'cut') return cutScene(G, pid, pid, a.part || randPart(p), a.iid);
   return weaponHit(G, pid, pid, a.iid, a.verb, a.part);
 }
 function attack(G, pid, iid) {
@@ -1226,6 +1271,14 @@ function attack(G, pid, iid) {
   return weaponHit(G, pid, q, iid, verb, randPart(t));
 }
 
+function cutScene(G, from, to, part, iid, corpse) {
+  const S = G.S, f = S.p[from], t = S.p[to];
+  if (!part || t.cut[part]) part = PART_KEYS.find((k) => !t.cut[k]); if (!part) return;
+  const self = from === to;
+  const label = `${josa(f.name, '이')} ${self ? '자신' : t.name + (corpse ? '의 시신' : '')}의 ${josa(PARTS[part].n, '을')} 자르고 있다.`;
+  G.log(`${josa(f.name, '이')} ${josa(kOf(S, iid).n || '날붙이', '을')} 들었다. ${self ? '자신' : t.name}의 ${PARTS[part].n} 쪽으로.`, { big: true });
+  startScene(G, { kind: 'cut', from, to, part, iid, corpse: !!corpse, dark: true, label });
+}
 // 신체 절단
 function cutPart(G, from, to, part, iid, corpse) {
   const S = G.S, f = S.p[from], t = S.p[to];
@@ -1259,42 +1312,52 @@ function bomb(G, pid, a) {
   const S = G.S, p = S.p[pid], it = S.it[a.iid], k = K[it.k];
   const q = other(pid), t = S.p[q];
   if (!p.inv.includes(a.iid)) return;
-  removeItem(S, p, a.iid);
+  if (a._now) return bombNow(G, pid, { iid: a.iid, mode: a.mode, k: it.k });
+  const verb = k.pin ? '핀을 뽑았다' : (k.fuse || k.fire) ? '불을 붙였다' : '안전핀을 당겼다';
+  const where = { hold: '그리고 품에 끌어안았다.', pull: '', throw: '그리고 바닥으로 굴렸다.', throwAt: `그리고 ${t?.name || ''} 쪽으로 던졌다.` }[a.mode];
+  G.log(`${josa(p.name, '이')} ${k.n}의 ${verb}. ${where}`, { big: true });
   if (S.w.useSet.includes(a.iid)) S.w.used[a.iid] = a.mode === 'throwAt' ? q : a.mode === 'throw' ? 'both' : pid;
+  removeFromInv(p, a.iid);
+  if (!startScene(G, { kind: 'bomb', from: pid, iid: a.iid, mode: a.mode, k: it.k, dark: false, label: `${k.n}이(가) 터지기 직전이다.` })) bombNow(G, pid, { iid: a.iid, mode: a.mode, k: it.k });
+}
+function bombNow(G, pid, a) {
+  const S = G.S, p = S.p[pid], k = K[a.k];
+  const q = other(pid), t = S.p[q];
+  if (S.it[a.iid]) { removeFromInv(p, a.iid); delete S.it[a.iid]; }
   const both = PIDS.filter((x) => active(S.p[x]));
   if (k.flash) {
-    G.fx('explode'); G.log(`${josa(p.name, '이')} 섬광탄을 ${a.mode === 'throwAt' ? t.name + ' 쪽으로' : '바닥에'} 던졌다. 세상이 하얘졌다.`, { big: true });
+    G.fx('explode'); G.log('섬광탄이 터졌다. 세상이 하얘졌다. 귀가 울린다.', { big: true });
     for (const x of both) addMp(G, S.p[x], -9);
     if (a.mode === 'throwAt' && active(t)) t.subdued = { by: pid, day: S.day };
     checkCond(G); return spend(G, 0.5);
   }
   if (k.fire) {
     G.fx('fire');
-    if (a.mode === 'throwAt' && active(t)) { G.log(`${josa(p.name, '이')} 불붙은 화염병을 ${t.name}에게` + ' 던졌다.', { big: true }); hurt(G, q, 45, { by: pid, cause: 'fire' }); addMp(G, t, -14); }
-    else if (a.mode === 'hold') { G.log(`${josa(p.name, '이')} 불붙은 화염병을 끌어안았다.`, { big: true }); hurt(G, pid, 90, { by: pid, cause: 'fire', selfHarm: true }); }
-    else { G.log(`${josa(p.name, '이')} 화염병을 바닥에 던졌다. 불길이 방을 핥았다.`, { big: true }); for (const x of both) hurt(G, x, 20, { by: x === pid ? null : pid, cause: 'fire' }); }
+    if (a.mode === 'throwAt' && active(t)) { G.log(`화염병이 ${t.name}의 몸에서 깨졌다. 불길이 번졌다.`, { big: true }); hurt(G, q, 45, { by: pid, cause: 'fire' }); addMp(G, t, -14); }
+    else if (a.mode === 'hold') { G.log(`화염병이 ${p.name}의 품 안에서 타올랐다.`, { big: true }); hurt(G, pid, 90, { by: pid, cause: 'fire', selfHarm: true }); }
+    else { G.log('화염병이 바닥에서 깨졌다. 불길이 방을 핥았다.', { big: true }); for (const x of both) hurt(G, x, 20, { by: x === pid ? null : pid, cause: 'fire' }); }
     checkCond(G); checkEnd(G); return spend(G, 0.5);
   }
   const pre = k.pin ? '핀을 뽑고' : '불을 붙이고';
   const armed = `${k.pin ? '핀을 뽑은' : '불붙은'} ${k.n}`;
   const scale = k.dmg || 1;
-  if (a.mode === 'hold') { G.fx('explode'); G.log(`${josa(p.name, '이')} ${k.n}의 ${k.pin ? '핀을 뽑고' : '심지에 불을 붙이고'} 감싸 안았다.`, { big: true }); S.w.f.selfHarm = S.w.f.selfHarm || {}; S.w.f.selfHarm[pid] = 1; die(G, pid, 'explode', null); }
+  if (a.mode === 'hold') { G.fx('explode'); G.log(`${josa(k.n, '이')} ${p.name}의 품 안에서 터졌다.`, { big: true }); S.w.f.selfHarm = S.w.f.selfHarm || {}; S.w.f.selfHarm[pid] = 1; die(G, pid, 'explode', null); }
   else if (a.mode === 'pull') {
-    G.fx('explode'); G.log(`${josa(p.name, '이')} ${k.n}의 ${k.pin ? '핀을 뽑았다' : '심지에 불을 붙였다'}. 손 안에서 터졌다.`, { big: true });
+    G.fx('explode'); G.log(`${josa(k.n, '이')} ${p.name}의 손 안에서 터졌다.`, { big: true });
     p.bleed += 3; p.hp = Math.round(p.hp / 2); p.mp = Math.round(p.mp / 2); p.hpMax = Math.round(p.hpMax * 0.8);
     p.doom = { at: (S.day - 1) * 15 + S.tickMin + 3, cause: 'explode' };
     S.w.f.selfHarm = S.w.f.selfHarm || {}; S.w.f.selfHarm[pid] = 1;
   } else if (a.mode === 'throw') {
     const r = d10(), b = luckBonus(p.lk);
     G.dice(`${p.name} 행운 판정: 1d10=${r}${fmtB(b)} → ${r + b} (10 이상이면 무사)`); G.fx('explode');
-    G.log(`${josa(p.name, '이')} ${josa(armed, '을')} 멀리 던졌다.`, { big: true });
+    G.log(`${josa(k.n, '이')} 바닥에서 터졌다.`, { big: true });
     if (r + b >= 10) G.log('굉음. 먼지가 가라앉자, 둘 다 멀쩡히 서 있었다.');
     else for (const x of both) hurt(G, x, S.p[x].hpMax / 2 * scale, { by: x === pid ? null : pid, cause: 'explode' });
   } else if (a.mode === 'throwAt') {
     if (!active(t)) return;
     const r = d10(), b = luckBonus(t.lk);
     G.dice(`${t.name} 행운 판정: 1d10=${r}${fmtB(b)} → ${r + b} (6 이상 생존)`); G.fx('explode');
-    G.log(`${josa(p.name, '이')} ${josa(armed, '을')} ${t.name}에게 던졌다.`, { big: true });
+    G.log(`${josa(k.n, '이')} ${t.name}의 발치에서 터졌다.`, { big: true });
     if (r + b >= 6) hurt(G, q, t.hpMax / 2 * scale, { by: pid, cause: 'explode' });
     else die(G, q, 'explode', pid);
   }
@@ -1392,7 +1455,7 @@ function rampage(G, pid, forced) {
   G.log(`${josa(p.name, '이')} 날뛰기 시작했다.`, { big: true });
   if (weapons.length) {
     const iid = pick(weapons), k = kOf(S, iid);
-    if (k.t === 'bomb') { const before = S.w.cond; const m = active(t) ? pick(['throwAt', 'pull', 'throw']) : 'pull'; bombRaw(G, pid, iid, m); }
+    if (k.t === 'bomb') { const m = active(t) ? pick(['throwAt', 'pull', 'throw']) : 'pull'; bomb(G, pid, { iid, mode: m, _now: true }); }
     else weaponHit(G, pid, tgt, iid, k.t === 'gun' ? 'shoot' : k.t === 'blade' ? 'stab' : 'hit', randPart(S.p[tgt]));
   } else {
     if (tgt === pid) { G.log(`${josa(p.name, '이')} 손톱으로 자기 팔을 긁어 뜯었다.`); hurt(G, pid, C.FIST, { by: pid, cause: 'rampage', selfHarm: true }); }
@@ -1424,8 +1487,14 @@ function struggle(G, pid) {
 }
 
 function surgery(G, pid, iid) {
-  const S = G.S, p = S.p[pid], q = other(pid), t = S.p[q], kit = S.it[iid];
+  const S = G.S, p = S.p[pid], q = other(pid), t = S.p[q];
   if (!t.inner) return;
+  G.log(`${josa(p.name, '이')} 수술 도구를 펼쳤다. ${josa(t.name, '이')} 이를 악문다.`, { big: true });
+  startScene(G, { kind: 'surgery', from: pid, to: q, iid, dark: true, label: `${josa(p.name, '이')} ${josa(t.name, '을')} 수술하고 있다.` });
+}
+function surgeryNow(G, pid, iid) {
+  const S = G.S, p = S.p[pid], q = other(pid), t = S.p[q], kit = S.it[iid];
+  if (!t.inner || !kit) return;
   kit.uses--; if (kit.uses <= 0) removeItem(S, p, iid);
   const r = d10(), b = luckBonus(p.lk);
   const eff = r === 10 ? 10 : clamp(r - b, 1, 9);
@@ -1506,6 +1575,12 @@ function offerMem(G, pid) {
 }
 function gallows(G, pid, who) {
   const S = G.S, p = S.p[pid], q = other(pid), t = S.p[q];
+  G.log(who === 'self' ? `${josa(p.name, '이')} 교수대 계단을 올랐다.` : `${josa(p.name, '이')} ${josa(t.name, '을')} 교수대로 끌고 갔다.`, { big: true });
+  startScene(G, { kind: 'gallows', from: pid, who, dark: true, label: who === 'self' ? `${josa(p.name, '이')} 올가미 아래 서 있다.` : `${josa(t.name, '이')} 올가미 아래 서 있다.` });
+}
+function gallowsNow(G, pid, who) {
+  const S = G.S, p = S.p[pid], q = other(pid), t = S.p[q];
+  if (!p.alive && who !== 'other') return;
   if (who === 'self') { G.log(`${josa(p.name, '이')} 교수대에 올랐다.`, { big: true }); S.w.f.selfHarm = S.w.f.selfHarm || {}; S.w.f.selfHarm[pid] = 1; die(G, pid, 'hang', null); }
   else { if (!active(t)) return; G.log(`${josa(p.name, '이')} ${josa(t.name, '을')} 교수대에 매달았다.`, { big: true }); die(G, q, 'hang', pid); }
   checkCond(G); checkEnd(G);

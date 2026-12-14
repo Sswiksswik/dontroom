@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0못방 — 배경음악</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .wrap { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+  .box { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
+  .pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); margin: 0 auto; opacity: .15; transition: opacity .4s; }
+  .pulse.on { animation: p 5.2s ease-in-out infinite; }
+  @keyframes p { 0%, 100% { opacity: .15; } 15% { opacity: .9; } }
+</style>
+</head>
+<body data-th="mono">
+<div class="wrap"><div class="box">
+  <h1 class="logo" style="font-size:40px">0못방</h1>
+  <div class="sub">배경음악 — 브라우저가 실시간으로 만드는 피아노. 들을 때마다 조금씩 다릅니다.</div>
+  <div class="pulse" id="pulse"></div>
+  <button class="btn pri" id="play">재생</button>
+  <a class="btn ghost" href="./">게임으로</a>
+</div></div>
+<script type="module">
+  import * as SND from './js/sound.js';
+  import * as MUS from './js/music.js';
+  let playing = false;
+  const btn = document.getElementById('play'), pulse = document.getElementById('pulse');
+  btn.addEventListener('click', () => {
+    SND.unlock();
+    if (!playing) { MUS.setMusic(true); MUS.startMusic(SND.audio()); playing = true; btn.textContent = '멈춤'; pulse.classList.add('on'); }
+    else { MUS.stopMusic(); playing = false; btn.textContent = '재생'; pulse.classList.remove('on'); }
+  });
+</script>
+</body>
+</html>
