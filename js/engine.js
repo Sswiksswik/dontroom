@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215043208';
+} from './data.js?v=20261215043550';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -779,6 +779,8 @@ export function partnerView(S, pid) {
   if (o2.away) { v.desc = o2.away === 'window' ? '깨진 창문 밖으로 나갔다. 창틀 너머 하얀 곳에 작게 보인다.' : '부서진 문 너머로 사라졌다. 문이 닫혔다.'; return v; }
   if (!o2.alive) {
     v.acts.push(A('시신 곁에 있기', { t: 'corpse', kind: 'stay', q }, 3));
+    const loot = o2.inv.map((iid) => A(`${itemName(S, iid, pid)} 가져가기`, { t: 'take', from: 'corpse:' + q, iid }, 0.3, { disabled: invFull(p) ? '소지품이 가득 찼다' : null }));
+    v.groups = [{ n: loot.length ? '소지품 뒤지기' : '소지품 뒤지기 — 아무것도 없다', acts: loot }];
     return v;
   }
   if (o2.out) { v.desc = `${qn}은(는) 이제 여기 없다.`; return v; }

@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215043208';
-import * as E from './engine.js?v=20261215043208';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215043208';
-import * as MUS from './music.js?v=20261215043208';
-import { buildEndings } from './endings.js?v=20261215043208';
-import * as SND from './sound.js?v=20261215043208';
+import { Net } from './net.js?v=20261215043550';
+import * as E from './engine.js?v=20261215043550';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215043550';
+import * as MUS from './music.js?v=20261215043550';
+import { buildEndings } from './endings.js?v=20261215043550';
+import * as SND from './sound.js?v=20261215043550';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -385,7 +385,7 @@ function setTab(id) {
 // 방 뷰
 function notices() {
   const p = me(), S = U.S, out = [];
-  if (!p.alive) out.push(`<div class="notice warn">당신은 죽었다. 대화는 1분에 한 번, 10자까지 반투명으로 남길 수 있다.</div>`);
+  if (!p.alive) out.push(`<div class="notice warn">당신은 죽었다. 대화는 1분에 한 번, 30자까지 남길 수 있다. 말은 끊겨서 띄엄띄엄 들린다.</div>`);
   else if (p.out) out.push(`<div class="notice">당신은 방을 나왔다. ${p.out.via === 'window' ? '하얀 공간을 걷고 있다.' : ''} 남은 사람을 지켜볼 수 있다.</div>`);
   else {
     if (p.broken) out.push(`<div class="notice warn">정신이 무너졌다. 더 이상 행동을 고를 수 없다. 대화만 가능하다.</div>`);
@@ -772,9 +772,20 @@ function renderRpExtras() {
   $('#lieBtn').hidden = !(S.room.type === 'truth' && E.active(p));
   const asleep = (E.active(p) && p.sleep) || (E.active(p) && p.away === 'void') || (p.out && p.out.via === 'window');
   $('#rpIn').disabled = asleep; $('#rpSend').disabled = asleep;
-  $('#rpIn').placeholder = !p.alive ? '죽은 자의 말 (10자, 1분에 1번)' : p.away === 'void' || (p.out && p.out.via === 'window') ? '목소리가 닿지 않는다' : asleep ? '잠들어 있다…' : '대화 입력';
-  $('#rpIn').maxLength = !p.alive ? 10 : 300;
+  $('#rpIn').placeholder = !p.alive ? '죽은 자의 말 (30자, 1분에 1번, 끊겨서 들린다)' : p.away === 'void' || (p.out && p.out.via === 'window') ? '목소리가 닿지 않는다' : asleep ? '잠들어 있다…' : '대화 입력';
+  $('#rpIn').maxLength = !p.alive ? 30 : 300;
   updateReqLeft();
+}
+// 죽은 사람의 말: 글자가 군데군데 빠져 띄엄띄엄 들린다. 예) 야이새끼야 → 야... 새...야...
+function garble(t) {
+  const chars = [...t]; let out = '', dropped = false, kept = 0;
+  chars.forEach((c, i) => {
+    if (c === ' ') { if (!dropped) out += ' '; return; }
+    if (Math.random() < 0.45 || (i === chars.length - 1 && !kept)) { out += c; kept++; dropped = false; }
+    else if (!dropped) { out += '...'; dropped = true; }
+  });
+  if (!dropped) out += '...';
+  return out.replace(/\s+/g, ' ').trim();
 }
 async function sendChat() {
   const inp = $('#rpIn'); const text = inp.value.trim(); if (!text) return;
@@ -785,12 +796,12 @@ async function sendChat() {
   if (dead) {
     const k = `dr.dead.${U.code}`; const last = +localStorage.getItem(k) || 0;
     if (Date.now() - last < 60000) return toast(`아직 말할 수 없다. ${Math.ceil((60000 - (Date.now() - last)) / 1000)}초`);
-    if (text.length > 10) return toast('10자까지만.');
+    if (text.length > 30) return toast('30자까지만.');
     localStorage.setItem(k, Date.now());
   }
   inp.value = '';
   U.net.setTyping(U.code, U.pid, false);
-  await U.net.chat(U.code, { t: 'chat', from: U.pid, name: p.name, text, dead });
+  await U.net.chat(U.code, { t: 'chat', from: U.pid, name: p.name, text: dead ? garble(text) : text, dead });
   // 사랑한다고 말해야 하는 방
   if (!dead && U.S.room.type === 'love' && /사랑\s*(해|한다|합니다|하고\s*있|해요|했어|해\.|해!)/.test(text)) U.net.act(U.code, U.pid, { t: 'said', kind: 'love' });
 }
