@@ -1232,6 +1232,7 @@ function bomb(G, pid, a) {
     checkCond(G); checkEnd(G); return spend(G, 0.5);
   }
   const pre = k.pin ? '핀을 뽑고' : '불을 붙이고';
+  const armed = `${k.pin ? '핀을 뽑은' : '불붙은'} ${k.n}`;
   const scale = k.dmg || 1;
   if (a.mode === 'hold') { G.fx('explode'); G.log(`${josa(p.name, '이')} ${k.n}의 ${k.pin ? '핀을 뽑고' : '심지에 불을 붙이고'} 감싸 안았다.`, { big: true }); S.w.f.selfHarm = S.w.f.selfHarm || {}; S.w.f.selfHarm[pid] = 1; die(G, pid, 'explode', null); }
   else if (a.mode === 'pull') {
@@ -1242,14 +1243,14 @@ function bomb(G, pid, a) {
   } else if (a.mode === 'throw') {
     const r = d10(), b = luckBonus(p.lk);
     G.dice(`${p.name} 행운 판정: 1d10=${r}${fmtB(b)} → ${r + b} (10 이상이면 무사)`); G.fx('explode');
-    G.log(`${josa(p.name, '이')} ${josa(k.n, '을')} ${pre} 던졌다.`, { big: true });
+    G.log(`${josa(p.name, '이')} ${josa(armed, '을')} 멀리 던졌다.`, { big: true });
     if (r + b >= 10) G.log('굉음. 먼지가 가라앉자, 둘 다 멀쩡히 서 있었다.');
     else for (const x of both) hurt(G, x, S.p[x].hpMax / 2 * scale, { by: x === pid ? null : pid, cause: 'explode' });
   } else if (a.mode === 'throwAt') {
     if (!active(t)) return;
     const r = d10(), b = luckBonus(t.lk);
     G.dice(`${t.name} 행운 판정: 1d10=${r}${fmtB(b)} → ${r + b} (6 이상 생존)`); G.fx('explode');
-    G.log(`${josa(p.name, '이')} ${josa(k.n, '을')} ${pre} ${t.name}에게` + ' 던졌다.', { big: true });
+    G.log(`${josa(p.name, '이')} ${josa(armed, '을')} ${t.name}에게 던졌다.`, { big: true });
     if (r + b >= 6) hurt(G, q, t.hpMax / 2 * scale, { by: pid, cause: 'explode' });
     else die(G, q, 'explode', pid);
   }
@@ -1286,7 +1287,7 @@ function phys(G, pid, kind) {
         const ra = d10() + luckBonus(p.lk) + Math.floor(p.hp / 40), rb = d10() + luckBonus(t.lk) + Math.floor(t.hp / 40);
         if (ra > rb) { lb++; db += 9; } else { la++; da += 9; }
       }
-      G.dice(`싸움 — ${me} ${3 - Math.min(3, la)}승 / ${tn} ${3 - Math.min(3, lb)}승`);
+      G.dice(`싸움 — ${me} ${lb}승 / ${tn} ${la}승`);
       G.fx('hit');
       S.w.f.hit = S.w.f.hit || {};
       if (db) { S.w.f.hit[`${pid}>${q}`] = 1; hurt(G, q, db, { by: pid, cause: 'killed' }); }
@@ -1366,7 +1367,7 @@ function removeFromInv(p, iid) { const i = p.inv.indexOf(iid); if (i >= 0) p.inv
 function struggle(G, pid) {
   const S = G.S, p = S.p[pid]; if (!p.bound || !active(p)) return;
   const r = d10(), b = luckBonus(p.lk) + Math.floor(p.hp / 40), it = S.it[p.bound.iid];
-  const need = it && it.k === 'chain' && it.cuffs ? 11 : 9;
+  const need = it && it.k === 'chain' && it.cuffs ? 13 : 11;
   G.dice(`${p.name} 풀기 시도: 1d10=${r}${fmtB(b)} → ${r + b} (${need} 이상)`, { to: pid });
   if (r + b >= need) { S.w.floor.push(p.bound.iid); p.bound = null; G.log(`${josa(p.name, '이')} 결박을 풀었다.`, { big: true }); }
   else { G.priv(pid, '몸을 비틀었지만 풀리지 않았다.'); const by = p.bound.by; G.priv(by, `${josa(p.name, '이')} 몰래 결박을 풀려고 했다.`); }

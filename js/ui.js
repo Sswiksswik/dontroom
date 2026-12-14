@@ -386,6 +386,7 @@ function renderView() {
       const objs = E.zoneObjects(S, U.pid, top.z);
       html += `<div class="vtitle">${E.ZONES[top.z].n}</div><div class="list">${objs.map((x) => `<div class="li" data-k="${hk('main', () => { U.stack.push({ v: 'obj', z: top.z, o: x.o, n: x.n }); renderView(); })}"><span class="nm">${esc(x.n)}</span><span class="go">›</span></div>`).join('')}</div>`;
       if (top.z === 'bath') html += actButtons(E.objectView(S, U.pid, 'bath', 'bathroom').acts);
+      if (top.z === 'door') html += actButtons(E.objectView(S, U.pid, 'door', 'doorobj').acts.filter((a) => a.a.t === 'exitDoor'));
     } else if (top.v === 'obj') {
       const v = E.objectView(S, U.pid, top.z, top.o);
       html += `<div class="vtitle">${esc(v.title)}</div><div class="vdesc">${esc(v.desc)}</div>`;
