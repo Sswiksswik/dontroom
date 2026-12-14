@@ -68,8 +68,6 @@ function renderTitle() {
   $('#main').innerHTML = `<div class="screen">
     <div><h1 class="logo">0못방</h1><div class="sub" style="margin-top:8px">0 하지 않으면 나갈 수 없는 방 · 2인 RP 웹게임</div></div>
     <div class="card stack">
-      <div class="field"><label>두 사람의 사이 (설정용)</label><select id="optRel">${RELS.map((r) => `<option>${r}</option>`).join('')}<option value="__custom">직접 입력</option></select>
-        <input id="optRelC" placeholder="예: 같은 반이었던 사이" hidden style="margin-top:6px"></div>
       <label class="toggle"><span>상대 수치 공개<br><span class="small muted">끄면 체력·멘탈이 숫자 대신 묘사로만 보인다</span></span><input type="checkbox" id="optStats" checked></label>
       ${DEV ? `<label class="toggle"><span>하루 1분 (테스트)</span><input type="checkbox" id="optFast" checked></label>
       <div class="field"><label>방 지정 (테스트)</label><select id="optForce"><option value="">무작위</option>${opts}</select></div>` : ''}
@@ -82,13 +80,11 @@ function renderTitle() {
     <a class="btn ghost" href="music.html" target="_blank">배경음악만 듣기</a>
     <div class="sub center small">폭력, 죽음, 성적인 암시가 나옵니다. 친구끼리 하세요.</div>
   </div>`;
-  $('#optRel').addEventListener('change', (e) => { $('#optRelC').hidden = e.target.value !== '__custom'; });
 }
 async function create(el) {
   el.disabled = true;
   try {
-    const relSel = $('#optRel').value; const rel = relSel === '__custom' ? (($('#optRelC').value || '').trim() || '알 수 없는 사이') : relSel;
-    const r = await U.net.createRoom({ rel, showStats: $('#optStats').checked, fast: DEV && $('#optFast')?.checked, force: DEV ? ($('#optForce')?.value || null) : null });
+    const r = await U.net.createRoom({ showStats: $('#optStats').checked, fast: DEV && $('#optFast')?.checked, force: DEV ? ($('#optForce')?.value || null) : null });
     enter(r.code, r);
   } catch (e) { el.disabled = false; toast('방을 만들지 못했다: ' + e.message); }
 }
@@ -159,7 +155,6 @@ function renderLobby() {
         <div class="small muted center" style="word-break:break-all">${esc(link)}</div>
         <div class="row2"><button class="btn" data-k="${hk('main', () => copy(link))}">링크 복사</button><button class="btn" data-k="${hk('main', () => share(link))}">공유</button></div>
       </div>
-      <div class="center"><span class="relTag">${esc(U.S.opts.rel || '')}</span></div>
       <div class="center muted">상대를 기다리는 중…</div>
       ${LOCAL ? '<div class="small center muted">로컬 테스트 모드: 같은 브라우저의 다른 탭에서 링크를 열어라.</div>' : ''}
     </div>`;
@@ -169,8 +164,20 @@ async function copy(t) { try { await navigator.clipboard.writeText(t); toast('�
 async function share(t) { if (navigator.share) { try { await navigator.share({ title: '0못방', text: '같이 갇히자', url: t }); } catch {} } else copy(t); }
 
 // ── 프로필 ──
+function renderRelBox() {
+  const box = $('#relBox'); if (!box) return;
+  resetH('rel');
+  const cur = U.S.opts.rel || '처음 보는 사이';
+  const custom = !RELS.includes(cur);
+  const set = (rel) => U.net.act(U.code, U.pid, { t: 'setRel', rel }).then(errT);
+  box.innerHTML = `<div class="field"><label>두 사람의 사이 (설정용 · 둘 중 누구든 바꿀 수 있고 양쪽에 바로 보인다)</label>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${RELS.map((r) => `<button type="button" class="mini" style="${r === cur ? 'background:var(--acc);color:var(--accInk)' : ''}" data-k="${hk('rel', () => set(r))}">${esc(r)}</button>`).join('')}</div>
+    <div class="inrow" style="margin-top:6px"><input id="relIn" placeholder="직접 입력" value="${custom ? esc(cur) : ''}"><button type="button" class="mini" data-k="${hk('rel', () => set(($('#relIn').value || '').trim()))}">정하기</button></div></div>
+    ${pt()?.joined ? '' : '<div class="small muted">상대가 아직 들어오지 않았다.</div>'}`;
+}
 function renderProfile() {
   setChrome(false);
+  if (U.mainKey === 'profile') { if (document.activeElement?.id !== 'relIn') renderRelBox(); return; }
   mainOnce('profile', () => {
     const d = U.draft;
     const f = (id, label, ph, type = 'text', extra = '') => `<div class="field"><label>${label}</label><input id="${id}" type="${type}" placeholder="${ph}" value="${esc(d[id] || '')}" ${extra}></div>`;
@@ -178,17 +185,18 @@ function renderProfile() {
       <div><div class="vtitle">캐릭터</div><div class="sub">방에 갇힐 사람. 상대도 이걸 보게 된다.</div></div>
       <div class="card stack">
         <div class="field"><label>이름</label><div class="inrow"><input id="pName" placeholder="예: 서윤" value="${esc(d.pName || '')}"><button type="button" class="mini" data-k="${hk('main', randName)}">무작위</button></div></div>
-        <div class="small muted">두 사람의 사이: <span class="relTag">${esc(U.S.opts.rel || '')}</span></div>
+
         <div class="row2">${f('pAge', '나이 (성인)', '20 이상', 'number', 'min="20" max="99" inputmode="numeric"')}${f('pJob', '직업', '예: 편의점 알바')}</div>
         <div class="row2">${f('pH', '키 (cm)', '170', 'number', 'inputmode="decimal"')}${f('pKg', '몸무게 (kg)', '60', 'number', 'inputmode="decimal"')}</div>
         ${f('pOrigin', '원래 있던 곳', '예: 퇴근길 버스 맨 뒷자리')}
         <div class="field"><label>기타 (선택)</label><textarea id="pEtc" rows="2" placeholder="외모, 성격, 비밀…">${esc(d.pEtc || '')}</textarea></div>
       </div>
+      <div class="card stack" id="relBox"></div>
       <div class="card" id="statBox"></div>
       <button class="btn pri" data-k="${hk('main', submitProfile)}">이 사람으로 간다</button>
     </div>`;
     $('#main').addEventListener('input', (e) => { if (e.target.id) U.draft[e.target.id] = e.target.value; });
-    renderStats();
+    renderStats(); renderRelBox();
   });
 }
 function renderStats() {

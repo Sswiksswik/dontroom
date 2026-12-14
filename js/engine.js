@@ -779,6 +779,7 @@ function handle(G, pid, a) {
     } else if (S.phase === 'lobby') S.phase = 'profile';
     return;
   }
+  if (a.t === 'setRel') { if (['lobby', 'profile'].includes(S.phase)) S.opts.rel = String(a.rel || '').slice(0, 30) || '처음 보는 사이'; return; }
   if (a.t === 'phase') { if (a.to === 'profile' && S.phase === 'lobby') S.phase = 'profile'; return; }
   if (a.t === 'betrayPick') { if (S.room.A === pid && !S.room.opt) S.room.opt = a.opt; return; }
   if (a.t === 'secret') { p.secret = String(a.text || '').slice(0, 40); return; }
