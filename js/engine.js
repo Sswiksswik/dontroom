@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215044043';
+} from './data.js?v=20261215044824';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -346,7 +346,7 @@ function evalCond(S) {
     }
     case 'truth': return false; // dayHook에서
     case 'weight': return false; // 개인 관문
-    case 'treat': return !!f.kitUsed;
+    case 'treat': { const al = PIDS.filter((q) => S.p[q].alive); return al.length > 0 && al.every((q) => !(S.p[q].bleed > 0)); }
     case 'offer': { const alive = PIDS.filter((p) => S.p[p] && S.p[p].alive && !S.p[p].out); return alive.length > 0 && alive.every((p) => S.p[p].offered); }
     case 'memory': { const alive = PIDS.filter((p) => S.p[p] && S.p[p].alive && !S.p[p].out); return alive.length > 0 && alive.every((p) => S.p[p].memOffered); }
     case 'useall': {
@@ -452,7 +452,7 @@ export function setupRoom(S, forceType) {
     case 'betray': R.A = pick(PIDS); put(S, 'table', 'knife'); put(S, 'table', 'rope'); survival(); break;
     case 'truth': survival(); put(S, 'table', 'candy', 2); break;
     case 'weight': R.n = Math.round((P1.kg + P2.kg) * 0.75); put(S, 'table', 'axe'); put(S, 'table', 'saw'); put(S, 'table', 'knife'); survival(); break;
-    case 'treat': R.weapon = pick(['blade', 'blunt', 'gun']); survival(); break;
+    case 'treat': R.weapon = pick(['blade', 'blunt', 'gun']); survival(); put(S, 'cab', 'bandage'); put(S, 'side', 'bandage'); put(S, 'side', 'towel'); break;
     case 'offer': survival(); break;
     case 'memory': survival(); put(S, 'table', 'candy', 2); break;
     case 'useall': {
@@ -1114,7 +1114,7 @@ const now36 = (G) => G.now.toString(36) + Math.floor(Math.random() * 1000);
 
 function initRoomPlayers(G) {
   const S = G.S, R = S.room;
-  if (R.type === 'treat') for (const q of PIDS) { const p = S.p[q]; p.bleed = 2; p.hp = Math.round(p.hpMax * 0.6); }
+  if (R.type === 'treat') for (const q of PIDS) { const p = S.p[q]; p.bleed = 5; p.hp = Math.round(p.hpMax * 0.6); }
   if (R.type === 'surgery') { const p = S.p[R.patient]; p.inner = true; p.bleed = 1; }
 }
 // ── 무작위 사건: 둘 다 3분 동안 아이템을 쓰지 않으면 ──
@@ -1212,7 +1212,7 @@ function startPlay(G) {
   if (R.type === 'treat') {
     const s = { blade: '살을 파고드는 둔탁한 소리. 그리고 비명. 내 것인지 상대 것인지 모르겠다.', blunt: '무언가 부러지는 소리가 두 번 났다. 한 번은 내 쪽에서.', gun: '총성 두 발. 귀가 먹먹하다. 옆구리가 뜨겁다.' }[R.weapon];
     G.sys(s); G.fx(R.weapon === 'gun' ? 'gun' : 'hit');
-    G.sys('둘 다 피를 흘리고 있다.');
+    G.sys('둘 다 피를 쏟고 있다. 바닥이 금방 붉어진다. 구급상자는 화장실에 하나뿐이다.');
   }
   if (R.type === 'surgery') G.priv(R.patient, '배 속 깊은 곳이 뜨겁다. 무언가 안에서 새고 있다.');
 }
