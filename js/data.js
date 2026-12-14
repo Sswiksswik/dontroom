@@ -341,7 +341,7 @@ export const ENDING_TITLE = {
   W1: '멈춘 세계',
   W2: '모든 게 꿈이었나',
   W3: '살아 나온 사람들',
-  OPEN: '바깥',
+  OPEN: '추락',
 };
 
 export const DEATH_TXT = {
@@ -360,5 +360,6 @@ export const DEATH_TXT = {
   rampage: '자기가 무엇을 하는지 알지 못한 채였다.',
   lie: '거짓말의 값은 몸으로 치러졌다.',
   fire: '불은 오래 탔다.',
+  fall: '떨어졌다. 바닥은 오지 않았다. 아직도 떨어지고 있다.',
   exhaust: '등에 진 무게가 마지막이었다. 내려놓지 못했다.',
 };

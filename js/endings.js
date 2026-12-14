@@ -1,6 +1,6 @@
 // 엔딩 문장 조립
-import { DEATH_TXT, ENDING_TITLE } from './data.js?v=20261215032344';
-import { PIDS, other, josa } from './engine.js?v=20261215032344';
+import { DEATH_TXT, ENDING_TITLE } from './data.js?v=20261215033735';
+import { PIDS, other, josa } from './engine.js?v=20261215033735';
 
 const ida = (w) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이었' : '였'); };
 
@@ -22,7 +22,21 @@ function one(S, pid) {
     lines.push((DEATH_TXT[p.death.cause] || DEATH_TXT.bleed).replace('{K}', killer));
   }
 
-  // 창문 → 열린 결말
+  // 창문 → 추락 (열린 결말)
+  if (p.fell) {
+    lines.length = 0;
+    lines.push('깨진 창틀 밖으로 몸을 던졌다.');
+    lines.push('바람이 없었다. 소리도 없었다. 아래에는 도시도 바닥도 없이, 하얀 것만 끝없이 펼쳐져 있었다.');
+    lines.push('떨어진다. 한참을 떨어진다. 바닥은 오지 않는다.');
+    if (o.fell) lines.push(`멀리, 같은 높이에서 ${oName}도 떨어지고 있다. 손을 뻗으면 닿을 것 같은데, 닿지 않는다.`);
+    else if (!o.alive) lines.push(`${josa(oName, '은')} 방에 두고 왔다.`);
+    else if (o.out) lines.push(`${josa(oName, '은')} 문으로 나갔다. 여기에는 없다.`);
+    else lines.push(`위쪽 어딘가, 깨진 창틀에 ${oName}의 얼굴이 작게 보인다.`);
+    lines.push('세상에서는 실종 처리되었다. 아무도 찾지 못했다.');
+    lines.push('아직 떨어지고 있다.');
+    extras(S, p, lines);
+    return { title: ENDING_TITLE.OPEN, text: lines.join('\n\n'), W: 'OPEN' };
+  }
   if (via === 'window') {
     lines.push('깨진 창틀을 넘었다. 발밑에 바닥이 있었다. 하얗고, 이음매가 없고, 끝이 없었다.');
     lines.push('뒤를 돌아보니 창문이 없었다. 방도 없었다. 형광등 소리만 아주 멀리서 웅웅거린다.');

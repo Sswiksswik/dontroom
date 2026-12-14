@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, PHONE_RX, READS, RADIO, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215032344';
+} from './data.js?v=20261215033735';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -549,7 +549,7 @@ export function objectView(S, pid, z, o) {
       v.title = '창문'; v.desc = WINDOW_STURDY;
       if (w.winOpen) v.desc = '창문이 열려 있다. 바람은 들어오지 않는다.\n\n' + (WINDOW[Math.min(day, 5)]);
       v.acts.push(w.winOpen ? A('창문 닫기', { t: 'winClose' }, 0.3) : A('창문 열기', { t: 'winOpen' }, 0.5));
-      if (w.winBroken) { v.desc = '유리가 전부 깨져 나갔다. 창틀 너머로 하얀 빛만 보인다. 바깥은 도시가 아니다.'; v.acts = [A('창문으로 나간다', { t: 'exitWindow' }, 0, { warn: '돌아올 수 없다' })]; }
+      if (w.winBroken) { v.desc = '유리가 전부 깨져 나갔다. 창틀 아래로 바닥이 보이지 않는다. 바람도 없다.'; v.acts = [A('창밖으로 뛰어내린다', { t: 'exitWindow' }, 0, { warn: '떨어진다. 돌아올 수 없다.' })]; }
       else if (day >= 2) v.acts.push(A('창문 부수기', { t: 'winBreak' }, 2, { warn: true }));
       break;
     }
@@ -607,6 +607,8 @@ export function objectView(S, pid, z, o) {
     v.title = `${nameOf(S, pid, q)}의 시신`;
     v.desc = '움직이지 않는다. 아직 조금 따뜻하다.';
     v.acts.push(A('곁에 앉아 있기', { t: 'corpse', kind: 'stay', q }, 3), A('덮어주기', { t: 'corpse', kind: 'cover', q }, 1));
+    v.acts.push(A('입을 맞춘다', { t: 'corpse', kind: 'kiss', q }, 1, { warn: '멘탈이 크게 깎인다' }));
+    v.acts.push(A('관계를 갖는다', { t: 'corpse', kind: 'sex', q }, 5, { warn: '멘탈이 매우 크게 깎인다' }));
     const blade = hasK(S, p, (k) => k.cut);
     if (blade) for (const part of PART_KEYS) if (!cp.cut[part]) v.acts.push(A(`${PARTS[part].n} 자르기`, { t: 'cutCorpse', q, part, iid: blade }, 3));
     v.items = cp.inv.map((iid) => ({ iid, name: itemName(S, iid, pid), act: A('가져간다', { t: 'take', from: 'corpse:' + q, iid }, 0.3, { disabled: invFull(p) ? '소지품이 가득 찼다' : null }) }));
@@ -806,7 +808,7 @@ function handle(G, pid, a) {
   if (a.t === 'resume') { if (S.freeze && S.freeze.r && S.freeze.r.offline) { freezeOff(G, 'offline'); G.sys('다시 연결됐다. 시간이 흐른다.'); } return; }
   if (a.t === 'sceneEnd') { if (S.scene && S.phase === 'play') resolveScene(G); return; }
   if (a.t === 'abandon') { if (S.phase !== 'end') { S.phase = 'abandoned'; } return; }
-  if (a.t === 'tick') { if (S.scene && G.now >= S.scene.until) resolveScene(G); advance(G); reqTimeout(G); return; }
+  if (a.t === 'tick') { if (S.scene && G.now >= S.scene.until) resolveScene(G); advance(G); reqTimeout(G); idleEvent(G); return; }
   if (S.phase !== 'play') return;
   if (S.freeze && S.freeze.r && S.freeze.r.offline) return (G.err = '상대를 기다리는 중이다. 시간이 멈춰 있다.');
   if (S.scene && !['respond', 'feel', 'inspect', 'lie'].includes(a.t)) return (G.err = '지금은 다른 것을 할 수 없다.');
@@ -822,6 +824,7 @@ function handle(G, pid, a) {
   if (a.t === 'lie') { if (S.room.type === 'truth' && active(p)) { const dmg = Math.floor(p.hpMax * 0.3); G.log(`${josa(p.name, '이')} 거짓말을 했다. 몸 어딘가가 찢어지는 소리가 났다.`, { big: true }); G.fx('hit'); hurt(G, pid, dmg, { cause: 'lie' }); checkEnd(G); } return; }
   if (a.t === 'struggle') return struggle(G, pid);
 
+  S.lastAct = G.now;
   if (!active(p)) return (G.err = '이제 행동할 수 없다.');
   if (p.bound) return (G.err = '묶여 있어 움직일 수 없다.');
   if (p.broken) return (G.err = '정신이 무너져 행동을 고를 수 없다.');
@@ -913,11 +916,12 @@ function handle(G, pid, a) {
     case 'exitWindow': {
       if (!S.w.winBroken) return;
       const cq = p.carrying, c = cq && S.p[cq];
-      if (c && active(c) && c.carriedBy === pid) { unCarry(S, pid); c.out = { via: 'window', day: S.day }; G.log(`${josa(me, '이')} ${josa(c.name, '을')} 업은 채로 창틀을 넘었다.`, { big: true }); }
+      if (c && active(c) && c.carriedBy === pid) { unCarry(S, pid); G.log(`${josa(me, '이')} ${josa(c.name, '을')} 업은 채로 창틀을 넘었다.`, { big: true }); c.fell = 1; die(G, cq, 'fall', null); }
       unCarry(S, pid);
-      p.out = { via: 'window', day: S.day }; p.onScale = false;
-      G.log(`${josa(me, '이')} 깨진 창틀을 넘어 하얀 빛 속으로 사라졌다.`, { big: true }); G.fx('door');
-      checkEnd(G); return;
+      p.fell = 1; p.onScale = false;
+      G.log(`${josa(me, '이')} 깨진 창틀 밖으로 몸을 던졌다. 바닥에 닿는 소리는 들리지 않았다.`, { big: true }); G.fx('scream');
+      die(G, pid, 'fall', null);
+      checkCond(G); checkEnd(G); return;
     }
     case 'door': {
       const t = { handle: '손잡이가 헛돈다. 문은 그대로다.', knock: S.day >= 3 ? '두드렸다. 저쪽에서도 똑같이 두드린다. 한 박자 늦게.' : '두드렸다. 소리가 벽 속으로 빨려 들어간다.', listen: pick(['아무 소리도 없다.', '멀리서 사이렌 같은 소리. 아니, 노랫소리인가.', '누군가 숨 쉬는 소리. 문 바로 너머에서.']) }[a.kind];
@@ -965,6 +969,12 @@ function handle(G, pid, a) {
       const cp = S.p[a.q];
       if (a.kind === 'stay') { G.log(`${josa(me, '이')} ${cp.name}의 곁에 앉아 있었다.`); addMp(G, p, 3, 'corpse'); return spend(G, 3); }
       if (a.kind === 'cover') { G.log(`${josa(me, '이')} ${josa(cp.name, '을')} 덮어줬다.`); return spend(G, 1); }
+      if (a.kind === 'kiss') {
+        G.log(`${josa(me, '이')} 차가운 ${cp.name}의 입술에 입을 맞췄다.`, { big: true }); addMp(G, p, -30);
+        if (S.room.type === 'kiss') { if (S.w.kissDay !== S.day) { S.w.kissDay = S.day; S.w.kissToday = 0; } if ((S.w.kissToday || 0) < 3) { S.w.kissToday = (S.w.kissToday || 0) + 1; S.w.kisses = (S.w.kisses || 0) + 1; } }
+        checkCond(G); return spend(G, 1);
+      }
+      if (a.kind === 'sex') { G.log(`${josa(me, '이')} ${cp.name}의 곁에 누웠다. 불이 꺼졌다.`, { big: true }); G.fx('lights'); startScene(G, { kind: 'csex', from: pid, q: a.q, dark: true, label: '불이 꺼져 있다.' }); return; }
       return;
     }
     case 'cutCorpse': return cutScene(G, pid, a.q, a.part, a.iid, true);
@@ -991,6 +1001,7 @@ function resolveScene(G) {
     case 'sex': if (alive(sc.a) && alive(sc.b)) doSexNow(G, sc.a, sc.b); break;
     case 'surgery': if (alive(sc.from) && alive(sc.to)) surgeryNow(G, sc.from, sc.iid); break;
     case 'gallows': gallowsNow(G, sc.from, sc.who); break;
+    case 'csex': if (alive(sc.from)) { G.sys('…… 불이 다시 켜졌다.'); addMp(G, S.p[sc.from], -60); S.w.f.sex = 1; spend(G, 5); } break;
     case 'bomb': bombNow(G, sc.from, sc); break;
   }
   checkCond(G); checkEnd(G);
@@ -1002,8 +1013,35 @@ function initRoomPlayers(G) {
   if (R.type === 'treat') for (const q of PIDS) { const p = S.p[q]; p.bleed = 2; p.hp = Math.round(p.hpMax * 0.6); }
   if (R.type === 'surgery') { const p = S.p[R.patient]; p.inner = true; p.bleed = 1; }
 }
+// ── 무작위 사건: 둘 다 3분 동안 아무것도 안 하면 ──
+const IDLE_MS = 180000;
+function idleEvent(G) {
+  const S = G.S;
+  if (S.phase !== 'play' || frozen(S) || S.scene) return;
+  const idle = S.opts.fast ? 30000 : IDLE_MS;
+  if (!S.lastAct) S.lastAct = G.now;
+  if (G.now - S.lastAct < idle) return;
+  S.lastAct = G.now;
+  const act = PIDS.filter((q) => active(S.p[q]));
+  if (!act.length) return;
+  const one = pick(act), p1 = S.p[one];
+  const ev = pick(['blackout', 'knock', 'voice', 'food', 'paper', 'tv', 'flicker', 'drip', 'thing', 'cold']);
+  switch (ev) {
+    case 'blackout': G.log('불이 나갔다. 완전한 어둠. …몇 초 뒤, 형광등이 다시 켜졌다. 뭔가 자리가 바뀐 것 같다.', { big: true }); G.fx('lights'); for (const q of act) addMp(G, S.p[q], -5); break;
+    case 'knock': G.log('현관 쪽에서 노크 소리가 났다. 세 번. 그리고 조용해졌다.', { big: true }); G.fx('knock'); break;
+    case 'voice': G.priv(one, pick(['누군가 당신의 이름을 불렀다. 상대의 목소리는 아니었다.', '귓가에서 아주 가까이, "아직이야?" 하는 소리가 들렸다.', '화장실 쪽에서 누가 흐느끼는 소리가 들린다. 가 보면 아무도 없을 것이다.']), { warn: true }); addMp(G, p1, -5); break;
+    case 'food': { const k = pick(['bread', 'can', 'choco', 'apple', 'snack']); S.w.store.push(newItem(S, k)); G.log(`${S.w.storeType === 'fridge' ? '냉장고' : '음식 상자'} 쪽에서 뭔가 떨어지는 소리가 났다.`); break; }
+    case 'paper': G.priv(one, `벽의 종이를 무심코 봤다. 글자가 잠깐 「${pick(['둘이 나갈 수 없는 방', '너만 나갈 수 있는 방', '이미 나간 방', '처음부터 없는 방'])}」으로 보였다. 다시 보니 그대로다.`); break;
+    case 'tv': G.log('텔레비전이 혼자 켜졌다. 지지직거리는 화면 속에, 이 방의 거실이 비친다. 꺼졌다.', { big: true }); G.fx('tv'); for (const q of act) addMp(G, S.p[q], -3); break;
+    case 'flicker': G.log('형광등이 한참 깜빡였다. 깜빡일 때마다 벽이 조금 가까워지는 것 같다.'); break;
+    case 'drip': G.log('어딘가에서 물방울 떨어지는 소리가 규칙적으로 들린다. 세면대는 잠겨 있다.'); G.fx('drip'); break;
+    case 'thing': { const k = pick(['candle', 'cards', 'vitamin', 'towel', 'water', 'paper']); S.w.floor.push(newItem(S, k, K[k].uses ? { uses: K[k].uses } : {})); G.log('거실 바닥에 처음 보는 물건이 놓여 있다. 아까는 없었다.'); break; }
+    case 'cold': G.log('방이 갑자기 추워졌다. 입김이 보인다. 곧 원래대로 돌아왔다.'); break;
+  }
+}
 function startPlay(G) {
   const S = G.S;
+  S.lastAct = G.now;
   S.phase = 'play'; S.day = 1; S.dayStart = G.now; S.spent = 0; S.tickMin = 0;
   G.logs.push({ t: 'day', text: 'DAY 1', ts: G.now });
   const R = S.room;
@@ -1467,7 +1505,7 @@ function phys(G, pid, kind) {
       G.log(`${josa(me, '이')} ${tn}에게 입을 맞췄다.`); G.fx('kiss');
       addMp(G, p, 5, 'kiss');
       if (!t.sleep && !t.broken) t.feel = 'kiss';
-      if (S.room.type === 'kiss' && S.w.kissDay !== S.day) { S.w.kissDay = S.day; S.w.kisses = (S.w.kisses || 0) + 1; }
+      if (S.room.type === 'kiss') { if (S.w.kissDay !== S.day) { S.w.kissDay = S.day; S.w.kissToday = 0; } if ((S.w.kissToday || 0) < 3) { S.w.kissToday = (S.w.kissToday || 0) + 1; S.w.kisses = (S.w.kisses || 0) + 1; } }
       checkCond(G); return spend(G, 1);
     }
     case 'calm': case 'subdue': {
@@ -1545,7 +1583,7 @@ function surgeryNow(G, pid, iid) {
   G.dice(`${p.name} 수술: 1d10=${r} (행운 ${fmtB(-b)}) → ${eff}`); G.fx('dice');
   S.w.streak = S.w.streak || 0;
   if (eff <= 4) { S.w.streak++; addHp(t, 9); G.log(`수술 성공. 출혈이 조금 줄었다. (연속 ${S.w.streak}/3)`); if (S.w.streak >= 3) { t.inner = false; t.bleed = 0; S.w.f.surgeryDone = 1; G.log(`${josa(p.name, '이')} 마지막 봉합을 끝냈다. ${t.name}의 숨소리가 고르게 돌아왔다.`, { big: true }); } }
-  else if (eff <= 6) { S.w.streak = 0; G.log('아무것도 달라지지 않았다.'); }
+  else if (eff <= 6) { G.log(`아무것도 달라지지 않았다. (연속 ${S.w.streak}/3 유지)`); }
   else { S.w.streak = 0; const dmg = { 7: 14, 8: 16, 9: 18, 10: 21 }[eff]; G.log(eff === 10 ? '대실패. 메스가 엉뚱한 곳으로 미끄러졌다.' : '실패. 피가 더 쏟아졌다.', { big: eff === 10 }); hurt(G, q, dmg, { by: pid, cause: 'surgery' }); }
   checkCond(G); checkEnd(G);
   return spend(G, 4);
