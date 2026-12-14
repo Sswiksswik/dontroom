@@ -358,3 +358,9 @@ body[data-walk="7"] #app::after { opacity: .52; } body[data-walk="8"] #app::afte
 body[data-walk="9"] #app::after { opacity: .68; }
 body[data-walk="5"] #app, body[data-walk="6"] #app { filter: contrast(1.1); }
 body[data-walk="7"] #app, body[data-walk="8"] #app, body[data-walk="9"] #app { filter: contrast(1.25) saturate(.7); }
+
+/* 엔딩 타임라인 */
+.timeline .tlDay { margin: 12px 0 4px; }
+.timeline .tlD { font-family: var(--fh); font-size: 15px; letter-spacing: .1em; margin-bottom: 4px; }
+.timeline .tlE { font-size: 13.5px; padding: 2px 0 2px 12px; position: relative; }
+.timeline .tlE::before { content: ''; position: absolute; left: 0; top: .75em; width: 5px; height: 5px; border-radius: 50%; background: var(--zoneHi); }

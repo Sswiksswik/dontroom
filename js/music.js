@@ -2,7 +2,8 @@
 // 평온: 느린 단조 화성 + 흐르는 아르페지오 + 긴 여백
 // 긴박(수류탄, 싸움, 절단 등이 있었던 날 / 장면 중): 빠른 템포의 화성단음계 아르페지오, 클래식풍
 let ctx = null, out = null, verb = null, timer = null, on = false, bar = 0;
-let enabled = true, level = 0, curLevel = 0, degrade = 0, lpf = null, crush = null;
+let enabled = true, level = 0, curLevel = 0, degrade = 0, lpf = null, crush = null, theme = 'mono';
+export function setTheme(t) { if (t !== theme) { theme = t || 'mono'; bar = 0; } }
 try { enabled = localStorage.getItem('dr.music') !== '0'; } catch {}
 export const musicOn = () => enabled;
 export function setIntensity(l) { level = l ? 1 : 0; }
@@ -44,9 +45,19 @@ function makeVerb(c) {
   for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
   const v = c.createConvolver(); v.buffer = b; return v;
 }
-function note(n, t, vel = 0.5, dur = 4, bright = 0) {
+function bell(n, t, vel = 0.4, dur = 2.6) {
   if (degrade > 0.2 && Math.random() < degrade * 0.6) return;
   const f = midi(n) * (1 - degrade * 0.03);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel * 0.16, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  for (const [mul, amp] of [[1, 1], [2.76, 0.35], [5.4, 0.12], [8.93, 0.05]]) {
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * mul; o.detune.value = (Math.random() - 0.5) * 10;
+    const a = ctx.createGain(); a.gain.value = amp; o.connect(a); a.connect(g); o.start(t); o.stop(t + dur + 0.1);
+  }
+  g.connect(out); g.connect(verb);
+}
+function note(n, t, vel = 0.5, dur = 4, bright = 0) {
+  if (degrade > 0.2 && Math.random() < degrade * 0.6) return;
+  const f = midi(n) * (1 - degrade * 0.03) * (theme === 'home' ? Math.pow(2, ((Math.random() - 0.5) * 30) / 1200) : 1);
   const g = ctx.createGain();
   const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1300 + vel * 1600 + bright; lp.Q.value = 0.3;
   g.gain.setValueAtTime(0.0001, t);
@@ -99,12 +110,45 @@ function tenseBar(t0) {
   if (Math.random() < 0.25) { note(a[2] + 12, t0 + sx * 12, 0.26, 1.2, 900); note(a[2] + 13, t0 + sx * 13, 0.2, 1.0, 900); }
   return BAR_TENSE;
 }
+// 러브호텔: 느린 왈츠 (3/4, D단조-F장조)
+const WALTZ = [
+  { bass: 38, ch: [57, 62, 65], mel: [69, 72, 74] }, { bass: 34, ch: [58, 62, 65], mel: [70, 74, 72] },
+  { bass: 41, ch: [57, 60, 65], mel: [69, 72, 77] }, { bass: 33, ch: [57, 61, 64], mel: [76, 73, 69] },
+  { bass: 38, ch: [57, 62, 65], mel: [74, 72, 69] }, { bass: 43, ch: [58, 62, 67], mel: [70, 67, 70] },
+  { bass: 45, ch: [57, 61, 67], mel: [73, 76, 73] }, { bass: 38, ch: [57, 62, 65], mel: [74, 69, 62] },
+];
+function waltzBar(t0) {
+  const b = WALTZ[bar % WALTZ.length], beat = 1.25; // 한 마디 3.75초
+  note(b.bass, t0, 0.4, 3); note(b.bass + 12, t0 + 0.01, 0.12, 2.5);
+  for (const i of [1, 2]) b.ch.forEach((n) => note(n, t0 + beat * i, 0.13, 1.3));
+  if (Math.random() < 0.8) b.mel.forEach((n, i) => { if (i === 0 || Math.random() < 0.7) note(n, t0 + beat * i + (i ? 0.05 : 0), 0.24, i === 2 ? 2.6 : 1.6); });
+  return beat * 3;
+}
+// 어린이방: 오르골 (높은 음, 단순한 선율, 가끔 느려진다)
+const BOX = [[72, 76, 79, 76, 84, 79], [74, 77, 81, 77, 86, 81], [71, 74, 79, 74, 83, 79], [72, 76, 79, 84, 79, 76], [69, 72, 76, 72, 81, 76], [71, 74, 77, 74, 79, 77]];
+function boxBar(t0) {
+  const line = BOX[bar % BOX.length]; const slow = (bar % 12) > 9 ? 1.4 : 1; const step = 0.62 * slow;
+  line.forEach((n, i) => bell(n, t0 + i * step + (Math.random() - 0.5) * 0.04, 0.35 + Math.random() * 0.1));
+  if (bar % 2 === 0) bell(line[0] - 24, t0, 0.25, 3.5);
+  return step * line.length + 0.4;
+}
+// 가정집: 낡은 피아노 (음정이 조금씩 어긋나고, 여백이 많다) — C장조/A단조
+const OLD = [{ bass: 36, notes: [60, 64, 67, 72] }, { bass: 45, notes: [57, 60, 64, 69] }, { bass: 41, notes: [57, 60, 65, 69] }, { bass: 43, notes: [55, 59, 62, 67] }];
+function oldBar(t0) {
+  const ch = OLD[bar % OLD.length];
+  note(ch.bass, t0, 0.32, 5.5, -500);
+  const k = 2 + Math.floor(Math.random() * 3);
+  const slots = [0.7, 1.5, 2.4, 3.3, 4.1].sort(() => Math.random() - 0.5).slice(0, k).sort((a, b) => a - b);
+  for (const s2 of slots) note(ch.notes[Math.floor(Math.random() * 4)], t0 + s2, 0.18 + Math.random() * 0.12, 4, -600);
+  if (Math.random() < 0.3) note(ch.notes[3] + 12, t0 + 4.4, 0.2, 5, -400);
+  return 5.6;
+}
 function scheduleBar() {
   if (!on || !ctx) return;
   const t0 = ctx.currentTime + 0.12;
   // 화성이 바뀌는 지점(짝수 마디)에서만 분위기를 바꿔 자연스럽게 넘어간다
   if (curLevel !== level && bar % 2 === 0) { curLevel = level; bar = 0; }
-  const len = curLevel ? tenseBar(t0) : calmBar(t0);
+  const len = curLevel ? tenseBar(t0) : theme === 'love' ? waltzBar(t0) : theme === 'kids' ? boxBar(t0) : theme === 'home' ? oldBar(t0) : calmBar(t0);
   bar++;
   timer = setTimeout(scheduleBar, len * 1000);
 }

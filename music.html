@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>0못방 — 배경음악</title>
-<link rel="stylesheet" href="css/style.css?v=20261215042535">
+<link rel="stylesheet" href="css/style.css?v=20261215043037">
 <style>
   .wrap { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
   .box { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
@@ -20,11 +20,12 @@
   <div class="pulse" id="pulse"></div>
   <button class="btn pri" id="play">재생</button>
   <button class="btn" id="tense">긴박한 날 분위기로 듣기</button>
+  <div class="row2" id="themes" style="grid-template-columns:repeat(4,1fr)"><button class="btn" data-t="mono">무채색</button><button class="btn" data-t="love">러브호텔</button><button class="btn" data-t="home">가정집</button><button class="btn" data-t="kids">어린이방</button></div>
   <a class="btn ghost" href="./">게임으로</a>
 </div></div>
 <script type="module">
-  import * as SND from './js/sound.js?v=20261215042535';
-  import * as MUS from './js/music.js?v=20261215042535';
+  import * as SND from './js/sound.js?v=20261215043037';
+  import * as MUS from './js/music.js?v=20261215043037';
   let playing = false;
   const btn = document.getElementById('play'), pulse = document.getElementById('pulse');
   btn.addEventListener('click', () => {
@@ -32,6 +33,7 @@
     if (!playing) { MUS.setMusic(true); MUS.startMusic(SND.audio()); playing = true; btn.textContent = '멈춤'; pulse.classList.add('on'); }
     else { MUS.stopMusic(); playing = false; btn.textContent = '재생'; pulse.classList.remove('on'); }
   });
+  document.querySelectorAll('#themes .btn').forEach((b) => b.addEventListener('click', () => { MUS.setTheme(b.dataset.t); document.body.dataset.th = b.dataset.t; if (!playing) btn.click(); }));
   let tense = false; const tb = document.getElementById('tense');
   tb.addEventListener('click', () => { tense = !tense; MUS.setIntensity(tense); tb.textContent = tense ? '평온한 분위기로 듣기' : '긴박한 날 분위기로 듣기'; if (!playing) btn.click(); });
 </script>

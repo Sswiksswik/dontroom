@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215042535';
-import * as E from './engine.js?v=20261215042535';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215042535';
-import * as MUS from './music.js?v=20261215042535';
-import { buildEndings } from './endings.js?v=20261215042535';
-import * as SND from './sound.js?v=20261215042535';
+import { Net } from './net.js?v=20261215043037';
+import * as E from './engine.js?v=20261215043037';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215043037';
+import * as MUS from './music.js?v=20261215043037';
+import { buildEndings } from './endings.js?v=20261215043037';
+import * as SND from './sound.js?v=20261215043037';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -141,6 +141,7 @@ function render() {
   const preHidden = S.phase === 'pre' && (U.pre.stage || sessionStorage.getItem(preKey()) || 'roll') !== 'room';
   const th = ['pre', 'play', 'end'].includes(S.phase) && S.room?.th && !preHidden ? S.room.th : 'mono';
   document.body.dataset.th = th;
+  MUS.setTheme(th);
   if (S.phase === 'lobby') return renderLobby();
   if (S.phase === 'profile') return me()?.profiled ? renderWaitProfile() : renderProfile();
   if (S.phase === 'pre') return renderPre();
@@ -843,11 +844,27 @@ function renderEnd() {
       <div class="sub center">「${esc(E.bannerFor(S, U.pid))}」</div>
       ${block(mine, `${S.p[U.pid].name}의 결말`)}
       ${block(theirs, `${S.p[theirs.pid].name}의 결말`)}
+      ${timelineHtml()}
       <button class="btn" data-k="${hk('main', exportLog)}">로그 저장 (txt)</button>
       <button class="btn ghost" data-k="${hk('main', goHome)}">처음으로</button>
     </div>`;
     SND.hum(false);
   });
+}
+
+// ── 엔딩 타임라인: 날짜별로 무슨 일이 있었는지 ──
+function timelineHtml() {
+  const days = []; let cur = null; const chats = {};
+  for (const l of U.logs) {
+    if (l.t === 'day') { cur = { d: l.text, ev: [], chat: 0 }; days.push(cur); continue; }
+    if (!cur) continue;
+    if (l.t === 'chat') { cur.chat++; continue; }
+    const t = l.text || '';
+    const key = l.big || /숨을 거뒀|딸깍|철컥|만들었다|입을 맞췄|안았다|때렸다|찔렀|쐈다|잘라냈|묶었|거절|불이 꺼|깨뜨렸|부서졌|나갔다|들어왔다|바쳤|버텼|치료했|수술 성공|무너졌|눈빛이 변했/.test(t);
+    if (key && l.t !== 'priv' && l.t !== 'dice') cur.ev.push(t.split('\n')[0]);
+  }
+  if (!days.length) return '';
+  return `<div class="card timeline"><div class="who">타임라인</div>${days.map((d) => `<div class="tlDay"><div class="tlD">${esc(d.d)} <span class="muted small">· 대화 ${d.chat}줄</span></div>${(d.ev.length ? d.ev.slice(0, 12) : ['조용히 지나갔다.']).map((e) => `<div class="tlE">${esc(e)}</div>`).join('')}${d.ev.length > 12 ? `<div class="tlE muted">…외 ${d.ev.length - 12}개</div>` : ''}</div>`).join('')}</div>`;
 }
 
 // ── 연출 ──
