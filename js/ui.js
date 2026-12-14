@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215035210';
-import * as E from './engine.js?v=20261215035210';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215035210';
-import * as MUS from './music.js?v=20261215035210';
-import { buildEndings } from './endings.js?v=20261215035210';
-import * as SND from './sound.js?v=20261215035210';
+import { Net } from './net.js?v=20261215035325';
+import * as E from './engine.js?v=20261215035325';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215035325';
+import * as MUS from './music.js?v=20261215035325';
+import { buildEndings } from './endings.js?v=20261215035325';
+import * as SND from './sound.js?v=20261215035325';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -614,14 +614,14 @@ function renderModal() {
     const send = (ans, part) => U.net.act(U.code, U.pid, { t: 'respond', id: r.id, ans, part }).then(errT);
     const cd = `<div class="cbar"><i id="cbar" style="width:100%"></i></div><div class="count" id="cnt"></div>`;
     talkable = ['sex', 'help'].includes(r.kind); U.pendTitle = '대답';
-    if (r.kind === 'sex') html = `<div class="mt">${esc(fromN)}이(가) 침대 쪽으로 손을 내민다.</div>${cd}<button class="btn pri" data-k="${hk('md', () => send('accept'))}">응한다</button><button class="btn" data-k="${hk('md', () => send('decline'))}">거절한다</button>`;
-    else if (r.kind === 'help') html = `<div class="mt">${esc(fromN)}이(가) 당신에게 ${esc(itn)}을(를) 쓰려 한다.</div>${cd}<button class="btn pri" data-k="${hk('md', () => send('accept'))}">받아들인다</button><button class="btn" data-k="${hk('md', () => send('decline'))}">거절한다</button>`;
+    if (r.kind === 'sex') html = `<div class="mt">${esc(E.josa(fromN, '이'))} 침대 쪽으로 손을 내민다.</div>${cd}<button class="btn pri" data-k="${hk('md', () => send('accept'))}">응한다</button><button class="btn" data-k="${hk('md', () => send('decline'))}">거절한다</button>`;
+    else if (r.kind === 'help') html = `<div class="mt">${esc(E.josa(fromN, '이'))} 당신에게 ${esc(itn)}을(를) 쓰려 한다.</div>${cd}<button class="btn pri" data-k="${hk('md', () => send('accept'))}">받아들인다</button><button class="btn" data-k="${hk('md', () => send('decline'))}">거절한다</button>`;
     else {
       const verbN = { stab: '찌르려', hit: '내려치려', shoot: '쏘려', strangle: '목을 조르려', cut: '몸을 자르려', draw: '피를 뽑으려', sedate: '주사를 놓으려' }[r.verb] || '쓰려';
       if (U.pickAccept) {
         const t = p; const parts = PART_KEYS.filter((k) => !t.cut[k]);
         html = `<div class="mt">어디를 내줄까</div>${cd}${parts.map((k) => `<button class="btn act" data-k="${hk('md', () => { U.pickAccept = false; send('accept', k); })}"><span class="lbl">${PARTS[k].n}</span></button>`).join('')}`;
-      } else html = `<div class="mt">${esc(fromN)}이(가) ${esc(itn)}(으)로 당신을 ${verbN} 한다.</div>${cd}
+      } else html = `<div class="mt">${esc(E.josa(fromN, '이'))} ${esc(itn)}(으)로 당신을 ${verbN} 한다.</div>${cd}
         <button class="btn" data-k="${hk('md', () => { if (r.verb === 'draw' || r.verb === 'sedate') send('accept'); else { U.pickAccept = true; renderModal(); } })}">받아들인다</button>
         <button class="btn warn" data-k="${hk('md', () => send('resist'))}">반발한다 <small>대항 다이스</small></button>
         <div class="small muted">${REQ_SEC}초 안에 고르지 않으면 반발하지 못한 것으로 친다.</div>`;
@@ -631,13 +631,13 @@ function renderModal() {
     const opts = p.feel === 'sex' ? [['great', '끝내줬다'], ['good', '좋았다'], ['bad', '싫었다'], ['gross', '역겨웠다']]
       : p.feel === 'kiss' ? [['fuck', '좆같다'], ['awful', '끔찍하다'], ['good', '좋다'], ['happy', '행복하다']]
       : [['go', '당장이라도 빨리 나가야 한다'], ['stay', '나가면 안 된다. 여기서 우리 둘이 있자']];
-    const title = p.feel === 'sex' ? '어땠나' : p.feel === 'kiss' ? `${nm(E.other(U.pid))}이(가) 당신에게 입맞춘다.` : '화면 속 세상이 무너지고 있다. 다들 죽어 가고 있다.';
+    const title = p.feel === 'sex' ? '어땠나' : p.feel === 'kiss' ? `${E.josa(nm(E.other(U.pid)), '이')} 당신에게 입맞춘다.` : '화면 속 세상이 무너지고 있다. 다들 죽어 가고 있다.';
     talkable = true; U.pendTitle = p.feel === 'tv' ? '텔레비전 앞의 선택' : '반응';
     html = `<div class="mt">${esc(title)}</div>${opts.map(([c, n]) => `<button class="btn" data-k="${hk('md', () => send(c))}">${esc(n)}</button>`).join('')}`;
   } else if (S.w.doorPick && E.active(p)) {
     const act = E.PIDS.filter((x) => E.active(S.p[x]));
     talkable = true; U.pendTitle = '누가 먼저 나갈지';
-    html = `<div class="mt">문이 부서졌다. 너머는 캄캄하다.</div><div class="muted">누가 먼저 나갈까?</div>${act.map((x) => `<button class="btn" data-k="${hk('md', () => U.net.act(U.code, U.pid, { t: 'doorFirst', who: x }).then(errT))}">${esc(nm(x))}이(가) 먼저 나간다</button>`).join('')}<div class="small muted">시간제한은 없다. 둘 중 누구든 먼저 누르면 정해진다.</div>`;
+    html = `<div class="mt">문이 부서졌다. 너머는 캄캄하다.</div><div class="muted">누가 먼저 나갈까?</div>${act.map((x) => `<button class="btn" data-k="${hk('md', () => U.net.act(U.code, U.pid, { t: 'doorFirst', who: x }).then(errT))}">${esc(E.josa(nm(x), '이'))} 먼저 나간다</button>`).join('')}<div class="small muted">시간제한은 없다. 둘 중 누구든 먼저 누르면 정해진다.</div>`;
   }
   const key = html.replace(/data-k="[^"]*"/g, '').replace(/<div class="count"[^<]*<\/div>/, '');
   if (!html) { m.classList.remove('on'); U.modalKey = ''; U.modalHidden = ''; renderPend(); return; }
@@ -664,13 +664,14 @@ function renderPend() {
   else el.innerHTML = '';
 }
 function updateReqLeft() {
-  const S = U.S; const w0 = $('#rpWait');
-  if (!S?.req) { if (w0) w0.textContent = ''; return; }
+  const S = U.S;
+  if (!S?.req || S.req.from !== U.pid) renderTyping();
+  if (!S?.req) return;
   const left = Math.max(0, Math.ceil((S.req.until - U.net.now()) / 1000));
   const c = $('#cnt'); if (c) c.textContent = `${left}초`;
   const b = $('#cbar'); if (b) b.style.width = `${left / REQ_SEC * 100}%`;
   const r = $('#reqLeft'); if (r) r.textContent = `(${left}초)`;
-  const w = $('#rpWait'); if (w) w.textContent = S.req.from === U.pid ? `${nm(S.req.to)}의 반응을 기다리는 중… ${left}초` : '';
+  const w = $('#rpWait'); if (w && S.req.from === U.pid) w.textContent = `${nm(S.req.to)}의 반응을 기다리는 중… ${left}초`;
 }
 
 // ── RP ──
@@ -678,7 +679,7 @@ function renderTyping() {
   const el = $('#rpWait'); if (!el || !U.S) return;
   if (U.S.req && U.S.req.from === U.pid) return; // 대기 문구가 우선
   const q = E.other(U.pid), ts = (U.typing || {})[q];
-  el.textContent = ts && Date.now() - ts < 6000 ? `${nm(q)}이(가) 입력 중…` : '';
+  el.textContent = ts && Date.now() - ts < 6000 ? `${E.josa(nm(q), '이')} 입력 중…` : '';
 }
 function setupRp() {
   const f = $('#rpForm'), inp = $('#rpIn');

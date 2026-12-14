@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, PHONE_RX, READS, RADIO, RECIPES, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215035210';
+} from './data.js?v=20261215035325';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -671,7 +671,7 @@ export function itemView(S, pid, iid) {
   if (it.k === 'candle') v.acts.push(A('불 붙이기', { t: 'candle', iid }, 1, { disabled: fire ? null : '불이 필요하다' }));
   if (it.k === 'vitamin') v.acts.push(A('한 알 먹기', { t: 'pill', iid }, 0.3));
   if (it.k === 'radio') v.acts.push(A('켜기', { t: 'radio' }, 2));
-  if (it.k === 'cards' && active(o2) && !o2.sleep && !o2.broken && !o2.bound) v.acts.push(A(`${qn}와(과) 카드 게임`, { t: 'cards' }, 4));
+  if (it.k === 'cards' && active(o2) && !o2.sleep && !o2.broken && !o2.bound) v.acts.push(A(`${josa(qn, '과')} 카드 게임`, { t: 'cards' }, 4));
   if (it.k === 'sedative') { if (partnerUsable) v.acts.push(A(`${qn}에게 놓는다`, { t: 'usePartner', iid, verb: 'sedate' }, 0.5, { warn: true })); v.acts.push(A('스스로 맞고 잠든다', { t: 'pill', iid }, 0.5)); }
   if (it.k === 'phone') v.acts.push(A('화면 켜기', { t: 'phone' }, 1));
   if (['kit', 'towel', 'bandage'].includes(it.k)) v.acts.push(A('나에게 쓰기', { t: 'med', iid, tgt: 'self' }, 2, { disabled: (it.k !== 'kit' && !p.bleed) ? '피가 나고 있지 않다' : null }));
@@ -831,7 +831,7 @@ function handle(G, pid, a) {
 
   // 응답류 (행동 불가 상태에서도 가능)
   if (a.t === 'respond') return respond(G, pid, a);
-  if (a.t === 'reqHold') { const r = S.req; if (r && r.to === pid && ['sex', 'help'].includes(r.kind) && !r.held) { r.held = 1; r.until = G.now + 180000; G.priv(r.from, `${S.p[pid].name}이(가) 대답하기 전에 이야기를 하고 싶어 한다.`); } return; }
+  if (a.t === 'reqHold') { const r = S.req; if (r && r.to === pid && ['sex', 'help'].includes(r.kind) && !r.held) { r.held = 1; r.until = G.now + 180000; G.priv(r.from, `${josa(S.p[pid].name, '이')} 대답하기 전에 이야기를 하고 싶어 한다.`); } return; }
   if (a.t === 'feel') return feel(G, pid, a);
   if (a.t === 'doorFirst') return doorFirst(G, pid, a);
   if (a.t === 'inspect') { p.seen[a.iid] = 1; return; }
@@ -896,7 +896,7 @@ function handle(G, pid, a) {
     case 'radio': { const i = (S.w.radioIdx || 0) % RADIO.length; S.w.radioIdx = i + 1; G.priv(pid, '📻 ' + RADIO[i]); addMp(G, p, i % 2 ? -3 : 3, 'radio'); return spend(G, 2); }
     case 'cards': {
       if (!active(o2) || o2.sleep || o2.broken || o2.bound) return (G.err = '같이 할 사람이 없다.');
-      G.log(`${josa(me, '이')} ${o2.name}와(과) 카드 게임을 했다. ${pick(['한 판은 이기고 한 판은 졌다.', '몇 판째 같은 사람이 이긴다.', '규칙을 서로 다르게 알고 있었다.', '중간에 둘 다 말이 없어졌다.'])}`);
+      G.log(`${josa(me, '이')} ${josa(o2.name, '과')} 카드 게임을 했다. ${pick(['한 판은 이기고 한 판은 졌다.', '몇 판째 같은 사람이 이긴다.', '규칙을 서로 다르게 알고 있었다.', '중간에 둘 다 말이 없어졌다.'])}`);
       addMp(G, p, 9, 'cards'); addMp(G, o2, 9, 'cards'); return spend(G, 4);
     }
     case 'paper': addMp(G, p, 9, 'paper'); G.log(`${josa(me, '이')} 종이에 ${a.mode}.`); return spend(G, 4);
@@ -1148,7 +1148,7 @@ function cookMany(G, pid, iids) {
   for (const i of iids) removeItem(S, p, i);
   const id = newItem(S, out, extra); p.inv.push(id);
   addMp(G, p, 5, 'cook');
-  G.log(`${josa(p.name, '이')} ${kinds.map((k) => K[k].n).join(', ')}(으)로 ${josa(K[out].n, '을')} 만들었다.`);
+  G.log(`${josa(p.name, '이')} ${josa(kinds.map((k) => K[k].n).join(', '), '으로')} ${josa(K[out].n, '을')} 만들었다.`);
   return spend(G, 3);
 }
 function cook(G, pid, iid) {
