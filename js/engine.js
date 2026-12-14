@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215045746';
+} from './data.js?v=20261215045839';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -727,6 +727,10 @@ export function itemView(S, pid, iid) {
   const eatable = ['food', 'raw', 'drink'].includes(k.t);
   if (eatable) v.acts.push(A(k.t === 'drink' ? '마시기' : '먹기', { t: 'eat', iid }, 1));
   if (it.k === 'meat') { v.acts.push(A('먹기 (1kg)', { t: 'eat', iid }, 3, { disabled: (p.meatToday || 0) >= C.MEAT_DAY ? '오늘은 더 넘어가지 않는다' : null })); v.desc = `${it.ofName}의 ${PARTS[it.part].n}. ${it.drained ? '핏물이 빠져 창백하다.' : '아직 피가 배어 나온다.'}${it.cooked ? ' 겉이 익었다.' : ''}`; }
+  if (it.k === 'surgkit') {
+    const why = p.inner ? '내 배를 내가 열 수는 없다. 상대에게 건네야 한다.' : !active(o2) ? '수술할 사람이 없다.' : !o2.inner ? `${qn}에게는 수술이 필요 없어 보인다.` : (it.uses || 0) <= 0 ? '다 썼다.' : null;
+    v.acts.push(A(`${josa(qn, '을')} 수술한다`, { t: 'surgery', iid }, 4, { warn: true, note: '1d10 · 4 이하 성공', disabled: why }));
+  }
   if (it.k === 'pain') v.acts.push(A('한 알 먹기', { t: 'pill', iid }, 0.5));
   if (it.k === 'sleepPill') v.acts.push(A('한 알 먹고 잠들기', { t: 'pill', iid }, 0.5), A('전부 삼키기', { t: 'pill', iid, all: true }, 0.5, { warn: '죽는다' }));
   if (it.k === 'cig') v.acts.push(A('피우기', { t: 'smoke', iid }, 2, { disabled: (hasK(S, p, (kk, ii) => ii.k === 'lighter') || p.zone === 'kit') ? null : '불이 필요하다' }));
