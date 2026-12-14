@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, PHONE_RX, READS, RADIO, RECIPES, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215035325';
+} from './data.js?v=20261215040728';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -148,7 +148,7 @@ function pidOf(S, p) { return S.p.p1 === p ? 'p1' : 'p2'; }
 function hurt(G, tgtPid, amt, o = {}) {
   const S = G.S, p = S.p[tgtPid]; if (!p || !p.alive) return;
   amt = Math.max(0, Math.round(amt));
-  if (amt > 0 && p.sleep && !(o.cause === 'starve')) { p.sleep = false; G.log(`${josa(p.name, '이')} 고통에 잠에서 깼다.`); }
+  if (amt > 0 && p.sleep && !(o.cause === 'starve') && !p.calmed) { p.sleep = false; p.sedated = 0; p.wakeAt = null; G.log(`${josa(p.name, '이')} 고통에 잠에서 깼다.`); }
   p.hp = Math.max(0, p.hp - amt);
   if (o.bleed && p.alive) { p.bleed = (p.bleed || 0) + o.bleed; if (o.by && o.by !== tgtPid) p.bleedBy = o.by; }
   if (o.by && o.by !== tgtPid && amt > 0) {
@@ -209,6 +209,7 @@ function minuteEffects(G) {
     if (p.bleed > 0) hurt(G, pid, p.bleed * C.BLEED_PER, { cause: 'bleed', by: p.bleedBy || null });
     if (p.alive && p.carrying && S.p[p.carrying] && S.p[p.carrying].carriedBy === pid) hurt(G, pid, 1, { cause: 'exhaust' });
     if (p.alive && p.doom && M >= p.doom.at) die(G, pid, p.doom.cause, p.doom.by);
+    if (p.alive && p.sleep && p.wakeAt && M >= p.wakeAt && !p.calmed) { p.sleep = false; p.wakeAt = null; p.sedated = 0; G.log(`${josa(p.name, '이')} 약 기운에서 깨어났다. 머리가 무겁다.`); }
   }
   // 멘탈 붕괴: 3분마다 날뜀. 둘 다 무너졌으면 한 번씩 날뛰고 다음 날 멘탈 1로 깸
   const brokenNow = PIDS.filter((pid) => active(S.p[pid]) && S.p[pid].broken && !S.p[pid].calmed);
@@ -233,7 +234,7 @@ function newDay(G, opt = {}) {
     else if (!p.broken) addMp(G, p, -C.MP_DAY);
     if (p.calmed) { p.broken = false; p.calmed = false; p.mp = Math.max(1, p.mp); if (p.mp < 1) p.mp = 1; p.mp = 1; G.priv(pid, '긴 잠에서 깼다. 머리가 텅 비어 있다. 그래도 지금은 내가 나다.'); }
     if (p.crash) { addMp(G, p, -p.crash); p.crash = 0; }
-    p.ate = false; p.did = {}; p.sleep = false; p.vigil = false; p.meatToday = 0; p.subdued = null; p.kissed = false;
+    p.ate = false; p.did = {}; p.sleep = false; p.vigil = false; p.sedated = 0; p.wakeAt = null; p.meatToday = 0; p.subdued = null; p.kissed = false;
   }
   // 부패
   // 부패: 냉장고 있는 판은 3일, 없는 판은 종류별 1~2일. rot 0 은 안 상함. 요리도 상한다.
@@ -837,6 +838,7 @@ function handle(G, pid, a) {
   if (a.t === 'inspect') { p.seen[a.iid] = 1; return; }
   if (a.t === 'lie') { if (S.room.type === 'truth' && active(p)) { const dmg = Math.floor(p.hpMax * 0.3); G.log(`${josa(p.name, '이')} 거짓말을 했다. 몸 어딘가가 찢어지는 소리가 났다.`, { big: true }); G.fx('hit'); hurt(G, pid, dmg, { cause: 'lie' }); checkEnd(G); } return; }
   if (a.t === 'struggle') return struggle(G, pid);
+  if (a.t === 'wakeSelf') { if (active(p) && p.sleep && !p.sedated && !p.calmed) { p.sleep = false; G.log(`${josa(p.name, '이')} 잠에서 깨어 일어났다.`); } return; }
   if (a.t === 'said') { if (a.kind === 'love' && S.room.type === 'love' && active(p)) { S.w.f.love = S.w.f.love || {}; if (!S.w.f.love[pid]) { S.w.f.love[pid] = 1; checkCond(G); } } return; }
 
   if (ITEM_ACTS.has(a.t)) S.lastAct = G.now; // 이동·대화는 해당 없음
@@ -1172,7 +1174,9 @@ function readBook(G, pid, iid) {
 }
 function sedate(G, by, to) {
   const S = G.S, t = S.p[to]; if (!active(t)) return;
-  t.sleep = true; if (t.broken) { t.calmed = true; t.subdued = { by, day: S.day }; }
+  t.sleep = true; t.sedated = 1;
+  if (t.broken) { t.calmed = true; t.subdued = { by, day: S.day }; }
+  else t.wakeAt = (S.day - 1) * DAY_MIN + S.tickMin + 6; // 게임 시간 6분 뒤 깬다
   G.log(`${josa(t.name, '이')} 주사를 맞고 스르르 잠들었다.`, { big: true });
   maybeEndDay(G);
 }
@@ -1183,7 +1187,7 @@ function pill(G, pid, a) {
   if (it.k === 'pain') { it.uses--; addHp(p, 9); addMp(G, p, 5, 'pain'); G.priv(pid, '진통제를 삼켰다.'); if (it.uses <= 0) removeItem(S, p, a.iid); return spend(G, 0.5); }
   if (it.k === 'sleepPill') {
     if (a.all) { removeItem(S, p, a.iid); p.doom = { at: (S.day - 1) * 15 + S.tickMin + 8, cause: 'poison' }; p.sleep = true; G.log(`${josa(p.name, '이')} 약을 한 움큼 삼키고 누웠다.`); S.w.f.selfHarm = S.w.f.selfHarm || {}; S.w.f.selfHarm[pid] = 1; checkCond(G); return maybeEndDay(G); }
-    it.uses--; if (it.uses <= 0) removeItem(S, p, a.iid); p.sleep = true; G.log(`${josa(p.name, '이')} 약을 먹고 잠들었다.`); return maybeEndDay(G);
+    it.uses--; if (it.uses <= 0) removeItem(S, p, a.iid); p.sleep = true; p.sedated = 1; p.wakeAt = (S.day - 1) * DAY_MIN + S.tickMin + 6; G.log(`${josa(p.name, '이')} 약을 먹고 잠들었다.`); return maybeEndDay(G);
   }
 }
 function med(G, pid, a) {
@@ -1504,7 +1508,7 @@ function phys(G, pid, kind) {
   if (!active(t)) return (G.err = '상대가 없다.');
   const me = p.name, tn = t.name;
   switch (kind) {
-    case 'wake': t.sleep = false; G.log(`${josa(me, '이')} ${josa(tn, '을')} 흔들어 깨웠다.`); return spend(G, 0.3);
+    case 'wake': if (t.calmed) return (G.err = '깊이 잠들어 깨지 않는다.'); t.sleep = false; t.sedated = 0; t.wakeAt = null; G.log(`${josa(me, '이')} ${josa(tn, '을')} 흔들어 깨웠다.`); return spend(G, 0.3);
     case 'hit': {
       G.log(`${josa(me, '이')} ${josa(tn, '을')} 때렸다.`); G.fx('hit');
       S.w.f.hit = S.w.f.hit || {}; S.w.f.hit[`${pid}>${q}`] = 1;

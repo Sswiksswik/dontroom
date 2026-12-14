@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215035325';
-import * as E from './engine.js?v=20261215035325';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215035325';
-import * as MUS from './music.js?v=20261215035325';
-import { buildEndings } from './endings.js?v=20261215035325';
-import * as SND from './sound.js?v=20261215035325';
+import { Net } from './net.js?v=20261215040728';
+import * as E from './engine.js?v=20261215040728';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215040728';
+import * as MUS from './music.js?v=20261215040728';
+import { buildEndings } from './endings.js?v=20261215040728';
+import * as SND from './sound.js?v=20261215040728';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -387,7 +387,10 @@ function notices() {
   else if (p.out) out.push(`<div class="notice">당신은 방을 나왔다. ${p.out.via === 'window' ? '하얀 공간을 걷고 있다.' : ''} 남은 사람을 지켜볼 수 있다.</div>`);
   else {
     if (p.broken) out.push(`<div class="notice warn">정신이 무너졌다. 더 이상 행동을 고를 수 없다. 대화만 가능하다.</div>`);
-    if (p.sleep) out.push(`<div class="notice">잠들어 있다. ${pt()?.alive && !pt().sleep ? '상대가 깨어 있다.' : ''}</div>`);
+    if (p.sleep) {
+      if (p.sedated || p.calmed) { const M = (U.S.day - 1) * DAY_MIN + E.gameMinute(U.S, U.net.now()); const left = p.wakeAt ? Math.max(0, Math.ceil(p.wakeAt - M)) : null; out.push(`<div class="notice">약 기운에 깊이 잠들어 있다.${left != null ? ` 약 ${left}분 뒤 깬다.` : ''} 말을 할 수 없다.</div>`); }
+      else out.push(`<div class="notice">잠들어 있다. 말을 할 수 없다. <button class="mini" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'wakeSelf' }).then(errT))}">일어나기</button></div>`);
+    }
     if (p.bound) out.push(`<div class="notice warn">묶여 있다. <button class="mini btn" style="margin-top:8px" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'struggle' }).then(errT))}">풀어 보려 한다 (체력 판정)</button></div>`);
     if (S.req && S.req.from === U.pid) out.push(`<div class="notice">${esc(nm(S.req.to))}의 반응을 기다리는 중… <span id="reqLeft"></span></div>`);
   }
@@ -712,13 +715,16 @@ function setupRp() {
 function renderRpExtras() {
   const S = U.S, p = me();
   $('#lieBtn').hidden = !(S.room.type === 'truth' && E.active(p));
-  $('#rpIn').placeholder = !p.alive ? '죽은 자의 말 (10자, 1분에 1번)' : '대화 입력';
+  const asleep = E.active(p) && p.sleep;
+  $('#rpIn').disabled = asleep; $('#rpSend').disabled = asleep;
+  $('#rpIn').placeholder = !p.alive ? '죽은 자의 말 (10자, 1분에 1번)' : asleep ? '잠들어 있다…' : '대화 입력';
   $('#rpIn').maxLength = !p.alive ? 10 : 300;
   updateReqLeft();
 }
 async function sendChat() {
   const inp = $('#rpIn'); const text = inp.value.trim(); if (!text) return;
   const p = me();
+  if (E.active(p) && p.sleep) return toast('잠들어 있다.');
   const dead = !p.alive;
   if (dead) {
     const k = `dr.dead.${U.code}`; const last = +localStorage.getItem(k) || 0;
