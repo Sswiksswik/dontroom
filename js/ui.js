@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215043550';
-import * as E from './engine.js?v=20261215043550';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215043550';
-import * as MUS from './music.js?v=20261215043550';
-import { buildEndings } from './endings.js?v=20261215043550';
-import * as SND from './sound.js?v=20261215043550';
+import { Net } from './net.js?v=20261215044026';
+import * as E from './engine.js?v=20261215044026';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215044026';
+import * as MUS from './music.js?v=20261215044026';
+import { buildEndings } from './endings.js?v=20261215044026';
+import * as SND from './sound.js?v=20261215044026';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -191,6 +191,7 @@ function renderProfile() {
     const f = (id, label, ph, type = 'text', extra = '') => `<div class="field"><label>${label}</label><input id="${id}" type="${type}" placeholder="${ph}" value="${esc(d[id] || '')}" ${extra}></div>`;
     $('#main').innerHTML = `<div class="screen" style="justify-content:flex-start">
       <div><div class="vtitle">캐릭터</div><div class="sub">방에 갇힐 사람. 상대도 이걸 보게 된다.</div></div>
+      <div class="card stack" id="tplBox"></div>
       <div class="card stack">
         <div class="field"><label>이름</label><div class="inrow"><input id="pName" placeholder="예: 서윤" value="${esc(d.pName || '')}"><button type="button" class="mini" data-k="${hk('main', randName)}">무작위</button></div></div>
 
@@ -204,8 +205,35 @@ function renderProfile() {
       <button class="btn pri" data-k="${hk('main', submitProfile)}">이 사람으로 간다</button>
     </div>`;
     $('#main').addEventListener('input', (e) => { if (e.target.id) U.draft[e.target.id] = e.target.value; });
-    renderStats(); renderRelBox();
+    renderStats(); renderRelBox(); renderTpl();
   });
+}
+// ── 캐릭터 템플릿: 이 기기(브라우저)에 저장, 다음 판에 불러오기 ──
+const TPL_KEY = 'dr.tpl', TPL_F = ['pName', 'pAge', 'pJob', 'pH', 'pKg', 'pOrigin', 'pEtc'];
+function tplList() { try { return JSON.parse(localStorage.getItem(TPL_KEY) || '[]') || []; } catch { return []; } }
+function tplSet(a) { try { localStorage.setItem(TPL_KEY, JSON.stringify(a.slice(0, 12))); return true; } catch { return false; } }
+function tplCur() {
+  const t = {}; TPL_F.forEach((k) => { t[k] = ($('#' + k)?.value || '').trim(); });
+  t.hp = U.prof.hp; t.mp = U.prof.mp; t.lk = U.prof.lk; return t;
+}
+function tplSave(t, quiet) {
+  if (!t.pName) { if (!quiet) toast('이름부터 적어라.'); return; }
+  const a = tplList().filter((x) => x.pName !== t.pName); a.unshift(t);
+  if (tplSet(a)) { if (!quiet) toast(`'${t.pName}' 저장됨`); } else if (!quiet) toast('이 브라우저에서는 저장이 안 된다.');
+  if ($('#tplBox')) renderTpl();
+}
+function tplLoad(t) {
+  TPL_F.forEach((k) => { const el = $('#' + k); if (el) el.value = t[k] ?? ''; U.draft[k] = t[k] ?? ''; });
+  if (t.hp + t.mp + t.lk === 20) { U.prof.hp = t.hp; U.prof.mp = t.mp; U.prof.lk = t.lk; }
+  renderStats(); toast(`'${t.pName}' 불러옴`);
+}
+function renderTpl() {
+  resetH('tpl');
+  const a = tplList();
+  $('#tplBox').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b>저장된 캐릭터</b>
+      <button type="button" class="mini" data-k="${hk('tpl', () => tplSave(tplCur()))}">지금 내용 저장</button></div>
+    ${a.length ? `<div class="tplList">${a.map((t) => `<span class="tpl"><button type="button" class="mini" data-k="${hk('tpl', () => tplLoad(t))}">${esc(t.pName)}${t.pAge ? ` · ${esc(t.pAge)}` : ''}${t.pJob ? ` · ${esc(t.pJob)}` : ''}</button><button type="button" class="mini x" title="삭제" data-k="${hk('tpl', () => { tplSet(tplList().filter((x) => x.pName !== t.pName)); renderTpl(); })}">×</button></span>`).join('')}</div>`
+      : '<div class="small muted">아직 없다. 만든 캐릭터는 시작할 때 자동으로 여기 저장된다. (이 기기에만)</div>'}`;
 }
 function renderStats() {
   resetH('stat');
@@ -234,6 +262,7 @@ async function submitProfile(el) {
   if (!d.origin) return toast('원래 있던 곳을 적어라. 엔딩에 쓰인다.');
   if (U.prof.hp + U.prof.mp + U.prof.lk !== 20) return toast('포인트 20을 전부 나눠라.');
   el.disabled = true;
+  tplSave(tplCur(), true);
   const r = await U.net.act(U.code, U.pid, { t: 'profile', d });
   if (r.err) { toast(r.err); el.disabled = false; }
 }

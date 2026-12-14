@@ -364,3 +364,9 @@ body[data-walk="7"] #app, body[data-walk="8"] #app, body[data-walk="9"] #app { f
 .timeline .tlD { font-family: var(--fh); font-size: 15px; letter-spacing: .1em; margin-bottom: 4px; }
 .timeline .tlE { font-size: 13.5px; padding: 2px 0 2px 12px; position: relative; }
 .timeline .tlE::before { content: ''; position: absolute; left: 0; top: .75em; width: 5px; height: 5px; border-radius: 50%; background: var(--zoneHi); }
+
+/* 캐릭터 템플릿 */
+.tplList{display:flex;flex-wrap:wrap;gap:6px}
+.tpl{display:inline-flex;align-items:center;gap:0}
+.tpl .mini.x{opacity:.5;padding-left:6px;padding-right:6px}
+.tpl .mini.x:hover{opacity:1}
