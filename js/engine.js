@@ -4,8 +4,8 @@
 
 import {
   K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
-  TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215042345';
+  TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
+} from './data.js?v=20261215042535';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -418,14 +418,15 @@ export function setupRoom(S, forceType) {
   // 저장고
   if (w.storeType === 'fridge') {
     put(S, 'store', 'egg', 2); put(S, 'store', 'potato', 1); put(S, 'store', 'milk'); put(S, 'store', 'water', 2);
-    for (const k of shuffle(['onion', 'carrot', 'tofu', 'kimchi', 'scallion', 'mushroom', 'apple', 'ham']).slice(0, 4)) put(S, 'store', k);
+    for (const k of shuffle(['onion', 'carrot', 'tofu', 'kimchi', 'scallion', 'mushroom', 'apple', 'ham', 'cabbage', 'sausage', 'cheese', 'pepper', 'fishcake', 'ricecake', 'sprouts', 'spinach', 'butter']).slice(0, 7)) put(S, 'store', k);
+    for (const k of shuffle(['tuna', 'garlic', 'pasta', 'sweetpot']).slice(0, 2)) put(S, 'cab', k);
     put(S, 'cab', 'rice');
     for (const k of shuffle(['beer', 'wine', 'whiskey', 'makgeolli', 'soju']).slice(0, 2)) put(S, 'store', k);
   } else {
     for (const k of shuffle(['beer', 'wine', 'whiskey', 'makgeolli', 'soju']).slice(0, 1)) put(S, 'store', k);
     put(S, 'store', 'bread', 1); put(S, 'store', 'can', 2); put(S, 'store', 'ramen', 2); put(S, 'store', 'choco', 1); put(S, 'store', 'snack', 1); put(S, 'store', 'water', 3);
     put(S, 'store', 'egg', 3); put(S, 'store', 'potato', 2); put(S, 'store', 'rice'); put(S, 'store', 'kimchi'); put(S, 'store', 'ham');
-    for (const k of shuffle(['onion', 'carrot', 'tofu', 'scallion', 'mushroom', 'flour', 'banana', 'apple']).slice(0, 5)) put(S, 'store', k);
+    for (const k of shuffle(['onion', 'carrot', 'tofu', 'scallion', 'mushroom', 'flour', 'banana', 'apple', 'tuna', 'sausage', 'garlic', 'pasta', 'ricecake', 'fishcake', 'sweetpot', 'cabbage', 'pepper', 'cheese']).slice(0, 9)) put(S, 'store', k);
   }
   // 싱크대 아래
   put(S, 'cab', 'fknife'); put(S, 'cab', 'lighter'); put(S, 'cab', 'cig', 1, { uses: 5 });
@@ -1254,7 +1255,7 @@ function eatEffects(G, pid, iid, fromOther) {
     if (ok) { addHp(p, Math.round((k.hp || 0) / 2)); G.priv(pid, `${josa(itemName(S, iid, pid), '은')} 상해 있었지만, 다행히 탈이 나지 않았다.`); }
     else { hurt(G, pid, 15, { cause: 'poison' }); addMp(G, p, -5); G.priv(pid, `${josa(itemName(S, iid, pid), '은')} 상해 있었다. 속이 뒤집힌다.`); }
   }
-  else { addHp(p, (k.hp || 0) + (it.bonus || 0) + (it.hpX || 0)); if (it.mpX) addMp(G, p, it.mpX, 'eat'); if (k.mp > 0) addMp(G, p, k.mp, 'eat'); else if (k.mp < 0) addMp(G, p, k.mp); G.priv(pid, `${josa(k.n, '을')} ${k.t === 'drink' ? '마셨다' : '먹었다'}.`); }
+  else { addHp(p, (k.hp || 0) + (it.bonus || 0) + (it.hpX || 0)); if (it.mpX) addMp(G, p, it.mpX, 'eat'); if (k.mp > 0) addMp(G, p, k.mp, 'eat'); else if (k.mp < 0) addMp(G, p, k.mp); G.priv(pid, `${josa(itemName(S, iid, pid), '을')} ${k.t === 'drink' ? '마셨다' : '먹었다'}.`); }
   if (k.alc && !it.rot) { p.drunk = (p.drunk || 0) + k.alc; G.priv(pid, p.drunk >= 3 ? '세상이 기울어 있다. 손에 힘이 들어가지 않는다.' : '얼굴이 달아오른다. 조금 취했다.'); }
   if (k.t !== 'drink' || it.k === 'milk') p.ate = true;
   return true;
@@ -1290,11 +1291,15 @@ function cookMany(G, pid, iids) {
   if (!onlyRamen && !hasK(S, p, (k) => k.t === 'blade')) return (G.err = '재료를 손질할 칼이 필요하다.');
   const rotten = iids.some((i) => S.it[i].rot);
   const uniq = [...new Set(kinds)].sort();
-  let out = RECIPES[uniq.join('+')] || 'dMystery';
+  // 특별한 이름이 있는 조합(김치찌개 등)은 그대로, 나머지는 주재료 기준으로 이름을 짓는다
+  const special = { 'ham+kimchi+tofu': 1, 'kimchi+tofu': 1, 'flour+scallion': 1, 'egg+flour+scallion': 1 };
+  let out = special[uniq.join('+')] ? RECIPES[uniq.join('+')] : (uniq.length === 1 && uniq[0] === 'ramen' ? 'ramenC' : 'dMystery');
   const extra = {};
-  if (out === 'dMystery') { const ns = uniq.map((k) => K[k].n.replace(' 한 봉지', '').replace('통조림 ', '')); extra.name = ns.length === 1 ? `익힌 ${ns[0]}` : ns.length === 2 ? `${josa(ns[0], '과')} ${ns[1]}` : `${josa(ns[0], '과')} ${ns[1]}, 그리고 ${josa(ns[2], '을')} 곁들인 요리`; }
-  if (kinds.length > uniq.length) extra.hpX = (kinds.length - uniq.length) * 8; // 같은 재료를 더 넣으면 양이 늘어난다
-  if (out === 'dMystery') { extra.hpX = (extra.hpX || 0) + Math.round(kinds.reduce((a, k) => a + (K[k].hp || 2), 0) * 1.6); extra.mpX = 3; }
+  if (out === 'dMystery') {
+    extra.name = dishName(uniq);
+    extra.hpX = Math.round(kinds.reduce((a, k) => a + Math.max(1, K[k].hp || 1), 0) * 1.5 + 8 * uniq.length + 6);
+    extra.mpX = 4 + 3 * uniq.length;
+  } else if (kinds.length > uniq.length) extra.hpX = (kinds.length - uniq.length) * 8; // 같은 재료를 더 넣으면 양이 늘어난다
   if (rotten) extra.rot = 1;
   if (p.inv.some((i) => S.it[i]?.k === 'cookbook')) extra.bonus = 10;
   for (const i of iids) removeItem(S, p, i);

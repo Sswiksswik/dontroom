@@ -35,7 +35,7 @@ export const PART_KEYS = Object.keys(PARTS);
 // reuse: 다회용(버리면 거실 바닥에 남음)
 export const K = {
   // 음식
-  bread:   { n: '식빵', t: 'food', kg: 0.4, hp: 18, mp: 5, rot: 2 },
+  bread:   { n: '식빵', t: 'food', kg: 0.4, hp: 18, mp: 5, rot: 2, ing: true },
   can:     { n: '통조림', t: 'food', kg: 0.4, hp: 22, mp: 5, rot: 0 },
   ramen:   { n: '컵라면', t: 'food', kg: 0.1, hp: 8, mp: 3, rot: 0, cook: 'ramenC', crunch: true, ing: true },
   ramenC:  { n: '끓인 컵라면', t: 'food', kg: 0.4, hp: 26, mp: 9, rot: 1 },
@@ -62,6 +62,19 @@ export const K = {
   ham:     { n: '통조림 햄', t: 'raw', kg: 0.3, hp: 10, mp: 3, rot: 0 },
   mushroom:{ n: '버섯', t: 'raw', kg: 0.1, hp: 3, mp: 0, rot: 1 },
   flour:   { n: '밀가루', t: 'raw', kg: 0.5, hp: 1, mp: -2, rot: 0 },
+  cabbage: { n: '양배추', t: 'raw', kg: 0.5, hp: 3, mp: 0, rot: 3 },
+  sausage: { n: '소시지', t: 'raw', kg: 0.2, hp: 9, mp: 3, rot: 2 },
+  tuna:    { n: '참치캔', t: 'raw', kg: 0.2, hp: 10, mp: 3, rot: 0 },
+  cheese:  { n: '치즈', t: 'raw', kg: 0.1, hp: 7, mp: 4, rot: 2 },
+  garlic:  { n: '마늘', t: 'raw', kg: 0.05, hp: 1, mp: -1, rot: 0 },
+  pepper:  { n: '고추', t: 'raw', kg: 0.05, hp: 1, mp: -1, rot: 2 },
+  pasta:   { n: '파스타면', t: 'raw', kg: 0.5, hp: 2, mp: 0, rot: 0 },
+  ricecake:{ n: '떡', t: 'raw', kg: 0.4, hp: 6, mp: 2, rot: 2 },
+  fishcake:{ n: '어묵', t: 'raw', kg: 0.2, hp: 6, mp: 2, rot: 2 },
+  sprouts: { n: '콩나물', t: 'raw', kg: 0.2, hp: 2, mp: 0, rot: 1 },
+  sweetpot:{ n: '고구마', t: 'raw', kg: 0.3, hp: 6, mp: 2, rot: 0 },
+  butter:  { n: '버터', t: 'raw', kg: 0.1, hp: 4, mp: 2, rot: 3 },
+  spinach: { n: '시금치', t: 'raw', kg: 0.1, hp: 2, mp: 0, rot: 1 },
   meal:    { n: '따뜻한 요리', t: 'food', kg: 0.5, hp: 35, mp: 14, rot: 1 },
   // 요리 (재료 1~3개)
   dEggFry:   { n: '계란후라이', t: 'food', kg: 0.1, hp: 14, mp: 6, rot: 1 },
@@ -251,7 +264,28 @@ export const RADIO = [
   '누군가 웃는 소리만 몇 분째 이어진다.',
 ];
 
-// 요리법: 재료 종류(정렬)를 이으면 결과. 없는 조합은 '이름 없는 요리'
+// 요리 이름 자동 생성: 주재료(쌀/라면/떡/면/밀가루/빵…)가 있으면 그 요리로, 나머지는 앞에 붙인다.
+// 예: 햄+김치+쌀 → 햄김치볶음밥, 계란+김치+라면 → 계란김치라면, 어묵+떡 → 어묵떡볶이
+const SHORT = { egg: '계란', potato: '감자', onion: '양파', carrot: '당근', scallion: '파', tofu: '두부', kimchi: '김치', ham: '햄', mushroom: '버섯', cabbage: '양배추', sausage: '소시지', tuna: '참치', cheese: '치즈', garlic: '마늘', pepper: '고추', fishcake: '어묵', sprouts: '콩나물', sweetpot: '고구마', butter: '버터', spinach: '시금치', meat: '고기' };
+const ORDER = ['tuna', 'ham', 'sausage', 'cheese', 'egg', 'kimchi', 'fishcake', 'tofu', 'mushroom', 'potato', 'sweetpot', 'cabbage', 'spinach', 'sprouts', 'onion', 'carrot', 'scallion', 'garlic', 'pepper', 'butter'];
+export function dishName(uniq) {
+  const has = (k) => uniq.includes(k);
+  const rest = uniq.filter((k) => !['rice', 'ramen', 'ricecake', 'pasta', 'flour', 'bread'].includes(k)).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+  const pre = rest.map((k) => SHORT[k] || k).join('');
+  if (has('ramen')) return `${pre}${pre ? ' ' : ''}라면`.replace('  ', ' ');
+  if (has('rice')) return rest.length ? `${pre}볶음밥` : '밥';
+  if (has('ricecake')) return `${pre}떡볶이`;
+  if (has('pasta')) return `${pre}${pre ? ' ' : ''}파스타`;
+  if (has('bread')) return `${pre}${pre ? ' ' : ''}토스트`;
+  if (has('flour')) return rest.length ? `${pre}전` : '밀가루 반죽 구이';
+  if (has('kimchi') && has('tofu') && rest.length === 2) return '두부김치';
+  if (has('kimchi') && rest.length >= 3) return `${rest.filter((k) => k !== 'kimchi').map((k) => SHORT[k]).join('')}김치찌개`;
+  if (has('egg') && rest.length >= 2) return `${rest.filter((k) => k !== 'egg').map((k) => SHORT[k]).join('')}계란말이`;
+  if (has('potato') || has('sweetpot')) return rest.length > 1 ? `${pre}조림` : `찐 ${SHORT[rest[0]]}`;
+  if (rest.length === 1) return { egg: '계란후라이', tofu: '두부부침', mushroom: '버섯구이', cabbage: '양배추찜', sausage: '소시지구이', cheese: '구운 치즈', kimchi: '김치볶음', ham: '햄구이', tuna: '참치구이', fishcake: '어묵볶음', spinach: '시금치나물', sprouts: '콩나물무침', onion: '양파볶음', carrot: '당근볶음', scallion: '파구이', garlic: '마늘구이', pepper: '고추볶음', butter: '녹인 버터' }[rest[0]] || `익힌 ${SHORT[rest[0]] || rest[0]}`;
+  return `${pre}볶음`;
+}
+// 요리법: 특별한 이름이 있는 조합만 (나머지는 dishName)
 export const RECIPES = {
   'egg': 'dEggFry', 'potato': 'dPotato', 'rice': 'dRice', 'ramen': 'ramenC', 'mushroom': 'dMush',
   'egg+rice': 'dEggRice', 'kimchi+rice': 'dKimRice', 'carrot+onion+potato': 'dStew', 'kimchi+tofu': 'dTofuKim',
