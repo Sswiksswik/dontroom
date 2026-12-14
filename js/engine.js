@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, PHONE_RX, READS, RADIO, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215032259';
+} from './data.js?v=20261215032344';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -1294,7 +1294,7 @@ function weaponHit(G, from, to, iid, verb, part) {
     G.fx(sharp ? 'stab' : 'hit');
     hurt(G, to, dmg, { by: from, cause: self ? 'self' : 'killed', bleed: sharp ? 1 : 0, selfHarm: self, stab: sharp });
   }
-  if (t.alive && !self) addMp(G, t, -5);
+  if (t.alive) addMp(G, t, self ? -14 : -5); // 자기에게 쓰면 멘탈이 더 깎인다
   if (S.room.type === 'betray') checkCond(G);
   checkCond(G); checkEnd(G);
   return spend(G, 0.5);
@@ -1344,7 +1344,7 @@ function cutPart(G, from, to, part, iid, corpse) {
       t.mp = Math.min(t.mp, t.mpMax);
       hurt(G, to, P.hit, { by: from, cause: 'cut', bleed: 2, selfHarm: self, stab: true });
       t.hp = Math.min(t.hp, t.hpMax);
-      if (t.alive) addMp(G, t, -14);
+      if (t.alive) addMp(G, t, self ? -23 : -14); // 스스로 자르면 더 깎인다
     }
   }
   checkCond(G); checkEnd(G);
