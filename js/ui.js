@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215044824';
-import * as E from './engine.js?v=20261215044824';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215044824';
-import * as MUS from './music.js?v=20261215044824';
-import { buildEndings } from './endings.js?v=20261215044824';
-import * as SND from './sound.js?v=20261215044824';
+import { Net } from './net.js?v=20261215045324';
+import * as E from './engine.js?v=20261215045324';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215045324';
+import * as MUS from './music.js?v=20261215045324';
+import { buildEndings } from './endings.js?v=20261215045324';
+import * as SND from './sound.js?v=20261215045324';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -883,6 +883,7 @@ function renderEnd() {
     const block = (e, label) => `<div class="card ending"><div class="who">${esc(label)}</div><div class="et">${esc(e.title)}</div><div class="tx">${esc(e.text)}</div></div>`;
     $('#main').innerHTML = `<div class="screen" style="justify-content:flex-start">
       <div class="sub center">「${esc(E.bannerFor(S, U.pid))}」</div>
+      ${diffReveal(S)}
       ${block(mine, `${S.p[U.pid].name}의 결말`)}
       ${block(theirs, `${S.p[theirs.pid].name}의 결말`)}
       <div id="tl">${timelineHtml()}</div>
@@ -894,6 +895,13 @@ function renderEnd() {
 }
 
 // ── 엔딩 타임라인: 날짜별로 무슨 일이 있었는지 ──
+// 정보가 다른 방: 끝나고 나서야 서로의 문장과 진짜를 보여준다
+function diffReveal(S) {
+  const R = S.room; if (R.type !== 'diff' || !R.truth) return '';
+  const A = R.A, B = E.other(A), ba = E.bannerFor(S, A), bb = E.bannerFor(S, B);
+  const row = (pid, b, t) => `<div class="${t ? '' : 'muted'}">${esc(S.p[pid].name)}: 「${esc(b)}」 ${t ? '— <b>진짜</b>' : '— 거짓'}</div>`;
+  return `<div class="card small stack">${row(A, ba, R.truth === 'a')}${row(B, bb, R.truth === 'b')}</div>`;
+}
 function timelineHtml() {
   const days = []; let cur = null; const chats = {};
   for (const l of U.logs) {
@@ -950,7 +958,7 @@ function loop() {
   if (S.phase === 'play') {
     updateTimer(); updateReqLeft();
     SND.hum(SND.soundOn());
-    MUS.setIntensity(!!S.scene || U.tenseDay === S.day || E.PIDS.some((x) => E.active(S.p[x]) && S.p[x].broken));
+    MUS.setIntensity((!!S.scene && !['sex', 'csex'].includes(S.scene.kind)) || U.tenseDay === S.day || E.PIDS.some((x) => E.active(S.p[x]) && S.p[x].broken));
     const now = U.net.now(); const gm = E.gameMinute(S, now);
     const need = (S.scene && now >= S.scene.until) || (!E.frozen(S) && (Math.floor(gm) > S.tickMin || gm >= DAY_MIN)) || (S.req && now > S.req.until);
     if (need) {

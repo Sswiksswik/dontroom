@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215044824';
+} from './data.js?v=20261215045324';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -222,6 +222,7 @@ function minuteEffects(G) {
   const M = (S.day - 1) * DAY_MIN + S.tickMin;
   for (const pid of PIDS) {
     const p = S.p[pid]; if (!active(p)) continue;
+    if (p.bleed > 0) { S.w.f.bledAny = 1; checkCond(G); }
     if (p.bleed > 0) hurt(G, pid, p.bleed * C.BLEED_PER, { cause: 'bleed', by: p.bleedBy || null });
     if (p.alive && p.carrying && S.p[p.carrying] && S.p[p.carrying].carriedBy === pid) hurt(G, pid, 1, { cause: 'exhaust' });
     if (p.alive && p.doom && M >= p.doom.at) die(G, pid, p.doom.cause, p.doom.by);
@@ -299,6 +300,7 @@ function morningLuck(G) {
 function dayHook(G) {
   const S = G.S, R = S.room;
   if (R.type === 'truth' && S.day + 1 >= 3) setCond(G);
+  if (R.type === 'diff' && R.truth === 'b') { const set = DIFF_SETS[R.set]; if (set.ev && S.day + 1 >= set.dl && !diffHappened(S, set.ev, R.A, other(R.A))) setCond(G); }
   if (R.type === 'nosleep') { S.w.awake = S.w.f.sleptAny ? 0 : (S.w.awake || 0) + 1; }
   if (R.type === 'memory') {
     for (const pid of PIDS) {
@@ -317,6 +319,21 @@ function setCond(G, instant) {
   if (instant) instantEnd(G);
 }
 
+// 정보가 다른 방(반대 조합): 그 일이 일어났는가
+function diffHappened(S, ev, A, B) {
+  const w = S.w, f = w.f, pb = S.p[B];
+  switch (ev) {
+    case 'door': return !!w.doorBroken;
+    case 'win': return !!w.winBroken;
+    case 'kill': return !pb.alive;
+    case 'blood': return !!f.bledAny;
+    case 'cut': return PIDS.some((q) => S.p[q].cut && Object.keys(S.p[q].cut).length > 0);
+    case 'bind': return !!(f.boundBy && f.boundBy[B]);
+    case 'kiss': return !!f.kissAny;
+    case 'sleep': return !!((f.slept && f.slept[B]) || pb.sleep);
+  }
+  return false;
+}
 function evalCond(S) {
   const R = S.room, w = S.w, f = w.f;
   const A = R.A, B = A ? other(A) : null;
@@ -326,6 +343,7 @@ function evalCond(S) {
     case 'blood': return (w.blood || 0) >= R.need;
     case 'diff': {
       const set = DIFF_SETS[R.set];
+      if (set.ev) return R.truth === 'a' && diffHappened(S, set.ev, A, B); // b가 진짜인 경우는 dayHook에서
       if (set.cond === 'bDead') return !S.p[B].alive;
       if (set.cond === 'bHurtsA') return !!hurtBy(B, A);
       if (set.cond === 'bStarve2') return (S.p[B].starve || 0) >= 2;
@@ -448,7 +466,7 @@ export function setupRoom(S, forceType) {
   const blood = (p) => p.kg * C.BLOOD_ML_PER_KG;
   switch (type) {
     case 'blood': R.need = Math.round((C.LETHAL_BLOOD * Math.max(blood(P1), blood(P2)) + 500) / 50) * 50; w.blood = 0; put(S, 'table', 'syringe'); put(S, 'table', 'bloodset'); put(S, 'table', 'scalpel'); survival(); break;
-    case 'diff': R.set = pick(DIFF_SETS.map((x, i) => (x.off ? -1 : i)).filter((i) => i >= 0)); R.A = pick(PIDS); put(S, 'table', 'knife'); put(S, 'table', 'rope'); survival(); break;
+    case 'diff': R.set = pick(DIFF_SETS.map((x, i) => (x.off ? -1 : i)).filter((i) => i >= 0)); R.A = pick(PIDS); R.truth = pick(['a', 'b']); put(S, 'table', 'knife'); put(S, 'table', 'rope'); survival(); break;
     case 'betray': R.A = pick(PIDS); put(S, 'table', 'knife'); put(S, 'table', 'rope'); survival(); break;
     case 'truth': survival(); put(S, 'table', 'candy', 2); break;
     case 'weight': R.n = Math.round((P1.kg + P2.kg) * 0.75); put(S, 'table', 'axe'); put(S, 'table', 'saw'); put(S, 'table', 'knife'); survival(); break;
@@ -1040,7 +1058,7 @@ function handle(G, pid, a) {
     case 'sleep': {
       if (S.room.type === 'nosleep') S.w.f.sleptAny = 1, S.w.awake = 0;
       p.sleep = true; p.onScale = false; G.log(`${josa(me, '이')} 잠들었다.`);
-      return maybeEndDay(G);
+      checkCond(G); return maybeEndDay(G);
     }
     case 'vigil': p.vigil = true; G.priv(pid, '잠들지 않기로 했다. 눈을 뜨고 밤을 버틴다.'); return maybeEndDay(G);
     case 'sexAsk': {
@@ -1068,7 +1086,8 @@ function handle(G, pid, a) {
       if (a.kind === 'cover') { G.log(`${josa(me, '이')} ${josa(cp.name, '을')} 덮어줬다.`); return spend(G, 1); }
       if (a.kind === 'kiss') {
         G.log(`${josa(me, '이')} 차가운 ${cp.name}의 입술에 입을 맞췄다.`, { big: true }); addMp(G, p, -30);
-        if (S.room.type === 'kiss') { if (S.w.kissDay !== S.day) { S.w.kissDay = S.day; S.w.kissToday = 0; } if ((S.w.kissToday || 0) < 3) { S.w.kissToday = (S.w.kissToday || 0) + 1; S.w.kisses = (S.w.kisses || 0) + 1; } }
+        S.w.f.kissAny = 1;
+      if (S.room.type === 'kiss') { if (S.w.kissDay !== S.day) { S.w.kissDay = S.day; S.w.kissToday = 0; } if ((S.w.kissToday || 0) < 3) { S.w.kissToday = (S.w.kissToday || 0) + 1; S.w.kisses = (S.w.kisses || 0) + 1; } }
         checkCond(G); return spend(G, 1);
       }
       if (a.kind === 'sex') { G.log(`${josa(me, '이')} ${cp.name}의 곁에 누웠다. 불이 꺼졌다.`, { big: true }); G.fx('lights'); startScene(G, { kind: 'csex', from: pid, q: a.q, dark: true, label: '불이 꺼져 있다.' }); return; }
@@ -1079,11 +1098,11 @@ function handle(G, pid, a) {
 }
 
 // ── 장면: 시간이 걸리는 행동은 결과가 바로 나오지 않고 대화할 시간을 준다 ──
-export const SCENE_MS = { cut: 300000, sex: 300000, surgery: 300000, gallows: 300000, bomb: 20000 };
+export const SCENE_MS = { cut: 600000, sex: 900000, surgery: 600000, gallows: 600000, csex: 900000, forced: 900000, bomb: 20000 };
 function startScene(G, sc) {
   const S = G.S;
   if (S.scene) return false;
-  const ms = SCENE_MS[sc.kind] || 300000;
+  const ms = SCENE_MS[sc.kind] || 600000;
   S.scene = { ...sc, at: G.now, until: G.now + (S.opts.fast ? Math.min(ms, 20000) : ms) };
   freezeOn(G, 'scene');
   if (sc.dark) G.fx('dark');
@@ -1335,7 +1354,7 @@ function sedate(G, by, to) {
   if (t.broken) { t.calmed = true; t.subdued = { by, day: S.day }; }
   else t.wakeAt = (S.day - 1) * DAY_MIN + S.tickMin + 6; // 게임 시간 6분 뒤 깬다
   G.log(`${josa(t.name, '이')} 주사를 맞고 스르르 잠들었다.`, { big: true });
-  maybeEndDay(G);
+  checkCond(G); maybeEndDay(G);
 }
 function pill(G, pid, a) {
   const S = G.S, p = S.p[pid], it = S.it[a.iid];
@@ -1714,6 +1733,7 @@ function phys(G, pid, kind) {
       G.log(`${josa(me, '이')} ${tn}에게 입을 맞췄다.`); G.fx('kiss');
       addMp(G, p, 5, 'kiss');
       if (!t.sleep && !t.broken) t.feel = 'kiss';
+      S.w.f.kissAny = 1;
       if (S.room.type === 'kiss') { if (S.w.kissDay !== S.day) { S.w.kissDay = S.day; S.w.kissToday = 0; } if ((S.w.kissToday || 0) < 3) { S.w.kissToday = (S.w.kissToday || 0) + 1; S.w.kisses = (S.w.kisses || 0) + 1; } }
       checkCond(G); return spend(G, 1);
     }
@@ -1778,7 +1798,7 @@ function bombRaw(G, pid, iid, mode) { const S = G.S; bomb(G, pid, { iid, mode })
 function bind(G, pid, iid) {
   const S = G.S, p = S.p[pid], q = other(pid), t = S.p[q];
   if (!(t.subdued && t.subdued.by === pid)) return (G.err = '제압한 상대만 묶을 수 있다.');
-  removeFromInv(p, iid); t.bound = { by: pid, iid };
+  removeFromInv(p, iid); t.bound = { by: pid, iid }; S.w.f.boundBy = S.w.f.boundBy || {}; S.w.f.boundBy[q] = pid; checkCond(G);
   const it = S.it[iid];
   G.log(`${josa(p.name, '이')} ${josa(itemName(S, iid), '으로')} ${josa(t.name, '을')} 묶었다.${it.k === 'chain' && it.cuffs ? ' 수갑이 철컥 잠겼다.' : ''}`, { big: true });
   return spend(G, 2);
