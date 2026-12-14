@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215033808';
-import * as E from './engine.js?v=20261215033808';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215033808';
-import * as MUS from './music.js?v=20261215033808';
-import { buildEndings } from './endings.js?v=20261215033808';
-import * as SND from './sound.js?v=20261215033808';
+import { Net } from './net.js?v=20261215035210';
+import * as E from './engine.js?v=20261215035210';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215035210';
+import * as MUS from './music.js?v=20261215035210';
+import { buildEndings } from './endings.js?v=20261215035210';
+import * as SND from './sound.js?v=20261215035210';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -57,6 +57,7 @@ function enter(code, seat) {
   U.net.watch(code, onState, onLog);
   U.net.presence(code, U.pid);
   U.net.watchPresence(code, (o) => { U.online = o; renderHeader(); });
+  U.net.watchTyping(code, (t) => { U.typing = t; renderTyping(); });
   setInterval(loop, 500);
   setupRp();
 }
@@ -559,8 +560,20 @@ function openMenu() {
 
 // ── 행동 실행 ──
 function errT(r) { if (r && r.err) toast(r.err); }
+function openCook() {
+  const sel = new Set();
+  openSheet(() => {
+    const S = U.S, v = E.objectView(S, U.pid, 'kit', 'stove');
+    const items = (v.ingr || []).filter((x) => me().inv.includes(x.iid));
+    for (const i of [...sel]) if (!items.some((x) => x.iid === i)) sel.delete(i);
+    const rows = items.map((x) => `<button class="btn act ${sel.has(x.iid) ? 'pri' : ''}" data-k="${hk('sh', () => { if (sel.has(x.iid)) sel.delete(x.iid); else if (sel.size < 3) sel.add(x.iid); else toast('재료는 3개까지.'); U.sheet(); })}"><span class="lbl">${esc(x.name)}</span>${sel.has(x.iid) ? '<span class="cost">✓</span>' : ''}</button>`).join('');
+    sheetHtml('요리하기', `<div class="vdesc small">재료를 1~3개 고르세요. 어울리는 조합이면 이름 있는 요리가 됩니다.</div><div class="stack">${rows}</div>
+      <div style="height:10px"></div><button class="btn pri" ${sel.size ? '' : 'disabled'} data-k="${hk('sh', () => { closeSheet(); U.net.act(U.code, U.pid, { t: 'cook', iids: [...sel] }).then(errT); })}">${sel.size}개로 요리한다 · 3분</button>`);
+  });
+}
 function doAct(a) {
   if (a.disabled) return toast(a.disabled);
+  if (a.a.t === 'cookPick') return openCook();
   const go = (extra = {}) => { closeSheetIf(a); U.net.act(U.code, U.pid, { ...a.a, ...extra }).then(errT); SND.play('ui'); };
   if (a.needPart) return pickPart(a, (part) => (a.warn ? confirmAct(a, () => go({ part })) : go({ part })));
   if (a.warn) return confirmAct(a, () => go());
@@ -661,8 +674,22 @@ function updateReqLeft() {
 }
 
 // ── RP ──
+function renderTyping() {
+  const el = $('#rpWait'); if (!el || !U.S) return;
+  if (U.S.req && U.S.req.from === U.pid) return; // 대기 문구가 우선
+  const q = E.other(U.pid), ts = (U.typing || {})[q];
+  el.textContent = ts && Date.now() - ts < 6000 ? `${nm(q)}이(가) 입력 중…` : '';
+}
 function setupRp() {
   const f = $('#rpForm'), inp = $('#rpIn');
+  let typingOn = false, typingT = 0;
+  inp.addEventListener('input', () => {
+    const now = Date.now();
+    if (inp.value && (!typingOn || now - typingT > 3000)) { typingOn = true; typingT = now; U.net.setTyping(U.code, U.pid, true); }
+    if (!inp.value && typingOn) { typingOn = false; U.net.setTyping(U.code, U.pid, false); }
+  });
+  inp.addEventListener('blur', () => { if (typingOn) { typingOn = false; U.net.setTyping(U.code, U.pid, false); } });
+  setInterval(renderTyping, 1500);
   f.addEventListener('submit', (e) => { e.preventDefault(); sendChat(); });
   inp.addEventListener('focus', () => setTimeout(scrollRp, 250));
   inp.addEventListener('blur', () => setTimeout(() => document.body.classList.remove('kb'), 150));
@@ -699,7 +726,10 @@ async function sendChat() {
     localStorage.setItem(k, Date.now());
   }
   inp.value = '';
+  U.net.setTyping(U.code, U.pid, false);
   await U.net.chat(U.code, { t: 'chat', from: U.pid, name: p.name, text, dead });
+  // 사랑한다고 말해야 하는 방
+  if (!dead && U.S.room.type === 'love' && /사랑\s*(해|한다|합니다|하고\s*있|해요|했어|해\.|해!)/.test(text)) U.net.act(U.code, U.pid, { t: 'said', kind: 'love' });
 }
 function rpHtml(l) {
   if (l.t === 'chat') {

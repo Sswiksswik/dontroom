@@ -37,7 +37,7 @@ export const K = {
   // 음식
   bread:   { n: '식빵', t: 'food', kg: 0.4, hp: 18, mp: 5, rot: 2 },
   can:     { n: '통조림', t: 'food', kg: 0.4, hp: 22, mp: 5, rot: 0 },
-  ramen:   { n: '컵라면', t: 'food', kg: 0.1, hp: 8, mp: 3, rot: 0, cook: 'ramenC', crunch: true },
+  ramen:   { n: '컵라면', t: 'food', kg: 0.1, hp: 8, mp: 3, rot: 0, cook: 'ramenC', crunch: true, ing: true },
   ramenC:  { n: '끓인 컵라면', t: 'food', kg: 0.4, hp: 26, mp: 9, rot: 1 },
   choco:   { n: '초콜릿', t: 'food', kg: 0.1, hp: 8, mp: 9, rot: 0 },
   snack:   { n: '과자', t: 'food', kg: 0.1, hp: 8, mp: 6, rot: 0 },
@@ -46,10 +46,38 @@ export const K = {
   milk:    { n: '우유', t: 'drink', kg: 1, hp: 12, mp: 5, rot: 1 },
   water:   { n: '생수', t: 'drink', kg: 0.5, hp: 5, mp: 2, rot: 0 },
   soju:    { n: '소주', t: 'drink', kg: 0.4, hp: -5, mp: 14, rot: 0 },
-  egg:     { n: '계란', t: 'raw', kg: 0.1, hp: 6, mp: 0, rot: 2, cook: 'meal' },
-  potato:  { n: '감자', t: 'raw', kg: 0.3, hp: 4, mp: 0, rot: 2, cook: 'meal' },
-  rice:    { n: '쌀 한 봉지', t: 'raw', kg: 0.5, hp: 3, mp: 0, rot: 0, cook: 'meal' },
+  // 재료 (rot: 냉장고 없는 판에서 상하는 날수, 0 = 안 상함. 냉장고 있는 판은 전부 3일)
+  egg:     { n: '계란', t: 'raw', kg: 0.1, hp: 6, mp: 0, rot: 2 },
+  potato:  { n: '감자', t: 'raw', kg: 0.3, hp: 4, mp: 0, rot: 2 },
+  rice:    { n: '쌀 한 봉지', t: 'raw', kg: 0.5, hp: 3, mp: 0, rot: 0 },
+  onion:   { n: '양파', t: 'raw', kg: 0.2, hp: 2, mp: -2, rot: 2 },
+  carrot:  { n: '당근', t: 'raw', kg: 0.2, hp: 4, mp: 0, rot: 2 },
+  scallion:{ n: '대파', t: 'raw', kg: 0.1, hp: 2, mp: 0, rot: 1 },
+  tofu:    { n: '두부', t: 'raw', kg: 0.3, hp: 8, mp: 0, rot: 1 },
+  kimchi:  { n: '김치', t: 'raw', kg: 0.3, hp: 5, mp: 2, rot: 0 },
+  ham:     { n: '통조림 햄', t: 'raw', kg: 0.3, hp: 10, mp: 3, rot: 0 },
+  mushroom:{ n: '버섯', t: 'raw', kg: 0.1, hp: 3, mp: 0, rot: 1 },
+  flour:   { n: '밀가루', t: 'raw', kg: 0.5, hp: 1, mp: -2, rot: 0 },
   meal:    { n: '따뜻한 요리', t: 'food', kg: 0.5, hp: 35, mp: 14, rot: 1 },
+  // 요리 (재료 1~3개)
+  dEggFry:   { n: '계란후라이', t: 'food', kg: 0.1, hp: 14, mp: 6, rot: 1 },
+  dPotato:   { n: '찐 감자', t: 'food', kg: 0.3, hp: 14, mp: 5, rot: 1 },
+  dRice:     { n: '밥', t: 'food', kg: 0.4, hp: 18, mp: 5, rot: 1 },
+  dEggRice:  { n: '계란밥', t: 'food', kg: 0.5, hp: 28, mp: 10, rot: 1 },
+  dKimRice:  { n: '김치볶음밥', t: 'food', kg: 0.5, hp: 32, mp: 14, rot: 1 },
+  dStew:     { n: '야채 스튜', t: 'food', kg: 0.6, hp: 32, mp: 12, rot: 1 },
+  dTofuKim:  { n: '두부김치', t: 'food', kg: 0.5, hp: 26, mp: 12, rot: 1 },
+  dEggRoll:  { n: '파 계란말이', t: 'food', kg: 0.3, hp: 22, mp: 10, rot: 1 },
+  dHamEgg:   { n: '햄 계란 볶음', t: 'food', kg: 0.4, hp: 30, mp: 12, rot: 1 },
+  dJjigae:   { n: '김치찌개', t: 'food', kg: 0.8, hp: 40, mp: 18, rot: 1 },
+  dPancake:  { n: '부침개', t: 'food', kg: 0.4, hp: 24, mp: 10, rot: 1 },
+  dPajeon:   { n: '파전', t: 'food', kg: 0.4, hp: 24, mp: 12, rot: 1 },
+  dMush:     { n: '버섯볶음', t: 'food', kg: 0.3, hp: 16, mp: 8, rot: 1 },
+  dCurryPot: { n: '감자조림', t: 'food', kg: 0.4, hp: 22, mp: 8, rot: 1 },
+  dRamenEgg: { n: '계란 라면', t: 'food', kg: 0.5, hp: 32, mp: 12, rot: 1 },
+  dRamenKim: { n: '김치 라면', t: 'food', kg: 0.5, hp: 32, mp: 12, rot: 1 },
+  dHamRice:  { n: '햄 덮밥', t: 'food', kg: 0.6, hp: 34, mp: 14, rot: 1 },
+  dMystery:  { n: '이름 없는 요리', t: 'food', kg: 0.5, hp: 0, mp: 0, rot: 1 },
   meat:    { n: '살덩이', t: 'meat' }, // 이름/무게는 인스턴스별
 
   // 의료, 소모
@@ -216,6 +244,17 @@ export const RADIO = [
   '누군가 웃는 소리만 몇 분째 이어진다.',
 ];
 
+// 요리법: 재료 종류(정렬)를 이으면 결과. 없는 조합은 '이름 없는 요리'
+export const RECIPES = {
+  'egg': 'dEggFry', 'potato': 'dPotato', 'rice': 'dRice', 'ramen': 'ramenC', 'mushroom': 'dMush',
+  'egg+rice': 'dEggRice', 'kimchi+rice': 'dKimRice', 'carrot+onion+potato': 'dStew', 'kimchi+tofu': 'dTofuKim',
+  'egg+scallion': 'dEggRoll', 'egg+ham': 'dHamEgg', 'ham+kimchi+tofu': 'dJjigae', 'egg+flour': 'dPancake',
+  'flour+scallion': 'dPajeon', 'mushroom+onion': 'dMush', 'onion+potato': 'dCurryPot', 'carrot+potato': 'dCurryPot',
+  'egg+ramen': 'dRamenEgg', 'kimchi+ramen': 'dRamenKim', 'ham+rice': 'dHamRice', 'egg+ham+rice': 'dHamRice',
+  'kimchi+ramen+scallion': 'dRamenKim', 'egg+ramen+scallion': 'dRamenEgg', 'egg+flour+scallion': 'dPajeon',
+  'kimchi+tofu+scallion': 'dJjigae', 'egg+kimchi+rice': 'dKimRice', 'mushroom+onion+scallion': 'dMush',
+};
+
 export const BLADES = ['knife', 'fknife', 'awl', 'scalpel', 'katana', 'axe', 'sickle', 'scissors', 'icepick', 'saw'];
 export const STAB_BLADES = ['awl', 'knife', 'katana', 'scalpel', 'icepick', 'sickle'];
 export const BLUNTS = ['hammer', 'bat', 'pipe', 'wrench'];
@@ -252,6 +291,8 @@ export const ROOMS = {
   nosleep: { b: '잠들면 나갈 수 없는 방', th: 'kids' },
   meat:    { b: '고기를 {n}kg 먹지 않으면 나갈 수 없는 방', th: 'mono' },
   wound:   { b: '상대에게 상처를 ?개 남기지 않으면 나갈 수 없는 방', th: 'mono' },
+  love:    { b: '서로에게 사랑한다고 말하지 않으면 나갈 수 없는 방', th: 'love' },
+  mad:     { b: '한 사람이 미치지 않으면 나갈 수 없는 방', th: 'kids' },
 };
 export const ROOM_KEYS = Object.keys(ROOMS);
 

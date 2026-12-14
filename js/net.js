@@ -1,6 +1,6 @@
 // 네트워크: Firebase Realtime Database (기본) / 로컬(같은 브라우저 두 탭, ?local=1 테스트용)
-import { FIREBASE_CONFIG } from './config.js?v=20261215033808';
-import { reduce, norm, newRoomState } from './engine.js?v=20261215033808';
+import { FIREBASE_CONFIG } from './config.js?v=20261215035210';
+import { reduce, norm, newRoomState } from './engine.js?v=20261215035210';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -48,6 +48,8 @@ class FirebaseNet {
     this.d.onValue(this.r('.info/connected'), (s) => { if (s.val()) { this.d.onDisconnect(ref).set(false); this.d.set(ref, true); } });
   }
   watchPresence(code, cb) { return this.d.onValue(this.r(`rooms/${code}/online`), (s) => cb(s.val() || {})); }
+  setTyping(code, pid, on) { const ref = this.r(`rooms/${code}/typing/${pid}`); if (on) { this.d.set(ref, Date.now()); this.d.onDisconnect(ref).remove(); } else this.d.remove(ref); }
+  watchTyping(code, cb) { return this.d.onValue(this.r(`rooms/${code}/typing`), (s) => cb(s.val() || {})); }
 }
 
 // ── 로컬 (테스트용) ───────────────────────────────────────────────────
@@ -86,6 +88,8 @@ class LocalNet {
   }
   presence() {}
   watchPresence(code, cb) { cb({ p1: true, p2: true }); return () => {}; }
+  setTyping(code, pid, on) { this.bc.postMessage({ code, typing: pid, on, ts: Date.now() }); }
+  watchTyping(code, cb) { const st = {}; const h = (e) => { const m = e.data; if (m && m.code === code && m.typing) { if (m.on) st[m.typing] = m.ts; else delete st[m.typing]; cb({ ...st }); } }; this.bc.addEventListener('message', h); return () => this.bc.removeEventListener('message', h); }
 }
 
 function clean(o) { return JSON.parse(JSON.stringify(o, (k, v) => (v === undefined ? null : v))); }
@@ -142,4 +146,6 @@ export class Net {
   watch(code, onState, onLog) { return this.impl.watch(code, onState, onLog); }
   presence(code, pid) { this.impl.presence(code, pid); }
   watchPresence(code, cb) { return this.impl.watchPresence(code, cb); }
+  setTyping(code, pid, on) { try { this.impl.setTyping(code, pid, on); } catch {} }
+  watchTyping(code, cb) { return this.impl.watchTyping(code, cb); }
 }
