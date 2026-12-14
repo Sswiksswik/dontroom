@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215045324';
-import * as E from './engine.js?v=20261215045324';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215045324';
-import * as MUS from './music.js?v=20261215045324';
-import { buildEndings } from './endings.js?v=20261215045324';
-import * as SND from './sound.js?v=20261215045324';
+import { Net } from './net.js?v=20261215045746';
+import * as E from './engine.js?v=20261215045746';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, catOf, CAT_NAME } from './data.js?v=20261215045746';
+import * as MUS from './music.js?v=20261215045746';
+import { buildEndings } from './endings.js?v=20261215045746';
+import * as SND from './sound.js?v=20261215045746';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -29,6 +29,14 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('pointerdown', () => { SND.unlock(); if (U.S?.phase === 'play') startMusicIf(); });
 
+// 기다리는 화면의 한 줄 팁: 7초마다 바뀐다
+let tipIdx = Math.floor(Math.random() * TIPS.length);
+function tipEl() { return `<div class="tip">${esc(TIPS[tipIdx % TIPS.length])}</div>`; }
+setInterval(() => {
+  const els = document.querySelectorAll('.tip'); if (!els.length) return;
+  tipIdx = (tipIdx + 1 + Math.floor(Math.random() * 3)) % TIPS.length;
+  els.forEach((el) => { el.classList.add('fade'); setTimeout(() => { el.textContent = TIPS[tipIdx]; el.classList.remove('fade'); }, 350); });
+}, 7000);
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
 
 // ── 부팅 ──
@@ -163,7 +171,7 @@ function renderLobby() {
         <div class="small muted center" style="word-break:break-all">${esc(link)}</div>
         <div class="row2"><button class="btn" data-k="${hk('main', () => copy(link))}">링크 복사</button><button class="btn" data-k="${hk('main', () => share(link))}">공유</button></div>
       </div>
-      <div class="center muted">상대를 기다리는 중…</div>
+      <div class="center muted">상대를 기다리는 중…</div>${tipEl()}
       ${LOCAL ? '<div class="small center muted">로컬 테스트 모드: 같은 브라우저의 다른 탭에서 링크를 열어라.</div>' : ''}
     </div>`;
   });
@@ -268,7 +276,7 @@ async function submitProfile(el) {
 }
 function renderWaitProfile() {
   setChrome(false);
-  mainOnce('waitp', () => { $('#main').innerHTML = `<div class="screen"><div class="center muted">${pt()?.joined ? '상대가 캐릭터를 만드는 중…' : '상대를 기다리는 중…'}</div></div>`; });
+  mainOnce('waitp', () => { $('#main').innerHTML = `<div class="screen"><div class="center muted">${pt()?.joined ? '상대가 캐릭터를 만드는 중…' : '상대를 기다리는 중…'}</div>${tipEl()}</div>`; });
 }
 
 // ── 사전 단계: 0 결정 ──
@@ -306,7 +314,7 @@ function renderPre() {
     <div class="sub center">당신이 갇힐 방 · <span class="relTag">${esc(S.opts.rel || '')}</span></div>
     <div class="rollBan">「${esc(banner)}」</div>
     ${body}
-    ${p.ready ? `<div class="center muted">${o.ready ? '' : '상대를 기다리는 중…'}</div>` : `<button class="btn pri" ${canReady ? '' : 'disabled'} data-k="${hk('main', () => { SND.unlock(); U.net.act(U.code, U.pid, { t: 'ready' }); })}">눈을 뜬다</button>`}
+    ${p.ready ? `<div class="center muted">${o.ready ? '' : '상대를 기다리는 중…'}</div>${o.ready ? '' : tipEl()}` : `<button class="btn pri" ${canReady ? '' : 'disabled'} data-k="${hk('main', () => { SND.unlock(); U.net.act(U.code, U.pid, { t: 'ready' }); })}">눈을 뜬다</button>`}
   </div>`;
   const si = $('#secretIn'); if (si) si.addEventListener('input', () => { U.draft.secret = si.value; });
 }
@@ -947,7 +955,7 @@ function showOffline(left) {
   let el = $('#offline');
   if (!el) { el = document.createElement('div'); el.id = 'offline'; document.body.appendChild(el); }
   const m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
-  el.innerHTML = `<div class="box"><div class="mt">상대가 오프라인입니다</div><div class="muted">기다리는 중… 시간은 멈춰 있습니다.</div><div class="code" style="font-size:28px">${m}:${String(s).padStart(2, '0')}</div><div class="small muted">돌아오지 않으면 처음 화면으로 돌아갑니다.</div></div>`;
+  el.innerHTML = `<div class="box"><div class="mt">상대가 오프라인입니다</div><div class="muted">기다리는 중… 시간은 멈춰 있습니다.</div><div class="code" style="font-size:28px">${m}:${String(s).padStart(2, '0')}</div><div class="small muted">돌아오지 않으면 처음 화면으로 돌아갑니다.</div>${tipEl()}</div>`;
 }
 function hideOffline() { const el = $('#offline'); if (el) el.remove(); }
 

@@ -370,3 +370,7 @@ body[data-walk="7"] #app, body[data-walk="8"] #app, body[data-walk="9"] #app { f
 .tpl{display:inline-flex;align-items:center;gap:0}
 .tpl .mini.x{opacity:.5;padding-left:6px;padding-right:6px}
 .tpl .mini.x:hover{opacity:1}
+
+/* 기다리는 화면 팁 */
+.tip { text-align: center; font-size: 13px; opacity: .55; margin-top: 18px; padding: 0 16px; line-height: 1.6; transition: opacity .35s; min-height: 2.6em; }
+.tip.fade { opacity: 0; }
