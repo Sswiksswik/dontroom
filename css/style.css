@@ -293,3 +293,47 @@ a.btn { text-decoration: none; color: inherit; }
 .chip:hover { background: transparent; }
 .chip:hover .av { filter: brightness(1.15); }
 @media (min-width: 900px) { #side { background: transparent; } }
+
+/* 평면도 (SVG, 선 있음) */
+svg.plan { width: 100%; height: auto; aspect-ratio: 100 / 90; display: block; background: transparent; border-radius: 0; overflow: visible; }
+@media (min-width: 900px) { svg.plan { max-width: min(100%, calc((var(--vvh) - 150px) * 1.11)); margin: 0 auto; } }
+svg.plan .zp { fill: var(--floor); stroke: none; cursor: pointer; transition: fill .15s; }
+svg.plan .zp:hover { fill: var(--zone); }
+svg.plan .zp.here { fill: var(--zone); }
+svg.plan .zp.open { fill: var(--acc); }
+svg.plan .wall { fill: none; stroke: var(--ink); stroke-width: 1.6; pointer-events: none; }
+svg.plan .iw { fill: none; stroke: var(--ink); stroke-width: 1; stroke-linecap: square; pointer-events: none; }
+svg.plan .win { fill: var(--floor); stroke: var(--ink); stroke-width: .5; cursor: pointer; }
+svg.plan .win:hover { fill: var(--zoneHi); }
+svg.plan text { pointer-events: none; text-anchor: middle; dominant-baseline: middle; fill: var(--ink); font-family: var(--fh); }
+svg.plan .zl { font-size: 4.2px; }
+svg.plan .zl.open { fill: var(--accInk); }
+svg.plan .zs { font-size: 2.6px; fill: var(--mute); font-family: var(--f); }
+svg.plan .pd circle { fill: var(--me); }
+svg.plan .pd.you circle { fill: var(--you); }
+svg.plan .pd.dead { opacity: .4; }
+svg.plan .pd.dead circle { fill: var(--mute); }
+svg.plan .pd text { fill: #fff; font-size: 2.4px; font-family: var(--f); }
+
+/* 대화: 메신저처럼 말풍선 */
+.m { background: var(--soft); padding: 7px 12px; border-radius: 16px 16px 16px 4px; max-width: 80%; align-self: flex-start; }
+.m.me { background: var(--acc); color: var(--accInk); text-align: left; border-radius: 16px 16px 4px 16px; align-self: flex-end; }
+.m.me .who { display: none; }
+.m .who { font-size: 11px; color: var(--mute); }
+.m.dead { background: transparent; opacity: .4; }
+
+/* 아이템 카테고리 색 (저채도) */
+.slot.c-food { background: #d9e3d3; color: #2f4128; }
+.slot.c-med { background: #d3dee6; color: #24394a; }
+.slot.c-weapon { background: var(--warnBg); color: var(--warn); }
+.slot.c-tool { background: #e6dfcd; color: #4a3f26; }
+.slot.c-odd { background: #ddd6e3; color: #3d3346; }
+.slot:hover { filter: brightness(.96); }
+.cdot { flex: none; width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.cdot.c-food, .legend i.c-food { background: #8fae80; }
+.cdot.c-med, .legend i.c-med { background: #7f9db3; }
+.cdot.c-weapon, .legend i.c-weapon { background: #b06a6a; }
+.cdot.c-tool, .legend i.c-tool { background: #b8a676; }
+.cdot.c-odd, .legend i.c-odd { background: #9d8daf; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: 11.5px; color: var(--mute); }
+.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }

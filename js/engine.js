@@ -4,8 +4,8 @@
 
 import {
   K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
-  TV, TV_MP, WINDOW, PHONE_RX, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215030459';
+  TV, TV_MP, WINDOW, PHONE_RX, READS, RADIO, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
+} from './data.js?v=20261215032259';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -49,7 +49,8 @@ export function norm(S) {
   S.it = S.it || {};
   S.w = S.w || {};
   const w = S.w;
-  for (const k of ['store', 'table', 'floor', 'cab', 'bcab', 'sofa', 'shelf', 'useSet']) w[k] = w[k] || [];
+  for (const k of ['store', 'table', 'floor', 'cab', 'bcab', 'sofa', 'shelf', 'bedside', 'useSet']) w[k] = w[k] || [];
+  w.readUsed = w.readUsed || {};
   w.f = w.f || {}; w.used = w.used || {};
   S.room = S.room || {};
   S.opts = S.opts || {};
@@ -227,7 +228,7 @@ function newDay(G, opt = {}) {
     if (!p.ate) { p.starve = (p.starve || 0) + 1; hurt(G, pid, C.STARVE * (p.starve >= 3 ? C.STARVE_MULT : 1), { cause: 'starve' }); if (!p.alive) continue; G.priv(pid, p.starve >= 3 ? '사흘째 아무것도 먹지 못했다. 몸이 빠르게 무너진다.' : '하루 종일 아무것도 먹지 못했다. 힘이 빠진다.'); }
     else p.starve = 0;
     // 수면
-    if (p.sleep) { addHp(p, C.SLEEP_HP); p.mp = clamp(p.mp + C.SLEEP_MP, 0, p.mpMax); S.w.f.sleptAny = 1; S.w.f.slept = S.w.f.slept || {}; S.w.f.slept[pid] = 1; }
+    if (p.sleep) { const bl = p.inv.some((i) => S.it[i]?.k === 'blanket'); addHp(p, C.SLEEP_HP + (bl ? 10 : 0)); p.mp = clamp(p.mp + C.SLEEP_MP + (bl ? 3 : 0), 0, p.mpMax); S.w.f.sleptAny = 1; S.w.f.slept = S.w.f.slept || {}; S.w.f.slept[pid] = 1; }
     else if (!p.broken) addMp(G, p, -C.MP_DAY);
     if (p.calmed) { p.broken = false; p.calmed = false; p.mp = Math.max(1, p.mp); if (p.mp < 1) p.mp = 1; p.mp = 1; G.priv(pid, '긴 잠에서 깼다. 머리가 텅 비어 있다. 그래도 지금은 내가 나다.'); }
     if (p.crash) { addMp(G, p, -p.crash); p.crash = 0; }
@@ -254,7 +255,7 @@ function newDay(G, opt = {}) {
 
 function dayHook(G) {
   const S = G.S, R = S.room;
-  if (R.type === 'truth' && S.day + 1 >= 2) setCond(G);
+  if (R.type === 'truth' && S.day + 1 >= 3) setCond(G);
   if (R.type === 'nosleep') { S.w.awake = S.w.f.sleptAny ? 0 : (S.w.awake || 0) + 1; }
   if (R.type === 'memory') {
     for (const pid of PIDS) {
@@ -306,9 +307,9 @@ function evalCond(S) {
     case 'offer': { const alive = PIDS.filter((p) => S.p[p] && S.p[p].alive && !S.p[p].out); return alive.length > 0 && alive.every((p) => S.p[p].offered); }
     case 'memory': { const alive = PIDS.filter((p) => S.p[p] && S.p[p].alive && !S.p[p].out); return alive.length > 0 && alive.every((p) => S.p[p].memOffered); }
     case 'useall': {
+      // 테이블 위 물건이 전부 '사람에게' 쓰였으면 된다 (누구에게든, 바닥에 던져 둘 다 맞아도 포함)
       const set = w.useSet; if (!set.length) return false;
-      const tgt = w.used[set[0]];
-      return !!tgt && set.every((i) => w.used[i] === tgt);
+      return set.every((i) => !!w.used[i]);
     }
     case 'surgery': return !!f.surgeryDone;
     case 'eatall': return !w.table.some((i) => K[S.it[i]?.k]?.t === 'eat');
@@ -378,7 +379,11 @@ export function setupRoom(S, forceType) {
   put(S, 'bcab', 'kit', 1, { heal: ['treat', 'surgery'].includes(type) ? 60 : 35 }); put(S, 'bcab', 'towel', 2); put(S, 'bcab', 'pain', 1, { uses: 3 });
   // 거실
   put(S, 'sofa', 'phone');
-  put(S, 'shelf', 'book', 3);
+  if (Math.random() < 0.6) put(S, 'sofa', 'cards'); if (Math.random() < 0.5) put(S, 'sofa', 'radio');
+  for (const k of shuffle(['litbook', 'litbook', 'encyc', 'comic', 'cookbook', 'diary']).slice(0, 3)) put(S, 'shelf', k);
+  put(S, 'bedside', 'blanket'); if (Math.random() < 0.5) put(S, 'bedside', 'candle', 1, { uses: 3 });
+  if (Math.random() < 0.4) put(S, 'cab', 'tape'); if (Math.random() < 0.5) put(S, 'cab', 'vitamin', 1, { uses: 5 });
+  if (Math.random() < 0.35) put(S, 'bcab', 'sedative');
   const survival = () => { put(S, 'table', 'paper'); };
 
   const P1 = S.p.p1, P2 = S.p.p2;
@@ -452,7 +457,7 @@ export function makePlayer(d) {
 
 // ── 행동 목록 (UI가 그대로 그린다) ───────────────────────────────────
 export const ZONES = {
-  kit: { n: '부엌' }, bed: { n: '침실' }, bath: { n: '화장실' }, liv: { n: '거실' }, door: { n: '출입문' },
+  kit: { n: '부엌' }, bed: { n: '침실' }, bath: { n: '화장실' }, liv: { n: '거실' }, door: { n: '현관' },
 };
 
 function hasK(S, p, pred) { return p.inv.find((i) => pred(K[S.it[i]?.k] || {}, S.it[i], i)); }
@@ -513,7 +518,8 @@ export function objectView(S, pid, z, o) {
     case 'cab': v.title = '싱크대 아래 수납장'; v.desc = '문짝 하나가 덜렁거린다.'; v.items = itemsOf('cab'); break;
     case 'bedobj': {
       v.title = '침대'; v.desc = R.th === 'love' ? '둥근 침대. 시트가 지나치게 매끈하다. 머리맡 조명이 은은하다.' : R.th === 'kids' ? '작은 2층 침대. 이불에 별 무늬가 찍혀 있다. 두 사람이 눕기엔 비좁다.' : '더블 침대. 누가 방금 정리한 것처럼 반듯하다.';
-      v.acts.push(A('잠들기', { t: 'sleep' }, 0, { note: '둘 다 잠들면 다음 날로 넘어간다' }));
+      v.items = itemsOf('bedside');
+      v.acts.push(A('잠들기', { t: 'sleep' }, 0, { note: hasK(S, p, (k, it) => it.k === 'blanket') ? '담요를 덮고 잔다. 둘 다 잠들면 다음 날로 넘어간다' : '둘 다 잠들면 다음 날로 넘어간다' }));
       if (R.type === 'nosleep') v.acts[v.acts.length - 1].warn = '잠들면…';
       v.acts.push(A('밤새 버티기', { t: 'vigil' }, 0, { note: '잠들지 않고 하루를 넘긴다(둘 다 선택 시)' }));
       v.acts.push(A('누워서 쉬기', { t: 'bedRest' }, 3));
@@ -527,14 +533,14 @@ export function objectView(S, pid, z, o) {
     case 'tv': v.title = '텔레비전'; v.desc = '벽걸이 텔레비전. 리모컨은 없지만 켜져 있다. 채널은 하나뿐이다.'; v.acts.push(A('보기', { t: 'tv' }, 2)); break;
     case 'table': {
       v.title = '테이블';
-      v.desc = R.type === 'eatall' ? '테이블 위에 몇 가지가 놓여 있다. 접시도 포크도 없다.' : R.type === 'useall' ? '테이블 위에 물건들이 가지런히 놓여 있다. 누군가를 위해 차려 놓은 것처럼.' : '낮은 거실 테이블.';
+      v.desc = R.type === 'eatall' ? '테이블 위에 몇 가지가 놓여 있다. 접시도 포크도 없다.' : R.type === 'useall' ? `테이블 위에 물건들이 가지런히 놓여 있다. 누군가를 위해 차려 놓은 것처럼.${w.useSet.length ? `\n\n사람에게 쓴 것: ${w.useSet.filter((i) => w.used[i]).length} / ${w.useSet.length}` : ''}` : '낮은 거실 테이블.';
       if (R.type === 'eatall') v.items = w.table.map((iid) => ({ iid, name: itemName(S, iid, pid), act: A('먹는다', { t: 'eatTable', iid }, 1, { warn: true }) }));
       else v.items = itemsOf('table');
       if (!w.table.length) v.desc += '\n\n이제 아무것도 없다.';
       break;
     }
     case 'floor': v.title = '바닥'; v.desc = '누가 버리고 간 것들.'; v.items = itemsOf('floor'); break;
-    case 'shelf': v.title = '책장'; v.desc = '책 몇 권이 꽂혀 있다. 제목은 전부 지워져 있다. 내용은 읽을 수 있다.'; v.acts.push(A('한 권 골라 읽기', { t: 'readShelf' }, 3)); v.items = itemsOf('shelf'); break;
+    case 'shelf': v.title = '책장'; v.desc = w.shelf.length ? '책 몇 권이 꽂혀 있다. 제목은 전부 지워져 있다. 내용은 읽을 수 있다.' : '텅 빈 책장.'; v.items = w.shelf.map((iid) => ({ iid, name: itemName(S, iid, pid), act: A('읽기', { t: 'read', iid, from: 'shelf' }, 3) })); v.acts = w.shelf.map((iid) => A(`${itemName(S, iid, pid)} 가져가기`, { t: 'take', from: 'shelf', iid }, 0.3, { disabled: invFull(p) ? '소지품이 가득 찼다' : null })); break;
     case 'deco':
       if (w.deco === 'mirror') { v.title = '거울'; v.desc = '전신 거울. 방이 실제보다 조금 넓게 비친다.'; v.acts.push(A('들여다보기', { t: 'mirror' }, 1), A('깨뜨리기', { t: 'mirrorBreak' }, 1, { warn: true })); if (w.mirrorBroken) { v.desc = '깨진 거울. 조각난 얼굴들이 따로따로 움직인다.'; v.acts = [A('들여다보기', { t: 'mirror' }, 1)]; } }
       else { v.title = '화분'; v.desc = day >= 4 ? '잎이 누렇게 말라 간다. 흙은 젖어 있는데도.' : '이름 모를 초록 식물. 잎이 반질반질하다.'; v.acts.push(A('물 주기', { t: 'plant' }, 1)); }
@@ -643,7 +649,14 @@ export function itemView(S, pid, iid) {
   if (it.k === 'cig') v.acts.push(A('피우기', { t: 'smoke', iid }, 2, { disabled: (hasK(S, p, (kk, ii) => ii.k === 'lighter') || p.zone === 'kit') ? null : '불이 필요하다' }));
   if (['lipbalm', 'perfume'].includes(it.k)) v.acts.push(A(it.k === 'lipbalm' ? '바르기' : '뿌리기', { t: 'misc', iid }, 0.5));
   if (it.k === 'paper') v.acts.push(A('글쓰기', { t: 'paper', iid, mode: '글을 썼다' }, 4), A('그림 그리기', { t: 'paper', iid, mode: '그림을 그렸다' }, 4), A('일기 쓰기', { t: 'paper', iid, mode: '일기를 썼다' }, 4));
-  if (k.read) v.acts.push(A('읽기', { t: 'read' }, 3));
+  if (k.read) v.acts.push(A('읽기', { t: 'read', iid }, 3));
+  const fire = hasK(S, p, (kk, ii) => ii.k === 'lighter') || p.zone === 'kit';
+  if (k.burn) v.acts.push(A('태우기', { t: 'burn', iid }, 2, { disabled: fire ? null : '불이 필요하다 (라이터, 부엌)' }));
+  if (it.k === 'candle') v.acts.push(A('불 붙이기', { t: 'candle', iid }, 1, { disabled: fire ? null : '불이 필요하다' }));
+  if (it.k === 'vitamin') v.acts.push(A('한 알 먹기', { t: 'pill', iid }, 0.3));
+  if (it.k === 'radio') v.acts.push(A('켜기', { t: 'radio' }, 2));
+  if (it.k === 'cards' && active(o2) && !o2.sleep && !o2.broken && !o2.bound) v.acts.push(A(`${qn}와(과) 카드 게임`, { t: 'cards' }, 4));
+  if (it.k === 'sedative') { if (partnerUsable) v.acts.push(A(`${qn}에게 놓는다`, { t: 'usePartner', iid, verb: 'sedate' }, 0.5, { warn: true })); v.acts.push(A('스스로 맞고 잠든다', { t: 'pill', iid }, 0.5)); }
   if (it.k === 'phone') v.acts.push(A('화면 켜기', { t: 'phone' }, 1));
   if (['kit', 'towel', 'bandage'].includes(it.k)) v.acts.push(A('나에게 쓰기', { t: 'med', iid, tgt: 'self' }, 2, { disabled: (it.k !== 'kit' && !p.bleed) ? '피가 나고 있지 않다' : null }));
   if (k.t === 'gun' && !it.broken) {
@@ -681,9 +694,9 @@ export function itemView(S, pid, iid) {
     }
   }
   // 도움성 사용
-  const helpful = eatable || ['kit', 'towel', 'bandage', 'pain', 'lipbalm', 'perfume', 'candy'].includes(it.k) || it.k === 'meat';
+  const helpful = eatable || ['kit', 'towel', 'bandage', 'pain', 'lipbalm', 'perfume', 'candy', 'blanket', 'vitamin'].includes(it.k) || it.k === 'meat';
   if (helpful && partnerUsable) {
-    const lbl = eatable || it.k === 'meat' || it.k === 'candy' || it.k === 'pain' ? `${qn}에게 먹여준다` : it.k === 'kit' || it.k === 'towel' || it.k === 'bandage' ? `${qn}에게 쓴다` : `${qn}에게 발라/뿌려 준다`;
+    const lbl = it.k === 'blanket' ? `${qn}에게 덮어준다` : eatable || it.k === 'meat' || it.k === 'candy' || it.k === 'pain' || it.k === 'vitamin' ? `${qn}에게 먹여준다` : it.k === 'kit' || it.k === 'towel' || it.k === 'bandage' ? `${qn}에게 쓴다` : `${qn}에게 발라/뿌려 준다`;
     v.acts.push(A(lbl, { t: 'usePartner', iid, verb: 'help' }, 1));
   }
   if (partnerUsable) v.acts.push(A(`${qn}에게 넘긴다`, { t: 'give', iid }, 0.3, { disabled: invFull(o2) ? `${qn}의 손이 가득 찼다` : null }));
@@ -838,7 +851,7 @@ function handle(G, pid, a) {
       const i = list.indexOf(a.iid); if (i < 0) return (G.err = '이미 없다.');
       if (S.room.type === 'eatall' && a.from === 'table') return (G.err = '테이블 위의 것은 가져갈 수 없다. 먹을 수만 있다.');
       list.splice(i, 1); p.inv.push(a.iid);
-      if (a.from === 'sofa') G.priv(pid, '소파 쿠션 사이에서 휴대폰을 찾았다.');
+      if (a.from === 'sofa') G.priv(pid, `소파 쿠션 사이에서 ${itemName(S, a.iid, pid)}을(를) 꺼냈다.`);
       return spend(G, 0.3);
     }
     case 'putStore': { const i = p.inv.indexOf(a.iid); if (i < 0) return; p.inv.splice(i, 1); S.w.store.push(a.iid); return spend(G, 0.3); }
@@ -859,7 +872,15 @@ function handle(G, pid, a) {
     case 'toilet': addMp(G, p, 3, 'toilet'); G.priv(pid, '볼일을 봤다. 문을 잠그는 습관이 남아 있다. 잠글 문도 없는데.'); return spend(G, 1);
     case 'bedRest': addMp(G, p, 5, 'bedrest'); G.priv(pid, '천장을 보고 누웠다. 형광등 소리가 웅웅거린다.'); return spend(G, 3);
     case 'sofaRest': addMp(G, p, 5, 'sofa'); G.priv(pid, '소파에 몸을 묻었다. 아주 잠깐 아무 생각도 들지 않았다.'); return spend(G, 2);
-    case 'readShelf': case 'read': addMp(G, p, 9, 'read'); G.priv(pid, pick(['어떤 가족이 여름휴가를 가는 이야기였다. 마지막 장이 찢겨 있다.', '요리책이다. 모든 레시피의 재료가 "두 사람분"이다.', '시집이다. 같은 시가 서른 번 반복된다. 읽을 때마다 한 글자씩 다르다.', '여행 안내서다. 지도에 이 방이 있다. 출구 표시는 없다.'])); return spend(G, 3);
+    case 'readShelf': case 'read': return readBook(G, pid, a.iid || pick(S.w.shelf));
+    case 'burn': { const it = S.it[a.iid]; if (!it) return; removeItem(S, p, a.iid); addMp(G, p, 3, 'burn'); G.log(`${josa(me, '이')} 책을 태웠다. 종이가 말려 들어가며 잠깐 따뜻했다.`); return spend(G, 2); }
+    case 'candle': { const it = S.it[a.iid]; it.uses = (it.uses ?? 3) - 1; addMp(G, p, 5, 'candle'); G.log(`${josa(me, '이')} 향초에 불을 붙였다. 라벤더 냄새가 번진다.`); if (it.uses <= 0) removeItem(S, p, a.iid); return spend(G, 1); }
+    case 'radio': { const i = (S.w.radioIdx || 0) % RADIO.length; S.w.radioIdx = i + 1; G.priv(pid, '📻 ' + RADIO[i]); addMp(G, p, i % 2 ? -3 : 3, 'radio'); return spend(G, 2); }
+    case 'cards': {
+      if (!active(o2) || o2.sleep || o2.broken || o2.bound) return (G.err = '같이 할 사람이 없다.');
+      G.log(`${josa(me, '이')} ${o2.name}와(과) 카드 게임을 했다. ${pick(['한 판은 이기고 한 판은 졌다.', '몇 판째 같은 사람이 이긴다.', '규칙을 서로 다르게 알고 있었다.', '중간에 둘 다 말이 없어졌다.'])}`);
+      addMp(G, p, 9, 'cards'); addMp(G, o2, 9, 'cards'); return spend(G, 4);
+    }
     case 'paper': addMp(G, p, 9, 'paper'); G.log(`${josa(me, '이')} 종이에 ${a.mode}.`); return spend(G, 4);
     case 'plant': addMp(G, p, 5, 'plant'); G.priv(pid, S.day >= 4 ? '물을 줬다. 흙이 물을 빨아들이는 소리가 들린다. 너무 크게.' : '물을 줬다. 잎이 조금 고개를 든 것 같다.'); return spend(G, 1);
     case 'mirror': {
@@ -1029,7 +1050,7 @@ function eatEffects(G, pid, iid, fromOther) {
     return true;
   }
   if (it.rot) { hurt(G, pid, 15, { cause: 'poison' }); addMp(G, p, -5); G.priv(pid, `${josa(k.n, '은')} 상해 있었다. 속이 뒤집힌다.`); }
-  else { addHp(p, k.hp || 0); if (k.mp > 0) addMp(G, p, k.mp, 'eat'); else if (k.mp < 0) addMp(G, p, k.mp); G.priv(pid, `${josa(k.n, '을')} ${k.t === 'drink' ? '마셨다' : '먹었다'}.`); }
+  else { addHp(p, (k.hp || 0) + (it.bonus || 0)); if (k.mp > 0) addMp(G, p, k.mp, 'eat'); else if (k.mp < 0) addMp(G, p, k.mp); G.priv(pid, `${josa(k.n, '을')} ${k.t === 'drink' ? '마셨다' : '먹었다'}.`); }
   if (k.t !== 'drink' || it.k === 'milk') p.ate = true;
   return true;
 }
@@ -1059,12 +1080,31 @@ function cook(G, pid, iid) {
   const S = G.S, p = S.p[pid], it = S.it[iid], k = K[it.k] || {};
   if (it.k === 'meat') { it.cooked = 1; G.log(`${josa(p.name, '이')} 고기를 구웠다. 냄새가 방에 퍼진다.`); return spend(G, 3); }
   if (k.t === 'raw' && !hasK(S, p, (kk) => kk.t === 'blade')) return (G.err = '손질할 칼이 필요하다.');
-  const nk = k.cook; removeItem(S, p, iid); const id = newItem(S, nk); p.inv.push(id);
+  const nk = k.cook; removeItem(S, p, iid); const cb = p.inv.some((i) => S.it[i]?.k === 'cookbook'); const id = newItem(S, nk, cb ? { bonus: 10 } : {}); p.inv.push(id);
   addMp(G, p, 5, 'cook'); G.log(`${josa(p.name, '이')} ${josa(K[nk].n, '을')} 만들었다.`);
   return spend(G, 3);
 }
+function readBook(G, pid, iid) {
+  const S = G.S, p = S.p[pid], it = S.it[iid]; if (!it) return (G.err = '읽을 책이 없다.');
+  const k = K[it.k] || {}; const cat = k.read || 'lit';
+  const pool = READS[cat] || READS.lit; const used = S.w.readUsed[cat] || [];
+  const left = pool.map((_, i) => i).filter((i) => !used.includes(i));
+  if (!left.length) { G.priv(pid, `${josa(k.n, '은')} 이미 다 읽었다. 같은 내용이다.`); return spend(G, 1); }
+  const i = pick(left); S.w.readUsed[cat] = [...used, i];
+  G.priv(pid, `📖 ${k.n} — ${pool[i]}`);
+  if ((k.mp || 0) > 0) addMp(G, p, k.mp, 'read'); else addMp(G, p, k.mp || 0);
+  return spend(G, 3);
+}
+function sedate(G, by, to) {
+  const S = G.S, t = S.p[to]; if (!active(t)) return;
+  t.sleep = true; if (t.broken) { t.calmed = true; t.subdued = { by, day: S.day }; }
+  G.log(`${josa(t.name, '이')} 주사를 맞고 스르르 잠들었다.`, { big: true });
+  maybeEndDay(G);
+}
 function pill(G, pid, a) {
   const S = G.S, p = S.p[pid], it = S.it[a.iid];
+  if (it.k === 'vitamin') { it.uses = (it.uses ?? 5) - 1; if (once(p, 'vitamin')) addHp(p, 5); G.priv(pid, '비타민을 삼켰다.'); if (it.uses <= 0) removeItem(S, p, a.iid); return spend(G, 0.3); }
+  if (it.k === 'sedative') { removeItem(S, p, a.iid); G.log(`${josa(p.name, '이')} 스스로 주사를 놓았다.`); sedate(G, pid, pid); return; }
   if (it.k === 'pain') { it.uses--; addHp(p, 9); addMp(G, p, 5, 'pain'); G.priv(pid, '진통제를 삼켰다.'); if (it.uses <= 0) removeItem(S, p, a.iid); return spend(G, 0.5); }
   if (it.k === 'sleepPill') {
     if (a.all) { removeItem(S, p, a.iid); p.doom = { at: (S.day - 1) * 15 + S.tickMin + 8, cause: 'poison' }; p.sleep = true; G.log(`${josa(p.name, '이')} 약을 한 움큼 삼키고 누웠다.`); S.w.f.selfHarm = S.w.f.selfHarm || {}; S.w.f.selfHarm[pid] = 1; checkCond(G); return maybeEndDay(G); }
@@ -1205,6 +1245,8 @@ function applyHelp(G, from, to, iid) {
   const S = G.S, f = S.p[from], t = S.p[to], it = S.it[iid]; if (!it) return;
   const k = K[it.k];
   if (['kit', 'towel', 'bandage'].includes(it.k)) { applyMed(G, from, to, iid); return spend(G, 1); }
+  if (it.k === 'blanket') { G.log(`${josa(f.name, '이')} ${t.name}에게 담요를 덮어줬다.`); addMp(G, t, 5, 'blanketed'); removeFromInv(f, iid); if (t.inv.length < INV_MAX) t.inv.push(iid); else S.w.floor.push(iid); return spend(G, 1); }
+  if (it.k === 'vitamin') { G.log(`${josa(f.name, '이')} ${t.name}에게 비타민을 건넸다.`); it.uses = (it.uses ?? 5) - 1; if (once(t, 'vitamin')) addHp(t, 5); if (it.uses <= 0) removeItem(S, f, iid); return spend(G, 0.5); }
   if (['food', 'raw', 'drink', 'candy'].includes(k.t) || it.k === 'candy' || it.k === 'meat' || it.k === 'pain') {
     G.log(`${josa(f.name, '이')} ${t.name}에게` + ` ${josa(itemName(S, iid), '을')} 먹여줬다.`);
     if (it.k === 'pain') { it.uses--; addHp(t, 9); addMp(G, t, 5, 'pain'); if (it.uses <= 0) removeItem(S, f, iid); }
@@ -1224,6 +1266,7 @@ function applyHarm(G, from, to, iid, verb, part) {
   const k = K[it.k] || {};
   if (S.w.useSet.includes(iid)) S.w.used[iid] = to;
   if (verb === 'cut') return cutScene(G, from, to, part, iid);
+  if (verb === 'sedate') { removeFromInv(S.p[from], iid); delete S.it[iid]; G.log(`${josa(f.name, '이')} ${t.name}에게 주사를 놓았다.`); sedate(G, from, to); return spend(G, 0.5); }
   if (verb === 'draw') return drawFrom(G, from, to, iid);
   return weaponHit(G, from, to, iid, verb, part);
 }
@@ -1480,7 +1523,7 @@ function removeFromInv(p, iid) { const i = p.inv.indexOf(iid); if (i >= 0) p.inv
 function struggle(G, pid) {
   const S = G.S, p = S.p[pid]; if (!p.bound || !active(p)) return;
   const r = d10(), b = luckBonus(p.lk) + Math.floor(p.hp / 40), it = S.it[p.bound.iid];
-  const need = it && it.k === 'chain' && it.cuffs ? 13 : 11;
+  const need = it && it.k === 'chain' && it.cuffs ? 13 : it && it.k === 'tape' ? 9 : 11;
   G.dice(`${p.name} 풀기 시도: 1d10=${r}${fmtB(b)} → ${r + b} (${need} 이상)`, { to: pid });
   if (r + b >= need) { S.w.floor.push(p.bound.iid); p.bound = null; G.log(`${josa(p.name, '이')} 결박을 풀었다.`, { big: true }); }
   else { G.priv(pid, '몸을 비틀었지만 풀리지 않았다.'); const by = p.bound.by; G.priv(by, `${josa(p.name, '이')} 몰래 결박을 풀려고 했다.`); }

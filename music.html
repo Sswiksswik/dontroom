@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>0못방 — 배경음악</title>
-<link rel="stylesheet" href="css/style.css?v=20261215030459">
+<link rel="stylesheet" href="css/style.css?v=20261215032259">
 <style>
   .wrap { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
   .box { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
@@ -19,11 +19,12 @@
   <div class="sub">배경음악 — 브라우저가 실시간으로 만드는 피아노. 들을 때마다 조금씩 다릅니다.</div>
   <div class="pulse" id="pulse"></div>
   <button class="btn pri" id="play">재생</button>
+  <button class="btn" id="tense">긴박한 날 분위기로 듣기</button>
   <a class="btn ghost" href="./">게임으로</a>
 </div></div>
 <script type="module">
-  import * as SND from './js/sound.js?v=20261215030459';
-  import * as MUS from './js/music.js?v=20261215030459';
+  import * as SND from './js/sound.js?v=20261215032259';
+  import * as MUS from './js/music.js?v=20261215032259';
   let playing = false;
   const btn = document.getElementById('play'), pulse = document.getElementById('pulse');
   btn.addEventListener('click', () => {
@@ -31,6 +32,8 @@
     if (!playing) { MUS.setMusic(true); MUS.startMusic(SND.audio()); playing = true; btn.textContent = '멈춤'; pulse.classList.add('on'); }
     else { MUS.stopMusic(); playing = false; btn.textContent = '재생'; pulse.classList.remove('on'); }
   });
+  let tense = false; const tb = document.getElementById('tense');
+  tb.addEventListener('click', () => { tense = !tense; MUS.setIntensity(tense); tb.textContent = tense ? '평온한 분위기로 듣기' : '긴박한 날 분위기로 듣기'; if (!playing) btn.click(); });
 </script>
 </body>
 </html>

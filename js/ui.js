@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215030459';
-import * as E from './engine.js?v=20261215030459';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES } from './data.js?v=20261215030459';
-import * as MUS from './music.js?v=20261215030459';
-import { buildEndings } from './endings.js?v=20261215030459';
-import * as SND from './sound.js?v=20261215030459';
+import { Net } from './net.js?v=20261215032259';
+import * as E from './engine.js?v=20261215032259';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215032259';
+import * as MUS from './music.js?v=20261215032259';
+import { buildEndings } from './endings.js?v=20261215032259';
+import * as SND from './sound.js?v=20261215032259';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -114,7 +114,12 @@ function onState(S) {
 function visible(l) { if (l.t === 'fx') return false; if (l.to && l.to !== U.pid) return false; return true; }
 function onLog(key, l) {
   if (U.keys.has(key)) return; U.keys.add(key);
-  if (l.t === 'fx') { if ((l.ts || 0) > U.loadedAt - 1500) playFx(l.fx); return; }
+  if (l.t === 'fx') {
+    if ((l.ts || 0) > U.loadedAt - 1500) playFx(l.fx);
+    // 그날 긴박한 일이 있었으면 음악이 빨라진다
+    if (['gun', 'explode', 'cut', 'stab', 'hit', 'scream', 'death', 'fire'].includes(l.fx) && U.S && (l.ts || 0) >= (U.S.dayStart || 0)) U.tenseDay = U.S.day;
+    return;
+  }
   if (!visible(l)) return;
   U.logs.push(l);
   appendRp(l);
@@ -417,7 +422,7 @@ function renderView() {
     } else if (top.v === 'obj') {
       const v = E.objectView(S, U.pid, top.z, top.o);
       html += `<div class="vtitle">${esc(v.title)}</div><div class="vdesc">${esc(v.desc)}</div>`;
-      if (v.items.length) html += `<div class="list">${v.items.map((it) => `<div class="li item"><span class="nm">${esc(it.name)}</span>${it.act ? `<button class="mini" ${it.act.disabled ? 'disabled' : ''} data-k="${hk('rv', () => doAct(it.act))}">${esc(it.act.label)}</button>` : ''}</div>`).join('')}</div>`;
+      if (v.items.length) html += `<div class="list">${v.items.map((it) => `<div class="li item"><i class="cdot c-${catOf((K[S.it[it.iid]?.k] || {}).t)}"></i><span class="nm">${esc(it.name)}</span>${it.act ? `<button class="mini" ${it.act.disabled ? 'disabled' : ''} data-k="${hk('rv', () => doAct(it.act))}">${esc(it.act.label)}</button>` : ''}</div>`).join('')}</div>`;
       html += actButtons(v.acts);
     }
   }
@@ -431,18 +436,35 @@ function actButtons(acts, ns = 'rv') {
 }
 function renderMap() {
   const S = U.S, p = me(), q = E.other(U.pid), o = pt();
-  const cell = (z, label, sub) => {
-    const dots = [];
-    const zz = z === 'win' ? '__' : z;
-    if (E.active(p) && p.zone === zz) dots.push(`<span class="dot">${esc(nm(U.pid)[0])}</span>`);
-    if (o && E.active(o) && o.zone === zz) dots.push(`<span class="dot o">${esc(nm(q)[0])}</span>`);
-    for (const x of E.PIDS) { const pp = S.p[x]; if (pp && !pp.alive && pp.death?.zone === zz) dots.push(`<span class="dot o dead">✕</span>`); }
-    const open = z === 'door' && S.w.open;
-    const here = E.active(p) && p.zone === zz;
-    return `<div class="zone z-${z} ${open ? 'open' : ''} ${here ? 'here' : ''}" data-k="${hk('rv', () => (z === 'win' ? goWindow() : goZone(z)))}"><div class="zn">${label}</div>${sub ? `<div class="zo">${esc(sub)}</div>` : ''}<div class="who">${dots.join('')}</div></div>`;
+  // 평면도 (viewBox 100 x 90). 거실이 가운데를 감싸고 각 방으로 이어진다.
+  const Z = {
+    bed:  { pts: '3,3 49,3 49,31 3,31', lx: 26, ly: 17, n: '침실' },
+    door: { pts: '73,3 97,3 97,17 73,17', lx: 85, ly: 10, n: '현관' },
+    liv:  { pts: '3,31 49,31 49,3 73,3 73,17 97,17 97,65 57,65 57,87 39,87 39,59 3,59', lx: 74, ly: 42, n: '거실' },
+    bath: { pts: '3,59 39,59 39,87 3,87', lx: 21, ly: 73, n: '화장실' },
+    kit:  { pts: '57,65 97,65 97,87 57,87', lx: 77, ly: 76, n: '부엌' },
   };
-  const doorSub = S.w.open ? '문이 열려 있다' : S.room.type === 'weight' ? '체중계' : '';
-  return `<div class="plan">${cell('bed', '침실')}${cell('liv', '거실')}${cell('win', '창')}${cell('bath', '화장실')}${cell('kit', '부엌')}${cell('door', '출입문', doorSub)}</div>`;
+  const here = E.active(p) ? p.zone : null;
+  const poly = (z) => {
+    const d = Z[z]; const open = z === 'door' && S.w.open;
+    return `<polygon class="zp ${here === z ? 'here' : ''} ${open ? 'open' : ''}" points="${d.pts}" data-k="${hk('rv', () => goZone(z))}"/>`;
+  };
+  const label = (z) => { const d = Z[z]; const sub = z === 'door' ? (S.w.open ? '열림' : S.room.type === 'weight' ? '체중계' : '') : ''; return `<text class="zl ${z === 'door' && S.w.open ? 'open' : ''}" x="${d.lx}" y="${d.ly}">${d.n}</text>${sub ? `<text class="zs" x="${d.lx}" y="${d.ly + 4.2}">${sub}</text>` : ''}`; };
+  const dots = (z) => {
+    const d = Z[z]; const out = []; let i = 0;
+    const put = (cls, ch) => { const x = d.lx - 4 + i * 5.2, y = d.ly + (z === 'door' ? 5.2 : 7); out.push(`<g class="pd ${cls}"><circle cx="${x}" cy="${y}" r="2.3"/><text x="${x}" y="${y + 0.9}">${esc(ch)}</text></g>`); i++; };
+    if (E.active(p) && p.zone === z) put('me', nm(U.pid)[0]);
+    if (o && E.active(o) && o.zone === z) put('you', nm(q)[0]);
+    for (const x of E.PIDS) { const pp = S.p[x]; if (pp && !pp.alive && pp.death?.zone === z) put('dead', '✕'); }
+    return out.join('');
+  };
+  // 벽(굵은 선)과 문 틈
+  const walls = `
+    <rect class="wall" x="3" y="3" width="94" height="84"/>
+    <path class="iw" d="M3,31 H18 M28,31 H49 M49,3 V23 M73,3 V17 H80 M88,17 H97 M3,59 H39 V64 M39,74 V87 M57,65 V87 M57,65 H70 M80,65 H97"/>
+    <rect class="win" x="96" y="30" width="2" height="22" rx="1" data-k="${hk('rv', goWindow)}"/>`;
+  const zs = ['liv', 'bed', 'bath', 'kit', 'door'];
+  return `<svg class="plan" viewBox="0 0 100 90" preserveAspectRatio="xMidYMid meet">${zs.map(poly).join('')}${walls}${zs.map(label).join('')}${zs.map(dots).join('')}</svg>`;
 }
 function goWindow() {
   const p = me();
@@ -463,11 +485,11 @@ function invHtml(ns) {
     const iid = p.inv[i];
     if (!iid) { slots.push('<div class="slot empty"></div>'); continue; }
     const k = K[S.it[iid]?.k] || {};
-    const danger = ['blade', 'blunt', 'gun', 'bomb', 'bind'].includes(k.t);
-    slots.push(`<div class="slot ${danger ? 'danger' : ''}" data-k="${hk(ns, () => openItem(iid))}">${esc(E.itemName(S, iid, U.pid))}</div>`);
+    slots.push(`<div class="slot c-${catOf(k.t)}" data-k="${hk(ns, () => openItem(iid))}">${esc(E.itemName(S, iid, U.pid))}</div>`);
   }
   return `<div class="invTitle">소지품 <small>${p.inv.length}/${INV_MAX} · ${p.kg}kg</small></div><div class="inv">${slots.join('')}</div>
-    <div class="small muted" style="margin-top:8px">누르면 지금 있는 곳(${E.ZONES[p.zone]?.n || ''}) 기준으로 할 수 있는 것이 뜬다.</div>`;
+    <div class="legend">${Object.entries(CAT_NAME).filter(([c]) => c !== 'odd').map(([c, n]) => `<span><i class="c-${c}"></i>${n}</span>`).join('')}</div>
+    <div class="small muted" style="margin-top:6px">누르면 지금 있는 곳(${E.ZONES[p.zone]?.n || ''}) 기준으로 할 수 있는 것이 뜬다.</div>`;
 }
 function renderInv() { resetH('iv'); $('#invView').innerHTML = invHtml('iv'); }
 const narrow = () => window.innerWidth < 900;
@@ -582,12 +604,12 @@ function renderModal() {
     if (r.kind === 'sex') html = `<div class="mt">${esc(fromN)}이(가) 침대 쪽으로 손을 내민다.</div>${cd}<button class="btn pri" data-k="${hk('md', () => send('accept'))}">응한다</button><button class="btn" data-k="${hk('md', () => send('decline'))}">거절한다</button>`;
     else if (r.kind === 'help') html = `<div class="mt">${esc(fromN)}이(가) 당신에게 ${esc(itn)}을(를) 쓰려 한다.</div>${cd}<button class="btn pri" data-k="${hk('md', () => send('accept'))}">받아들인다</button><button class="btn" data-k="${hk('md', () => send('decline'))}">거절한다</button>`;
     else {
-      const verbN = { stab: '찌르려', hit: '내려치려', shoot: '쏘려', strangle: '목을 조르려', cut: '몸을 자르려', draw: '피를 뽑으려' }[r.verb] || '쓰려';
+      const verbN = { stab: '찌르려', hit: '내려치려', shoot: '쏘려', strangle: '목을 조르려', cut: '몸을 자르려', draw: '피를 뽑으려', sedate: '주사를 놓으려' }[r.verb] || '쓰려';
       if (U.pickAccept) {
         const t = p; const parts = PART_KEYS.filter((k) => !t.cut[k]);
         html = `<div class="mt">어디를 내줄까</div>${cd}${parts.map((k) => `<button class="btn act" data-k="${hk('md', () => { U.pickAccept = false; send('accept', k); })}"><span class="lbl">${PARTS[k].n}</span></button>`).join('')}`;
       } else html = `<div class="mt">${esc(fromN)}이(가) ${esc(itn)}(으)로 당신을 ${verbN} 한다.</div>${cd}
-        <button class="btn" data-k="${hk('md', () => { if (r.verb === 'draw') send('accept'); else { U.pickAccept = true; renderModal(); } })}">받아들인다</button>
+        <button class="btn" data-k="${hk('md', () => { if (r.verb === 'draw' || r.verb === 'sedate') send('accept'); else { U.pickAccept = true; renderModal(); } })}">받아들인다</button>
         <button class="btn warn" data-k="${hk('md', () => send('resist'))}">반발한다 <small>대항 다이스</small></button>
         <div class="small muted">${REQ_SEC}초 안에 고르지 않으면 반발하지 못한 것으로 친다.</div>`;
     }
@@ -779,6 +801,7 @@ function loop() {
   if (S.phase === 'play') {
     updateTimer(); updateReqLeft();
     SND.hum(SND.soundOn());
+    MUS.setIntensity(!!S.scene || U.tenseDay === S.day || E.PIDS.some((x) => E.active(S.p[x]) && S.p[x].broken));
     const now = U.net.now(); const gm = E.gameMinute(S, now);
     const need = (S.scene && now >= S.scene.until) || (!E.frozen(S) && (Math.floor(gm) > S.tickMin || gm >= DAY_MIN)) || (S.req && now > S.req.until);
     if (need) {
