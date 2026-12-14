@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, PHONE_RX, READS, RADIO, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215033735';
+} from './data.js?v=20261215033808';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -1669,24 +1669,32 @@ function gallowsNow(G, pid, who) {
   return spend(G, 1);
 }
 
+// 부수기 힘: 둔기/도끼/진검 2, 다른 무기 1.5, 맨손 1 (맨손은 손이 다침)
+function breakPower(S, p) {
+  if (hasK(S, p, (k, it) => k.door || k.t === 'blunt' || it.k === 'axe' || it.k === 'katana')) return { pw: 2, bare: false };
+  if (hasK(S, p, (k) => ['blade', 'gun', 'bind'].includes(k.t))) return { pw: 1.5, bare: false };
+  return { pw: 1, bare: true };
+}
 function winBreak(G, pid) {
   const S = G.S, p = S.p[pid]; if (S.day < 2 || S.w.winBroken) return;
-  const tool = hasK(S, p, (k, it) => k.door || k.t === 'blunt' || it.k === 'axe');
-  S.w.winHits = (S.w.winHits || 0) + (tool ? 1 : 0.5);
-  if (!tool) hurt(G, pid, 5, { cause: 'self' });
+  const { pw, bare } = breakPower(S, p);
+  S.w.winHits = Math.round(((S.w.winHits || 0) + pw) * 10) / 10;
+  if (bare) hurt(G, pid, 5, { cause: 'self' });
   G.fx('glass');
-  if (S.w.winHits >= 3) { S.w.winBroken = 1; G.log(`${josa(p.name, '이')} 창문을 깨뜨렸다. 유리 너머에 도시는 없었다. 하얀 빛뿐이다.`, { big: true }); }
-  else G.log(`${josa(p.name, '이')} 창문을 내리쳤다. 금이 갔다.`);
+  const need = 4, r = S.w.winHits / need;
+  if (r >= 1) { S.w.winBroken = 1; G.log(`${josa(p.name, '이')} 창문을 깨뜨렸다. 유리가 쏟아졌다. 창틀 아래로 바닥이 보이지 않는다.`, { big: true }); }
+  else G.log(`${josa(p.name, '이')} 창문을 ${bare ? '주먹으로' : ''} 내리쳤다. ${r < 0.4 ? '유리에 금이 갔다.' : r < 0.75 ? '금이 거미줄처럼 번졌다.' : '유리가 곧 쏟아질 것 같다.'}`.replace('  ', ' '));
   return spend(G, 2);
 }
 function doorBreak(G, pid) {
   const S = G.S, p = S.p[pid]; if (S.day < 3 || S.w.doorBroken) return;
-  const tool = hasK(S, p, (k, it) => k.door || k.t === 'blunt' || it.k === 'axe');
-  S.w.doorHits = (S.w.doorHits || 0) + (tool ? 1 : 0.34);
-  if (!tool) hurt(G, pid, 5, { cause: 'self' });
+  const { pw, bare } = breakPower(S, p);
+  S.w.doorHits = Math.round(((S.w.doorHits || 0) + pw) * 10) / 10;
+  if (bare) hurt(G, pid, 5, { cause: 'self' });
   G.fx('knock');
-  if (S.w.doorHits >= 4) { S.w.doorBroken = 1; S.w.doorPick = 1; G.log('문이 부서졌다. 너머는 캄캄하다. 바닥이 보이지 않는다.', { big: true }); }
-  else G.log(`${josa(p.name, '이')} 문을 내리쳤다. 금이 조금 더 벌어졌다.`);
+  const need = 6, r = S.w.doorHits / need;
+  if (r >= 1) { S.w.doorBroken = 1; S.w.doorPick = 1; G.log('문이 부서졌다. 너머는 캄캄하다. 바닥이 보이지 않는다.', { big: true }); }
+  else G.log(`${josa(p.name, '이')} 문을 ${bare ? '맨손으로' : ''} 내리쳤다. ${r < 0.35 ? '문틀에 금이 하나 더 갔다.' : r < 0.7 ? '문틀 전체가 흔들린다.' : '경첩 하나가 튀어나왔다. 거의 다 됐다.'}`.replace('  ', ' '));
   return spend(G, 2);
 }
 function doorFirst(G, pid, a) {
