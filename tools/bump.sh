@@ -3,4 +3,5 @@
 V=$(date +%Y%m%d%H%M%S)
 cd "$(dirname "$0")/.."
 sed -i -E "s#(\.(js|css))\?v=[0-9]+#\1?v=$V#g" index.html music.html js/*.js
+printf '{"v":"%s"}\n' "$V" > version.json
 echo "version $V"

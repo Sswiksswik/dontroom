@@ -20,4 +20,4 @@
 ## 이어서 작업할 때
 1. DESIGN.md 를 먼저 읽는다 (사용자와 합의한 확정 기획).
 2. 엔진 수정 후엔 tests/sim.mjs 로 방 18종 시뮬레이션을 돌린다.
-3. 배포(push) 전에 tools/bump.sh 를 실행해 파일 버전을 올린다 (휴대폰 캐시 방지).
+3. 배포(push) 전에 tools/bump.sh 를 실행해 파일 버전을 올린다 (version.json 갱신 → index.html 이 매번 최신 버전을 불러옴, 휴대폰 캐시 방지).

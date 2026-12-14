@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#121416">
 <title>0못방</title>
 <link rel="preconnect" href="https://fastly.jsdelivr.net">
-<link rel="stylesheet" href="css/style.css?v=20261215043037">
 </head>
 <body data-th="mono">
 <div id="app">
@@ -38,6 +37,14 @@
 <div id="modal"></div>
 <div id="fx"></div>
 <div id="toast"></div>
-<script type="module" src="js/ui.js?v=20261215043037"></script>
+<script>
+// 첫 페이지는 휴대폰이 캐시해 두기 때문에, 매번 최신 버전 번호를 받아와서 그 버전의 파일을 불러온다
+(async () => {
+  let v = Date.now();
+  try { v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v; } catch (e) {}
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/style.css?v=' + v; document.head.appendChild(l);
+  const s = document.createElement('script'); s.type = 'module'; s.src = 'js/ui.js?v=' + v; document.body.appendChild(s);
+})();
+</script>
 </body>
 </html>

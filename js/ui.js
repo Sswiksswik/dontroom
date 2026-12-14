@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215043037';
-import * as E from './engine.js?v=20261215043037';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215043037';
-import * as MUS from './music.js?v=20261215043037';
-import { buildEndings } from './endings.js?v=20261215043037';
-import * as SND from './sound.js?v=20261215043037';
+import { Net } from './net.js?v=20261215043208';
+import * as E from './engine.js?v=20261215043208';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215043208';
+import * as MUS from './music.js?v=20261215043208';
+import { buildEndings } from './endings.js?v=20261215043208';
+import * as SND from './sound.js?v=20261215043208';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -123,6 +123,7 @@ function onLog(key, l) {
   }
   if (!visible(l)) return;
   U.logs.push(l);
+  if (U.S?.phase === 'end') { clearTimeout(U.tlT); U.tlT = setTimeout(() => { const el = $('#tl'); if (el) el.innerHTML = timelineHtml(); }, 200); }
   appendRp(l);
 }
 
@@ -844,7 +845,7 @@ function renderEnd() {
       <div class="sub center">「${esc(E.bannerFor(S, U.pid))}」</div>
       ${block(mine, `${S.p[U.pid].name}의 결말`)}
       ${block(theirs, `${S.p[theirs.pid].name}의 결말`)}
-      ${timelineHtml()}
+      <div id="tl">${timelineHtml()}</div>
       <button class="btn" data-k="${hk('main', exportLog)}">로그 저장 (txt)</button>
       <button class="btn ghost" data-k="${hk('main', goHome)}">처음으로</button>
     </div>`;
