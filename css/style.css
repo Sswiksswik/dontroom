@@ -337,3 +337,24 @@ svg.plan .pd text { fill: #fff; font-size: 2.4px; font-family: var(--f); }
 .cdot.c-odd, .legend i.c-odd { background: #9d8daf; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: 11.5px; color: var(--mute); }
 .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+
+/* 창문 밖으로 걷기: 갈수록 붉어진다 */
+.walk, .void { display: flex; flex-direction: column; gap: 10px; }
+.walkSvg, .voidSvg { width: 100%; aspect-ratio: 100 / 90; display: block; border-radius: 6px; }
+.walkSvg .wbg { fill: #f6f6f6; }
+.walkSvg .wwin { fill: var(--zone); stroke: var(--ink); stroke-width: .6; }
+.walkSvg .warrow { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.walkN { text-align: center; font-family: var(--mono); color: var(--mute); }
+.void .echo { text-align: center; color: var(--mute); font-style: italic; font-size: 13px; min-height: 1.6em; }
+.dpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-width: 220px; margin: 0 auto; }
+.dpad .btn { min-height: 46px; font-size: 18px; }
+
+#app { position: relative; }
+#app::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: #7a0b0b; mix-blend-mode: multiply; opacity: 0; transition: opacity 1.6s; z-index: 30; }
+body[data-walk="1"] #app::after { opacity: .06; } body[data-walk="2"] #app::after { opacity: .12; }
+body[data-walk="3"] #app::after { opacity: .2; } body[data-walk="4"] #app::after { opacity: .28; }
+body[data-walk="5"] #app::after { opacity: .36; } body[data-walk="6"] #app::after { opacity: .44; }
+body[data-walk="7"] #app::after { opacity: .52; } body[data-walk="8"] #app::after { opacity: .6; }
+body[data-walk="9"] #app::after { opacity: .68; }
+body[data-walk="5"] #app, body[data-walk="6"] #app { filter: contrast(1.1); }
+body[data-walk="7"] #app, body[data-walk="8"] #app, body[data-walk="9"] #app { filter: contrast(1.25) saturate(.7); }

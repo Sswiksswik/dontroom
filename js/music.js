@@ -2,10 +2,18 @@
 // 평온: 느린 단조 화성 + 흐르는 아르페지오 + 긴 여백
 // 긴박(수류탄, 싸움, 절단 등이 있었던 날 / 장면 중): 빠른 템포의 화성단음계 아르페지오, 클래식풍
 let ctx = null, out = null, verb = null, timer = null, on = false, bar = 0;
-let enabled = true, level = 0, curLevel = 0;
+let enabled = true, level = 0, curLevel = 0, degrade = 0, lpf = null, crush = null;
 try { enabled = localStorage.getItem('dr.music') !== '0'; } catch {}
 export const musicOn = () => enabled;
 export function setIntensity(l) { level = l ? 1 : 0; }
+// 0~1: 소리가 뭉개지고 해상도가 떨어진다 (창문 밖으로 나아갈수록)
+function crushCurve(steps) { const n = 2048, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = steps >= 64 ? x : Math.round(x * steps) / steps; } return c; }
+export function setDegrade(d) {
+  degrade = Math.max(0, Math.min(1, d || 0));
+  if (!ctx || !lpf) return;
+  lpf.frequency.setTargetAtTime(9000 * Math.pow(1 - degrade, 2) + 500, ctx.currentTime, 0.8);
+  crush.curve = crushCurve(degrade < 0.05 ? 64 : Math.max(2, Math.round(24 * (1 - degrade))));
+}
 
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 const CALM = [
@@ -37,7 +45,8 @@ function makeVerb(c) {
   const v = c.createConvolver(); v.buffer = b; return v;
 }
 function note(n, t, vel = 0.5, dur = 4, bright = 0) {
-  const f = midi(n);
+  if (degrade > 0.2 && Math.random() < degrade * 0.6) return;
+  const f = midi(n) * (1 - degrade * 0.03);
   const g = ctx.createGain();
   const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1300 + vel * 1600 + bright; lp.Q.value = 0.3;
   g.gain.setValueAtTime(0.0001, t);
@@ -104,7 +113,10 @@ export function startMusic(audioCtx, master) {
   if (!enabled || on) return;
   ctx = audioCtx; if (!ctx) return;
   if (!out) {
-    out = ctx.createGain(); out.gain.value = 0.0001; out.connect(master || ctx.destination);
+    out = ctx.createGain(); out.gain.value = 0.0001;
+    crush = ctx.createWaveShaper(); crush.curve = crushCurve(64);
+    lpf = ctx.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 9500;
+    out.connect(crush); crush.connect(lpf); lpf.connect(master || ctx.destination);
     verb = makeVerb(ctx); const vg = ctx.createGain(); vg.gain.value = 0.5; verb.connect(vg); vg.connect(out);
   }
   on = true;

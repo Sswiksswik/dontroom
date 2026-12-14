@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215040728';
-import * as E from './engine.js?v=20261215040728';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215040728';
-import * as MUS from './music.js?v=20261215040728';
-import { buildEndings } from './endings.js?v=20261215040728';
-import * as SND from './sound.js?v=20261215040728';
+import { Net } from './net.js?v=20261215041235';
+import * as E from './engine.js?v=20261215041235';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, catOf, CAT_NAME } from './data.js?v=20261215041235';
+import * as MUS from './music.js?v=20261215041235';
+import { buildEndings } from './endings.js?v=20261215041235';
+import * as SND from './sound.js?v=20261215041235';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -407,11 +407,55 @@ function renderScene() {
     <button class="btn ghost" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'sceneEnd' }).then(errT))}">바로 결과 보기</button>
   </div>`;
 }
+function renderWalk(p) {
+  const n = p.walk || 0;
+  const winW = Math.max(4, 30 - n * 2.6), winH = winW * 1.25;
+  return `<div class="walk">
+    <svg viewBox="0 0 100 90" class="walkSvg">
+      <rect x="0" y="0" width="100" height="90" class="wbg"/>
+      <rect x="${50 - winW / 2}" y="${30 - winH / 2}" width="${winW}" height="${winH}" class="wwin"/>
+      <path d="M50,80 L50,${55 - n} M44,${61 - n} L50,${55 - n} L56,${61 - n}" class="warrow"/>
+    </svg>
+    <div class="walkN">${n} / 10</div>
+    <div class="stack">
+      <button class="btn warn" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'walkOn' }).then(errT))}">나아간다 <small>멘탈 -10</small></button>
+      <button class="btn ghost" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'walkBack' }).then(errT))}">돌아간다 (방으로)</button>
+    </div></div>`;
+}
+function partnerEcho() {
+  // 방에 남은 사람의 말이 띄엄띄엄 들린다
+  const q = E.other(U.pid);
+  const lines = U.logs.filter((l) => l.t === 'chat' && l.from === q).slice(-4);
+  if (!lines.length) return '';
+  const l = lines[Math.floor(Math.random() * lines.length)].text;
+  const words = l.split(/\s+/); const keep = words.map((w) => (Math.random() < 0.45 ? w : '…'));
+  return `<div class="echo">${esc(keep.join(' '))}</div>`;
+}
+function renderVoid(p) {
+  const v = p.void || { dark: 0, moves: 0 };
+  const dirs = { up: [0, 1], down: [0, -1], left: [1, 0], right: [-1, 0] };
+  const back = dirs[v.last] || [0, 1];
+  const r = v.dark * 95; // 검은 것: 지나온 쪽에서 쫓아온다
+  const cx = 50 + back[0] * (70 - v.dark * 40), cy = 45 + back[1] * (65 - v.dark * 40);
+  const arrow = (dir, lbl) => `<button class="btn" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'voidMove', dir }).then(errT))}">${lbl}</button>`;
+  return `<div class="void">
+    <svg viewBox="0 0 100 90" class="voidSvg"><rect x="0" y="0" width="100" height="90" fill="#fbfbfb"/>
+      ${v.dark > 0 ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#000"/>` : ''}
+      <circle cx="50" cy="45" r="2" fill="#121416"/></svg>
+    ${partnerEcho()}
+    <div class="dpad"><span></span>${arrow('up', '↑')}<span></span>${arrow('left', '←')}<span></span>${arrow('right', '→')}<span></span>${arrow('down', '↓')}<span></span></div>
+    ${v.canBack ? `<button class="btn warn" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'voidBack' }).then(errT))}">돌아간다 <small>돌아갈수록 검어진다</small></button>` : ''}
+  </div>`;
+}
 function renderView() {
   resetH('rv');
   const S = U.S, p = me();
+  document.body.dataset.walk = E.active(p) && p.away === 'window' ? String(p.walk || 0) : '';
+  MUS.setDegrade(E.active(p) && p.away === 'window' ? (p.walk || 0) / 10 : E.active(p) && p.away === 'void' ? (p.void?.dark || 0) * 0.6 : 0);
   document.body.classList.toggle('in-scene', !!S.scene); document.body.classList.toggle('in-dark', !!(S.scene && S.scene.dark));
   if (S.scene) { $('#roomView').innerHTML = renderScene(); return; }
+  if (E.active(p) && p.away === 'window') { $('#roomView').innerHTML = notices() + renderWalk(p); return; }
+  if (E.active(p) && p.away === 'void') { $('#roomView').innerHTML = notices() + renderVoid(p); return; }
   if (U.tab === 'inv' && narrow()) { $('#roomView').innerHTML = notices() + invHtml('rv'); return; }
   const top = U.stack[U.stack.length - 1];
   let html = notices();
@@ -426,7 +470,7 @@ function renderView() {
     } else if (top.v === 'obj') {
       const v = E.objectView(S, U.pid, top.z, top.o);
       html += `<div class="vtitle">${esc(v.title)}</div><div class="vdesc">${esc(v.desc)}</div>`;
-      if (v.items.length) html += `<div class="list">${v.items.map((it) => `<div class="li item"><i class="cdot c-${catOf((K[S.it[it.iid]?.k] || {}).t)}"></i><span class="nm">${esc(it.name)}</span>${it.act ? `<button class="mini" ${it.act.disabled ? 'disabled' : ''} data-k="${hk('rv', () => doAct(it.act))}">${esc(it.act.label)}</button>` : ''}</div>`).join('')}</div>`;
+      if (v.items.length) html += `<div class="list">${v.items.map((it) => `<div class="li item"><i class="cdot c-${hCat((K[S.it[it.iid]?.k] || {}).t)}"></i><span class="nm">${esc(hallu() ? hName(it.iid) : it.name)}</span>${it.act ? `<button class="mini" ${it.act.disabled ? 'disabled' : ''} data-k="${hk('rv', () => doAct(it.act))}">${esc(it.act.label)}</button>` : ''}</div>`).join('')}</div>`;
       html += actButtons(v.acts);
     }
   }
@@ -482,6 +526,15 @@ function goZone(z) {
   U.stack = [{ v: 'map' }, { v: 'zone', z }];
   renderView();
 }
+const hallu = () => { const p = me(); return p && p.alive && p.mpMax && p.mp / p.mpMax < 0.25; };
+const HCATS = ['food', 'med', 'weapon', 'tool', 'odd'];
+function hName(iid) {
+  const S = U.S; const real = E.itemName(S, iid, U.pid);
+  if (!hallu()) return real;
+  const pool = Object.keys(S.it).filter((x) => x !== iid);
+  return Math.random() < 0.6 && pool.length ? E.itemName(S, pool[Math.floor(Math.random() * pool.length)], U.pid) : real;
+}
+const hCat = (t) => (hallu() ? HCATS[Math.floor(Math.random() * HCATS.length)] : catOf(t));
 function invHtml(ns) {
   const S = U.S, p = me();
   const slots = [];
@@ -489,7 +542,7 @@ function invHtml(ns) {
     const iid = p.inv[i];
     if (!iid) { slots.push('<div class="slot empty"></div>'); continue; }
     const k = K[S.it[iid]?.k] || {};
-    slots.push(`<div class="slot c-${catOf(k.t)}" data-k="${hk(ns, () => openItem(iid))}">${esc(E.itemName(S, iid, U.pid))}</div>`);
+    slots.push(`<div class="slot c-${hCat(k.t)}" data-k="${hk(ns, () => openItem(iid))}">${esc(hName(iid))}</div>`);
   }
   return `<div class="invTitle">소지품 <small>${p.inv.length}/${INV_MAX} · ${p.kg}kg</small></div><div class="inv">${slots.join('')}</div>
     <div class="legend">${Object.entries(CAT_NAME).filter(([c]) => c !== 'odd').map(([c, n]) => `<span><i class="c-${c}"></i>${n}</span>`).join('')}</div>
@@ -715,9 +768,9 @@ function setupRp() {
 function renderRpExtras() {
   const S = U.S, p = me();
   $('#lieBtn').hidden = !(S.room.type === 'truth' && E.active(p));
-  const asleep = E.active(p) && p.sleep;
+  const asleep = (E.active(p) && p.sleep) || (E.active(p) && p.away === 'void') || (p.out && p.out.via === 'window');
   $('#rpIn').disabled = asleep; $('#rpSend').disabled = asleep;
-  $('#rpIn').placeholder = !p.alive ? '죽은 자의 말 (10자, 1분에 1번)' : asleep ? '잠들어 있다…' : '대화 입력';
+  $('#rpIn').placeholder = !p.alive ? '죽은 자의 말 (10자, 1분에 1번)' : p.away === 'void' || (p.out && p.out.via === 'window') ? '목소리가 닿지 않는다' : asleep ? '잠들어 있다…' : '대화 입력';
   $('#rpIn').maxLength = !p.alive ? 10 : 300;
   updateReqLeft();
 }
@@ -725,6 +778,7 @@ async function sendChat() {
   const inp = $('#rpIn'); const text = inp.value.trim(); if (!text) return;
   const p = me();
   if (E.active(p) && p.sleep) return toast('잠들어 있다.');
+  if ((E.active(p) && p.away === 'void') || (p.out && p.out.via === 'window')) return toast('목소리가 닿지 않는다.');
   const dead = !p.alive;
   if (dead) {
     const k = `dr.dead.${U.code}`; const last = +localStorage.getItem(k) || 0;

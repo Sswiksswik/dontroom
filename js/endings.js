@@ -1,6 +1,6 @@
 // 엔딩 문장 조립
-import { DEATH_TXT, ENDING_TITLE } from './data.js?v=20261215040728';
-import { PIDS, other, josa } from './engine.js?v=20261215040728';
+import { DEATH_TXT, ENDING_TITLE } from './data.js?v=20261215041235';
+import { PIDS, other, josa } from './engine.js?v=20261215041235';
 
 const ida = (w) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이었' : '였'); };
 
@@ -38,9 +38,9 @@ function one(S, pid) {
     return { title: ENDING_TITLE.OPEN, text: lines.join('\n\n'), W: 'OPEN' };
   }
   if (via === 'window') {
-    lines.push('깨진 창틀을 넘었다. 발밑에 바닥이 있었다. 하얗고, 이음매가 없고, 끝이 없었다.');
-    lines.push('뒤를 돌아보니 창문이 없었다. 방도 없었다. 형광등 소리만 아주 멀리서 웅웅거린다.');
-    lines.push('저 앞에 문 하나가 서 있다. 걸어가도 가까워지지 않는다.');
+    lines.push('깨진 창틀을 넘어, 열 걸음을 걸었다. 걸을 때마다 세상이 붉어졌다.');
+    lines.push('열 번째 걸음 앞에 문이 하나 서 있었다. 손잡이가 따뜻했다. 열었다.');
+    lines.push('문 너머도 하얗다. 뒤를 돌아보니 창문은 이제 없다. 방도 없다. 형광등 소리만 아주 멀리서 웅웅거린다.');
     if (o.out && o.out.via === 'window') lines.push(`옆 어딘가에서 ${oName}의 발소리가 들린다. 보이지는 않는다. 같은 쪽으로 걷고 있다고 믿기로 했다.`);
     else if (!o.alive) lines.push(`${josa(oName, '은')} 방에 두고 왔다.`);
     else if (o.out && o.out.via === 'door') lines.push(`${josa(oName, '은')} 다른 문으로 나갔다. 여기에는 없다.`);
