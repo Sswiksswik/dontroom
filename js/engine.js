@@ -60,7 +60,7 @@ export function norm(S) {
 export function newRoomState(code, opts) {
   return {
     v: 1, code, phase: 'lobby', created: Date.now(),
-    opts: { showStats: opts.showStats !== false, fast: !!opts.fast, force: opts.force || null },
+    opts: { showStats: opts.showStats !== false, fast: !!opts.fast, force: opts.force || null, rel: opts.rel || '처음 보는 사이' },
     p: { p1: { joined: true }, p2: null },
     seq: 0, it: {}, w: {}, room: {}, req: null,
     day: 0, dayStart: 0, spent: 0, tickMin: 0,
@@ -169,7 +169,7 @@ function breakMind(G, p) {
   if (!p.alive || p.broken) return;
   p.broken = true; p.sleep = false;
   G.log(`${p.name}의 눈빛이 변했다. 더 이상 말이 통하지 않는다.`, { big: true });
-  G.priv(pidOf(G.S, p), '정신이 무너졌습니다. 이제 행동을 고를 수 없습니다. RP만 가능합니다.', { warn: true });
+  G.priv(pidOf(G.S, p), '정신이 무너졌습니다. 이제 행동을 고를 수 없습니다. 대화만 가능합니다.', { warn: true });
 }
 
 // ── 시간 진행 ─────────────────────────────────────────────────────────
@@ -191,6 +191,7 @@ function minuteEffects(G) {
   for (const pid of PIDS) {
     const p = S.p[pid]; if (!active(p)) continue;
     if (p.bleed > 0) hurt(G, pid, p.bleed * C.BLEED_PER, { cause: 'bleed', by: p.bleedBy || null });
+    if (p.alive && p.carrying && S.p[p.carrying] && S.p[p.carrying].carriedBy === pid) hurt(G, pid, 1, { cause: 'exhaust' });
     if (p.alive && p.doom && M >= p.doom.at) die(G, pid, p.doom.cause, p.doom.by);
   }
   // 멘탈 붕괴: 3분마다 날뜀. 둘 다 무너졌으면 한 번씩 날뛰고 다음 날 멘탈 1로 깸
@@ -703,7 +704,7 @@ export function partnerView(S, pid) {
   phys.push(A('안기', { t: 'phys', kind: 'hug' }, 1));
   phys.push(A('키스', { t: 'phys', kind: 'kiss' }, 1));
   if (p.carrying === q) phys.push(A('내려놓기', { t: 'putDown' }, 0.3));
-  else if (!p.carriedBy) phys.push(A('업기', { t: 'phys', kind: 'carry' }, 1, { note: legless(o2) ? '다리가 없는 사람은 업혀야 움직일 수 있다' : '업은 채로 이동하면 같이 간다' }));
+  else if (!p.carriedBy) phys.push(A('업기', { t: 'phys', kind: 'carry' }, 1, { note: legless(o2) ? '업으면 상대는 체력 소모 없이 같이 이동한다. 업은 사람은 조금씩 지친다' : '업은 채로 이동하면 같이 간다. 업은 사람은 조금씩 지친다' }));
   if (o2.bleed > 0) {
     const med = hasK(S, p, (k, it) => ['towel', 'bandage', 'kit'].includes(it.k));
     if (med) phys.push(A('지혈하기', { t: 'med', iid: med, tgt: 'other' }, 2));
@@ -784,6 +785,7 @@ function handle(G, pid, a) {
 
   // 응답류 (행동 불가 상태에서도 가능)
   if (a.t === 'respond') return respond(G, pid, a);
+  if (a.t === 'reqHold') { const r = S.req; if (r && r.to === pid && ['sex', 'help'].includes(r.kind) && !r.held) { r.held = 1; r.until = G.now + 180000; G.priv(r.from, `${S.p[pid].name}이(가) 대답하기 전에 이야기를 하고 싶어 한다.`); } return; }
   if (a.t === 'feel') return feel(G, pid, a);
   if (a.t === 'doorFirst') return doorFirst(G, pid, a);
   if (a.t === 'inspect') { p.seen[a.iid] = 1; return; }
@@ -800,9 +802,13 @@ function handle(G, pid, a) {
   const me = p.name;
   switch (a.t) {
     case 'move': {
-      if (p.carriedBy) { if (legless(p)) return (G.err = '업혀 있다. 업은 사람이 움직여야 한다.'); unCarry(S, pid); }
-      if (legless(p)) return (G.err = '다리가 없어 혼자 움직일 수 없다. 업혀야 한다.');
+      if (p.zone === a.z) return;
+      if (p.carriedBy) unCarry(S, pid);
       if (p.onScale) p.onScale = false;
+      const legs = legsLost(p);
+      if (legs === 1) { hurt(G, pid, 3, { cause: 'bleed' }); G.priv(pid, '한쪽 다리로 몸을 끌었다.'); }
+      if (legs >= 2) { hurt(G, pid, 12, { cause: 'bleed' }); G.priv(pid, '두 팔로 바닥을 기었다. 상처가 쓸린다.'); }
+      if (!p.alive) return;
       p.zone = a.z;
       if (p.carrying) { const c = S.p[p.carrying]; if (active(c) && c.carriedBy === pid) c.zone = a.z; else p.carrying = null; }
       return;
@@ -955,7 +961,8 @@ function maybeEndDay(G) {
   if (act.length && done) { G.sys('밤이 지나간다.'); newDay(G); }
 }
 
-export const legless = (p) => !!(p.cut && (p.cut.lleg || p.cut.rleg));
+export const legsLost = (p) => (p.cut ? (p.cut.lleg ? 1 : 0) + (p.cut.rleg ? 1 : 0) : 0);
+export const legless = (p) => legsLost(p) > 0;
 function removeItem(S, p, iid) { const i = p.inv.indexOf(iid); if (i >= 0) p.inv.splice(i, 1); delete S.it[iid]; }
 
 function drop(G, pid, iid) {

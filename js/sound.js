@@ -2,6 +2,7 @@
 let ctx = null, master = null, humNodes = null, enabled = true;
 
 export function soundOn() { return enabled; }
+export function audio() { return ctx; }
 export function setSound(v) { enabled = v; if (master) master.gain.value = v ? 0.9 : 0; try { localStorage.setItem('dr.sound', v ? '1' : '0'); } catch {} }
 try { enabled = localStorage.getItem('dr.sound') !== '0'; } catch {}
 
