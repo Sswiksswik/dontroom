@@ -32,7 +32,7 @@ function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add
 
 // ── 부팅 ──
 async function boot() {
-  U.net = new Net(LOCAL);
+  U.net = new Net(LOCAL, DEV && qs.has('tab'));
   try { await U.net.init(); } catch (e) { $('#main').innerHTML = `<div class="screen"><div class="card">연결에 실패했다.<br><span class="small muted">${esc(e.message)}</span></div></div>`; return; }
   const room = (qs.get('room') || '').toUpperCase();
   if (room) {
@@ -139,6 +139,7 @@ function render() {
   if (S.phase === 'pre') return renderPre();
   if (S.phase === 'play') return renderPlay();
   if (S.phase === 'end') return renderEnd();
+  if (S.phase === 'abandoned') return renderAbandoned();
 }
 function mainOnce(key, fn) { if (U.mainKey === key) return; U.mainKey = key; resetH('main'); fn(); }
 
@@ -324,7 +325,7 @@ function updateTimer() {
   const gm = E.gameMinute(S, U.net.now()); const len = S.opts.fast ? 60000 : 900000;
   const remMs = Math.max(0, (DAY_MIN - gm) / DAY_MIN * len);
   const m = Math.floor(remMs / 60000), s = Math.floor(remMs / 1000) % 60;
-  el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  el.textContent = `${S.pausedAt ? '⏸ ' : ''}${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 function statusTags(p) {
@@ -651,6 +652,16 @@ function exportLog() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `0못방_${U.code}.txt`; a.click();
 }
 
+function renderAbandoned() {
+  setChrome(false); $('#modal').classList.remove('on'); closeSheet(); SND.hum(false);
+  mainOnce('abandoned', () => {
+    $('#main').innerHTML = `<div class="screen"><div class="card center">상대가 돌아오지 않았다.<br>방이 닫혔다.</div>
+      <button class="btn" data-k="${hk('main', exportLog)}">로그 저장 (txt)</button>
+      <button class="btn pri" data-k="${hk('main', goHome)}">처음으로</button></div>`;
+  });
+}
+function goHome() { location.href = location.pathname + (LOCAL ? '?local=1' : '') + (DEV ? (LOCAL ? '&' : '?') + 'dev=1' : ''); }
+
 // ── 엔딩 ──
 function renderEnd() {
   setChrome(false); $('#modal').classList.remove('on'); closeSheet();
@@ -663,7 +674,7 @@ function renderEnd() {
       ${block(mine, `${S.p[U.pid].name}의 결말`)}
       ${block(theirs, `${S.p[theirs.pid].name}의 결말`)}
       <button class="btn" data-k="${hk('main', exportLog)}">로그 저장 (txt)</button>
-      <button class="btn ghost" data-k="${hk('main', () => { location.href = location.pathname + (LOCAL ? '?local=1' : '') + (DEV ? (LOCAL ? '&' : '?') + 'dev=1' : ''); })}">처음으로</button>
+      <button class="btn ghost" data-k="${hk('main', goHome)}">처음으로</button>
     </div>`;
     SND.hum(false);
   });
@@ -680,14 +691,38 @@ function playFx(name) {
   if (name === 'day') { const d = document.createElement('div'); d.className = 'dayc'; d.textContent = `DAY ${U.S?.day || ''}`; fx.appendChild(d); requestAnimationFrame(() => d.classList.add('on')); setTimeout(() => d.classList.remove('on'), 1600); setTimeout(() => d.remove(), 2600); }
 }
 
+// ── 오프라인: 상대가 끊기면 시계를 멈추고 2분 기다린다 ──
+const OFF_MS = 120000;
+function watchOffline(S) {
+  const q = E.other(U.pid), off = U.online[q] === false && ['play', 'pre', 'profile'].includes(S.phase) && E.active(me()) !== false;
+  const partnerGone = !S.p[q] || (S.phase === 'play' && !E.active(S.p[q]));
+  if (off && !partnerGone) {
+    if (!U.offSince) { U.offSince = Date.now(); if (S.phase === 'play' && !S.pausedAt) U.net.act(U.code, U.pid, { t: 'pause' }); }
+    const left = Math.max(0, OFF_MS - (Date.now() - U.offSince));
+    showOffline(left);
+    if (left <= 0) { U.offSince = 0; hideOffline(); U.net.act(U.code, U.pid, { t: 'abandon' }); }
+  } else {
+    if (U.offSince) { U.offSince = 0; hideOffline(); }
+    if (S.phase === 'play' && S.pausedAt && U.online[q] !== false && U.online[U.pid] !== false) U.net.act(U.code, U.pid, { t: 'resume' });
+  }
+}
+function showOffline(left) {
+  let el = $('#offline');
+  if (!el) { el = document.createElement('div'); el.id = 'offline'; document.body.appendChild(el); }
+  const m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
+  el.innerHTML = `<div class="box"><div class="mt">상대가 오프라인입니다</div><div class="muted">기다리는 중… 시간은 멈춰 있습니다.</div><div class="code" style="font-size:28px">${m}:${String(s).padStart(2, '0')}</div><div class="small muted">돌아오지 않으면 처음 화면으로 돌아갑니다.</div></div>`;
+}
+function hideOffline() { const el = $('#offline'); if (el) el.remove(); }
+
 // ── 루프: 타이머, 틱 ──
 function loop() {
   const S = U.S; if (!S) return;
+  watchOffline(S);
   if (S.phase === 'play') {
     updateTimer(); updateReqLeft();
     SND.hum(SND.soundOn());
     const now = U.net.now(); const gm = E.gameMinute(S, now);
-    const need = Math.floor(gm) > S.tickMin || gm >= DAY_MIN || (S.req && now > S.req.until);
+    const need = !S.pausedAt && Math.floor(gm) > S.tickMin || gm >= DAY_MIN || (S.req && now > S.req.until);
     if (need) {
       if (!U.needSince) U.needSince = now;
       const partnerOff = U.online[E.other(U.pid)] === false;

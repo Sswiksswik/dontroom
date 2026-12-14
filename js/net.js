@@ -92,12 +92,12 @@ function clean(o) { return JSON.parse(JSON.stringify(o, (k, v) => (v === undefin
 
 // ── 공개 API ─────────────────────────────────────────────────────────
 export class Net {
-  constructor(local) { this.impl = local ? new LocalNet() : new FirebaseNet(); this.local = !!local; }
+  constructor(local, tabSeat) { this.impl = local ? new LocalNet() : new FirebaseNet(); this.local = !!local; this.tabSeat = !!tabSeat; }
   async init() { await this.impl.init(); }
   now() { return this.impl.now(); }
 
   seatKey(code) { return `dr.seat.${code}`; }
-  get store() { return this.local ? sessionStorage : localStorage; } // 로컬 테스트는 탭마다 다른 자리
+  get store() { return this.local || this.tabSeat ? sessionStorage : localStorage; } // 로컬 테스트는 탭마다 다른 자리
   saveSeat(code, seat) { this.store.setItem(this.seatKey(code), JSON.stringify(seat)); }
   loadSeat(code) { try { return JSON.parse(this.store.getItem(this.seatKey(code))); } catch { return null; } }
 

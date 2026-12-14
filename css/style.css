@@ -200,3 +200,7 @@ body.lightsoff #app { filter: brightness(.35); transition: filter 1.5s; }
 .ending .et { font-size: 24px; font-weight: 800; margin: 4px 0 10px; }
 .ending .tx { white-space: pre-wrap; font-size: 15px; line-height: 1.8; }
 .ending .who { font-size: 12px; color: var(--mute); letter-spacing: .1em; }
+
+#offline { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(10,12,14,.55); padding: 18px; }
+#offline .box { width: 100%; max-width: 360px; background: var(--bg); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 8px; text-align: center; }
+#offline .mt { font-weight: 700; font-size: 17px; }

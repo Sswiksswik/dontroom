@@ -113,7 +113,8 @@ export function canAct(S, pid) {
 }
 export function gameMinute(S, now) {
   const len = S.opts.fast ? 60000 : 900000;
-  return (now - S.dayStart) / len * DAY_MIN + S.spent;
+  const t = S.pausedAt || now;
+  return (t - S.dayStart) / len * DAY_MIN + S.spent;
 }
 const once = (p, key) => { if (p.did[key]) return false; p.did[key] = 1; return true; };
 
@@ -151,13 +152,19 @@ function die(G, pid, cause, by) {
   p.death = { cause: (by && by !== pid && cause === 'bleed') ? 'killed' : cause, by: by || null, day: S.day, zone: p.zone };
   S.w.f.dead = S.w.f.dead || {}; S.w.f.dead[pid] = { by: by || null };
   if (S.req && (S.req.to === pid || S.req.from === pid)) S.req = null;
-  p.onScale = false;
+  p.onScale = false; unCarry(S, pid);
   G.log(`${josa(p.name, '이')} 숨을 거뒀다.`, { big: true });
   G.fx('death');
   const o = S.p[other(pid)];
   if (active(o) && !o.forgetPartner) addMp(G, o, -40);
 }
 
+function unCarry(S, pid) {
+  const p = S.p[pid];
+  if (p.carrying && S.p[p.carrying]) S.p[p.carrying].carriedBy = null;
+  if (p.carriedBy && S.p[p.carriedBy]) S.p[p.carriedBy].carrying = null;
+  p.carrying = null; p.carriedBy = null;
+}
 function breakMind(G, p) {
   if (!p.alive || p.broken) return;
   p.broken = true; p.sleep = false;
@@ -168,7 +175,7 @@ function breakMind(G, p) {
 // ── 시간 진행 ─────────────────────────────────────────────────────────
 function advance(G) {
   const S = G.S;
-  if (S.phase !== 'play') return;
+  if (S.phase !== 'play' || S.pausedAt) return;
   let guard = 0;
   while (S.phase === 'play' && guard++ < 200) {
     const gm = gameMinute(S, G.now);
@@ -186,10 +193,13 @@ function minuteEffects(G) {
     if (p.bleed > 0) hurt(G, pid, p.bleed * C.BLEED_PER, { cause: 'bleed', by: p.bleedBy || null });
     if (p.alive && p.doom && M >= p.doom.at) die(G, pid, p.doom.cause, p.doom.by);
   }
-  // 멘탈 붕괴: 3분마다 날뜀
-  if (S.tickMin % 3 === 0) for (const pid of PIDS) {
-    const p = S.p[pid]; if (active(p) && p.broken && !p.calmed) rampage(G, pid);
-  }
+  // 멘탈 붕괴: 3분마다 날뜀. 둘 다 무너졌으면 한 번씩 날뛰고 다음 날 멘탈 1로 깸
+  const brokenNow = PIDS.filter((pid) => active(S.p[pid]) && S.p[pid].broken && !S.p[pid].calmed);
+  const actNow = PIDS.filter((pid) => active(S.p[pid]));
+  if (brokenNow.length >= 2 && brokenNow.length === actNow.length) {
+    for (const pid of brokenNow) rampage(G, pid);
+    if (S.phase === 'play') { for (const pid of brokenNow) if (active(S.p[pid])) { S.p[pid].calmed = true; S.p[pid].sleep = true; } G.sys('둘 다 무너졌다. 시야가 흐려진다…'); newDay(G); return; }
+  } else if (S.tickMin % 3 === 0) for (const pid of brokenNow) rampage(G, pid);
   checkCond(G); checkEnd(G);
 }
 
@@ -318,7 +328,7 @@ function instantEnd(G) {
   endGame(G);
 }
 function exitDoor(G, pid, forced) {
-  const S = G.S, p = S.p[pid];
+  const S = G.S, p = S.p[pid]; unCarry(S, pid);
   if (!S.w.W) S.w.W = 'W' + ri(1, 3);
   p.out = { via: 'door', day: S.day }; p.onScale = false; p.sleep = false;
   G.log(`${josa(p.name, '이')} 문 밖으로 걸어 나갔다.`, { big: true });
@@ -348,7 +358,7 @@ export function setupRoom(S, forceType) {
   if (w.storeType === 'fridge') { put(S, 'store', 'egg', 2); put(S, 'store', 'potato', 2); put(S, 'store', 'milk'); put(S, 'store', 'apple'); put(S, 'store', 'water', 2); put(S, 'store', 'soju'); }
   else { put(S, 'store', 'bread', 2); put(S, 'store', 'can', 3); put(S, 'store', 'ramen', 2); put(S, 'store', 'choco', 2); put(S, 'store', 'snack', 2); put(S, 'store', 'banana', 1); put(S, 'store', 'water', 3); }
   // 싱크대 아래
-  put(S, 'cab', 'fknife'); put(S, 'cab', 'lighter'); put(S, 'cab', 'cig', 1, { uses: 5 }); put(S, 'cab', 'ext');
+  put(S, 'cab', 'fknife'); put(S, 'cab', 'lighter'); put(S, 'cab', 'cig', 1, { uses: 5 });
   // 화장실 수납장
   put(S, 'bcab', 'kit', 1, { heal: ['treat', 'surgery'].includes(type) ? 60 : 35 }); put(S, 'bcab', 'towel', 2); put(S, 'bcab', 'pain', 1, { uses: 3 });
   // 거실
@@ -363,7 +373,7 @@ export function setupRoom(S, forceType) {
     case 'diff': R.set = ri(0, DIFF_SETS.length - 1); R.A = pick(PIDS); put(S, 'table', 'knife'); put(S, 'table', 'rope'); survival(); break;
     case 'betray': R.A = pick(PIDS); put(S, 'table', 'knife'); put(S, 'table', 'rope'); survival(); break;
     case 'truth': survival(); put(S, 'table', 'candy', 2); break;
-    case 'weight': R.n = Math.round((P1.kg + P2.kg) / 2); put(S, 'table', 'axe'); put(S, 'table', 'saw'); put(S, 'table', 'knife'); survival(); break;
+    case 'weight': R.n = Math.round((P1.kg + P2.kg) * 0.75); put(S, 'table', 'axe'); put(S, 'table', 'saw'); put(S, 'table', 'knife'); survival(); break;
     case 'treat': R.weapon = pick(['blade', 'blunt', 'gun']); survival(); break;
     case 'offer': survival(); break;
     case 'memory': survival(); put(S, 'table', 'candy', 2); break;
@@ -543,7 +553,7 @@ export function objectView(S, pid, z, o) {
       }
       break;
     }
-    case 'template': v.title = '벽의 종이'; v.desc = `벽에 종이 한 장이 붙어 있다. 인쇄된 글씨다.\n\n「${bannerFor(S, pid).replace('?', '?')}」\n\n아래쪽에 더 작은 글씨: 「조건이 충족되면 다음 날 문이 열립니다.」`; if (R.type === 'weight') v.desc = `벽에 종이 한 장.\n\n「${R.n}kg만 나갈 수 있는 방」\n\n아래쪽에 작은 글씨: 「오차 ±5kg. 체중계에는 한 사람만.」`; break;
+    case 'template': v.title = '벽의 종이'; v.desc = `벽에 종이 한 장이 붙어 있다. 인쇄된 글씨다.\n\n「${bannerFor(S, pid).replace('?', '?')}」\n\n아래쪽에 더 작은 글씨: 「조건이 충족되면 다음 날 문이 열립니다.」`; if (R.type === 'weight') v.desc = `벽에 종이 한 장.\n\n「${R.n}kg만 나갈 수 있는 방」\n\n아래쪽에 작은 글씨: 「오차 ±5kg. 체중계에는 한 사람만 설 것.」`; break;
     case 'basin': {
       v.title = '채혈 그릇';
       v.desc = `문 옆 벽에 커다란 유리 그릇이 박혀 있다. 눈금이 있다.\n\n${w.blood || 0} / ${R.need} ml`;
@@ -560,7 +570,7 @@ export function objectView(S, pid, z, o) {
     }
     case 'scale': {
       v.title = '체중계'; const rd = scaleReading(S);
-      v.desc = `바닥에 박힌 커다란 체중계. 앞문과 이어진 전선이 있다.\n\n목표: ${R.n}kg (±5)\n현재: ${rd == null ? '—' : rd === 'two' ? '두 사람이 올라가 있다. 숫자가 깜빡인다.' : rd + 'kg'}`;
+      v.desc = `바닥에 박힌 커다란 체중계. 앞문과 이어진 전선이 있다. 한 사람만 올라설 수 있다. 업힌 사람은 함께 잰다.\n\n목표: ${R.n}kg (±5)\n현재: ${rd == null ? '—' : rd === 'two' ? '두 사람이 올라가 있다. 숫자가 깜빡인다.' : rd + 'kg'}`;
       v.acts.push(p.onScale ? A('내려온다', { t: 'scale', on: false }, 0.3) : A('올라간다', { t: 'scale', on: true }, 0.3));
       break;
     }
@@ -589,7 +599,10 @@ export function scaleReading(S) {
   if (on.length > 1) return 'two';
   const p = S.p[on[0]];
   let kg = p.kg;
-  for (const iid of p.inv) { const it = S.it[iid]; if (it.k === 'meat' && it.ofPid !== on[0]) kg += it.kg; }
+  const add = (pp, self) => { for (const iid of pp.inv) { const it = S.it[iid]; if (it && it.k === 'meat' && it.ofPid !== self) kg += it.kg; } };
+  add(p, on[0]);
+  const c = p.carrying && S.p[p.carrying];
+  if (c && active(c) && c.carriedBy === on[0]) { kg += c.kg; add(c, p.carrying); }
   return r1(kg);
 }
 function weightOk(S, pid) {
@@ -689,7 +702,8 @@ export function partnerView(S, pid) {
   phys.push(A('목 조르기', { t: 'phys', kind: 'strangle' }, 1, { warn: true, note: '대항 판정' }));
   phys.push(A('안기', { t: 'phys', kind: 'hug' }, 1));
   phys.push(A('키스', { t: 'phys', kind: 'kiss' }, 1));
-  phys.push(A('업기', { t: 'phys', kind: 'carry' }, 1));
+  if (p.carrying === q) phys.push(A('내려놓기', { t: 'putDown' }, 0.3));
+  else if (!p.carriedBy) phys.push(A('업기', { t: 'phys', kind: 'carry' }, 1, { note: legless(o2) ? '다리가 없는 사람은 업혀야 움직일 수 있다' : '업은 채로 이동하면 같이 간다' }));
   if (o2.bleed > 0) {
     const med = hasK(S, p, (k, it) => ['towel', 'bandage', 'kit'].includes(it.k));
     if (med) phys.push(A('지혈하기', { t: 'med', iid: med, tgt: 'other' }, 2));
@@ -712,6 +726,7 @@ export function describePartner(S, pid) {
   if (o2.broken) bits.push(o2.calmed ? '진정되어 잠들었다.' : '눈빛이 이상하다. 말이 통하지 않는다.');
   if (o2.bleed > 0) bits.push('피를 흘리고 있다.');
   const cuts = Object.keys(o2.cut || {}); if (cuts.length) bits.push(`${cuts.map((c) => PARTS[c].n).join(', ')}이(가) 없다.`);
+  if (o2.carriedBy === pid) bits.push('당신 등에 업혀 있다.');
   const hr = o2.hp / o2.hpMax, mr = o2.mp / o2.mpMax;
   if (!S.opts.showStats) {
     bits.push(hr > 0.75 ? '안색은 괜찮아 보인다.' : hr > 0.45 ? '안색이 좋지 않다.' : hr > 0.2 ? '많이 지쳐 보인다. 숨이 가쁘다.' : '곧 쓰러질 것 같다.');
@@ -758,8 +773,12 @@ function handle(G, pid, a) {
     return;
   }
   // ── 플레이 ──
+  if (a.t === 'pause') { if (S.phase === 'play' && !S.pausedAt) { S.pausedAt = G.now; G.sys('상대의 연결이 끊겼다. 시간이 멈췄다.'); } return; }
+  if (a.t === 'resume') { if (S.pausedAt) { const d = G.now - S.pausedAt; S.dayStart += d; if (S.req) S.req.until += d; S.pausedAt = null; G.sys('다시 연결됐다. 시간이 흐른다.'); } return; }
+  if (a.t === 'abandon') { if (S.phase !== 'end') { S.phase = 'abandoned'; } return; }
   if (a.t === 'tick') { advance(G); reqTimeout(G); return; }
   if (S.phase !== 'play') return;
+  if (S.pausedAt) return (G.err = '상대를 기다리는 중이다. 시간이 멈춰 있다.');
   advance(G); reqTimeout(G);
   if (S.phase !== 'play') return;
 
@@ -780,7 +799,15 @@ function handle(G, pid, a) {
   const q = other(pid), o2 = S.p[q];
   const me = p.name;
   switch (a.t) {
-    case 'move': if (p.onScale) p.onScale = false; p.zone = a.z; return;
+    case 'move': {
+      if (p.carriedBy) { if (legless(p)) return (G.err = '업혀 있다. 업은 사람이 움직여야 한다.'); unCarry(S, pid); }
+      if (legless(p)) return (G.err = '다리가 없어 혼자 움직일 수 없다. 업혀야 한다.');
+      if (p.onScale) p.onScale = false;
+      p.zone = a.z;
+      if (p.carrying) { const c = S.p[p.carrying]; if (active(c) && c.carriedBy === pid) c.zone = a.z; else p.carrying = null; }
+      return;
+    }
+    case 'putDown': { const c = S.p[p.carrying]; if (c) { c.carriedBy = null; G.log(`${josa(me, '이')} ${josa(c.name, '을')} 내려놓았다.`); } p.carrying = null; return spend(G, 0.3); }
     case 'take': {
       if (invFull(p)) return (G.err = '소지품이 가득 찼다.');
       let list;
@@ -841,6 +868,9 @@ function handle(G, pid, a) {
     case 'winBreak': return winBreak(G, pid);
     case 'exitWindow': {
       if (!S.w.winBroken) return;
+      const cq = p.carrying, c = cq && S.p[cq];
+      if (c && active(c) && c.carriedBy === pid) { unCarry(S, pid); c.out = { via: 'window', day: S.day }; G.log(`${josa(me, '이')} ${josa(c.name, '을')} 업은 채로 창틀을 넘었다.`, { big: true }); }
+      unCarry(S, pid);
       p.out = { via: 'window', day: S.day }; p.onScale = false;
       G.log(`${josa(me, '이')} 깨진 창틀을 넘어 하얀 빛 속으로 사라졌다.`, { big: true }); G.fx('door');
       checkEnd(G); return;
@@ -852,8 +882,14 @@ function handle(G, pid, a) {
     }
     case 'doorBreak': return doorBreak(G, pid);
     case 'exitDoor': {
-      if (S.room.type === 'weight') { if (!weightOk(S, pid)) return (G.err = '숫자가 맞지 않는다.'); }
+      if (S.room.type === 'weight') {
+        if (!weightOk(S, pid)) return (G.err = '숫자가 맞지 않는다.');
+        const cq = p.carrying; const c = cq && S.p[cq];
+        if (c && active(c) && c.carriedBy === pid) { unCarry(S, pid); exitDoor(G, cq); }
+        return exitDoor(G, pid);
+      }
       else if (!S.w.open) return (G.err = '문이 열리지 않았다.');
+      if (p.carrying && S.p[p.carrying] && active(S.p[p.carrying])) { const cq = p.carrying; unCarry(S, pid); exitDoor(G, cq); }
       return exitDoor(G, pid);
     }
     case 'sleep': {
@@ -919,6 +955,7 @@ function maybeEndDay(G) {
   if (act.length && done) { G.sys('밤이 지나간다.'); newDay(G); }
 }
 
+export const legless = (p) => !!(p.cut && (p.cut.lleg || p.cut.rleg));
 function removeItem(S, p, iid) { const i = p.inv.indexOf(iid); if (i >= 0) p.inv.splice(i, 1); delete S.it[iid]; }
 
 function drop(G, pid, iid) {
@@ -1216,7 +1253,7 @@ function bomb(G, pid, a) {
   const q = other(pid), t = S.p[q];
   if (!p.inv.includes(a.iid)) return;
   removeItem(S, p, a.iid);
-  if (S.w.useSet.includes(a.iid)) { delete S.w.used[a.iid]; S.w.used[a.iid] = a.mode === 'throwAt' ? q : pid; }
+  if (S.w.useSet.includes(a.iid)) S.w.used[a.iid] = a.mode === 'throwAt' ? q : a.mode === 'throw' ? 'both' : pid;
   const both = PIDS.filter((x) => active(S.p[x]));
   if (k.flash) {
     G.fx('explode'); G.log(`${josa(p.name, '이')} 섬광탄을 ${a.mode === 'throwAt' ? t.name + ' 쪽으로' : '바닥에'} 던졌다. 세상이 하얘졌다.`, { big: true });
@@ -1306,7 +1343,12 @@ function phys(G, pid, kind) {
       checkCond(G); return spend(G, 1);
     }
     case 'hug': G.log(`${josa(me, '이')} ${josa(tn, '을')} 안았다.`); addMp(G, p, 9, 'hug'); addMp(G, t, 9, 'hugged'); return spend(G, 1);
-    case 'carry': G.log(`${josa(me, '이')} ${josa(tn, '을')} 등에 업었다.`); addMp(G, p, 5, 'carry'); addMp(G, t, 5, 'carried'); t.zone = p.zone; return spend(G, 1);
+    case 'carry': {
+      if (p.carriedBy) return (G.err = '업힌 채로는 업을 수 없다.');
+      t.zone = p.zone; t.carriedBy = pid; p.carrying = q; t.onScale = false;
+      G.log(`${josa(me, '이')} ${josa(tn, '을')} 등에 업었다.`); addMp(G, p, 5, 'carry'); addMp(G, t, 5, 'carried');
+      return spend(G, 1);
+    }
     case 'kiss': {
       G.log(`${josa(me, '이')} ${tn}에게 입을 맞췄다.`); G.fx('kiss');
       addMp(G, p, 5, 'kiss');
@@ -1465,7 +1507,7 @@ function gallows(G, pid, who) {
 
 function winBreak(G, pid) {
   const S = G.S, p = S.p[pid]; if (S.day < 2 || S.w.winBroken) return;
-  const tool = hasK(S, p, (k) => k.door || k.t === 'blunt');
+  const tool = hasK(S, p, (k, it) => k.door || k.t === 'blunt' || it.k === 'axe');
   S.w.winHits = (S.w.winHits || 0) + (tool ? 1 : 0.5);
   if (!tool) hurt(G, pid, 5, { cause: 'self' });
   G.fx('glass');
@@ -1475,7 +1517,7 @@ function winBreak(G, pid) {
 }
 function doorBreak(G, pid) {
   const S = G.S, p = S.p[pid]; if (S.day < 3 || S.w.doorBroken) return;
-  const tool = hasK(S, p, (k) => k.door);
+  const tool = hasK(S, p, (k, it) => k.door || k.t === 'blunt' || it.k === 'axe');
   S.w.doorHits = (S.w.doorHits || 0) + (tool ? 1 : 0.34);
   if (!tool) hurt(G, pid, 5, { cause: 'self' });
   G.fx('knock');
