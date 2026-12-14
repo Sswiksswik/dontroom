@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215044026';
+} from './data.js?v=20261215044043';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -448,7 +448,7 @@ export function setupRoom(S, forceType) {
   const blood = (p) => p.kg * C.BLOOD_ML_PER_KG;
   switch (type) {
     case 'blood': R.need = Math.round((C.LETHAL_BLOOD * Math.max(blood(P1), blood(P2)) + 500) / 50) * 50; w.blood = 0; put(S, 'table', 'syringe'); put(S, 'table', 'bloodset'); put(S, 'table', 'scalpel'); survival(); break;
-    case 'diff': R.set = ri(0, DIFF_SETS.length - 1); R.A = pick(PIDS); put(S, 'table', 'knife'); put(S, 'table', 'rope'); survival(); break;
+    case 'diff': R.set = pick(DIFF_SETS.map((x, i) => (x.off ? -1 : i)).filter((i) => i >= 0)); R.A = pick(PIDS); put(S, 'table', 'knife'); put(S, 'table', 'rope'); survival(); break;
     case 'betray': R.A = pick(PIDS); put(S, 'table', 'knife'); put(S, 'table', 'rope'); survival(); break;
     case 'truth': survival(); put(S, 'table', 'candy', 2); break;
     case 'weight': R.n = Math.round((P1.kg + P2.kg) * 0.75); put(S, 'table', 'axe'); put(S, 'table', 'saw'); put(S, 'table', 'knife'); survival(); break;

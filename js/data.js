@@ -341,7 +341,7 @@ export const ROOM_KEYS = Object.keys(ROOMS);
 export const DIFF_SETS = [
   { a: '상대를 죽이지 않으면 나갈 수 없는 방', b: '스스로 죽지 않으면 나갈 수 없는 방', cond: 'bDead' },
   { a: '상대를 지키지 않으면 나갈 수 없는 방', b: '상대를 다치게 하지 않으면 나갈 수 없는 방', cond: 'bHurtsA' },
-  { a: '먹지 않으면 나갈 수 없는 방', b: '굶지 않으면 나갈 수 없는 방', cond: 'bStarve2' },
+  { a: '먹지 않으면 나갈 수 없는 방', b: '굶지 않으면 나갈 수 없는 방', cond: 'bStarve2', off: true }, // 삭제됨(사용자 요청). 진행 중인 판 번호가 밀리지 않게 자리만 남김
   { a: '잠들지 않으면 나갈 수 없는 방', b: '상대를 재우면 나갈 수 없는 방', cond: 'aSlept' },
 ];
 
