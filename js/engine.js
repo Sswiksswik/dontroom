@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261216013331';
+} from './data.js?v=20261216021116';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -1073,7 +1073,7 @@ function handle(G, pid, a) {
     case 'cook': return a.iids ? cookMany(G, pid, a.iids) : cook(G, pid, a.iid);
     case 'drinkTap': {
       if (S.w.noWater === S.day) { G.priv(pid, '수도꼭지를 끝까지 돌렸다. 쇳소리만 나고 아무것도 나오지 않는다.'); return spend(G, 0.3); }
-      p.drank = true; if (!p.tapHp) { p.tapHp = true; addHp(p, C.TAP_HP); } if (once(p, 'tap')) addMp(G, p, 2);
+      p.drank = true; addHp(p, C.TAP_HP); if (once(p, 'tap')) addMp(G, p, 2);
       G.priv(pid, '물을 마셨다. 쇠 맛이 난다.'); return spend(G, 1);
     }
     case 'wash': addMp(G, p, 9, 'wash'); G.log(`${josa(me, '이')} 씻었다.`); return spend(G, 3);
