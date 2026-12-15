@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215150002';
-import * as E from './engine.js?v=20261215150002';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, catOf, CAT_NAME } from './data.js?v=20261215150002';
-import * as MUS from './music.js?v=20261215150002';
-import { buildEndings } from './endings.js?v=20261215150002';
-import * as SND from './sound.js?v=20261215150002';
+import { Net } from './net.js?v=20261215152019';
+import * as E from './engine.js?v=20261215152019';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, catOf, CAT_NAME } from './data.js?v=20261215152019';
+import * as MUS from './music.js?v=20261215152019';
+import { buildEndings } from './endings.js?v=20261215152019';
+import * as SND from './sound.js?v=20261215152019';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -746,6 +746,13 @@ function renderModal() {
     html = `<div class="mt">${esc(a.label)}</div>${typeof a.warn === 'string' ? `<div class="muted">${esc(a.warn)}</div>` : ''}
       <button class="btn warn" data-k="${hk('md', () => { U.confirm = null; renderModal(); fn(); })}">한다</button>
       <button class="btn ghost" data-k="${hk('md', () => { U.confirm = null; renderModal(); })}">그만둔다</button>`;
+  } else if (S.req && S.req.to === U.pid && S.req.kind === 'pick' && E.active(p)) {
+    const r = S.req, t = S.p[r.from], rk = S.it[r.iid] && K[S.it[r.iid].k];
+    const smallOnly = r.verb === 'cut' && rk && !rk.cut;
+    const parts = PART_KEYS.filter((k) => !t.cut[k] && (!smallOnly || PARTS[k].small));
+    const cd = `<div class="cbar"><i id="cbar" style="width:100%"></i></div><div class="count" id="cnt"></div>`;
+    U.pendTitle = '어디를';
+    html = `<div class="mt">${esc(E.josa(nm(r.from), '이'))} 어디를 ${r.verb === 'cut' ? '자를지' : '할지'} 당신에게 맡겼다.</div>${cd}${parts.map((k) => `<button class="btn act" data-k="${hk('md', () => U.net.act(U.code, U.pid, { t: 'respond', id: r.id, ans: 'pick', part: k }).then(errT))}"><span class="lbl">${PARTS[k].n}</span></button>`).join('')}<div class="small muted">${REQ_SEC}초 안에 고르지 않으면 아무 데나.</div>`;
   } else if (S.req && S.req.to === U.pid && E.active(p)) {
     const r = S.req, fromN = nm(r.from), itn = r.iid ? E.itemName(S, r.iid, U.pid) : '';
     const send = (ans, part) => U.net.act(U.code, U.pid, { t: 'respond', id: r.id, ans, part }).then(errT);
@@ -757,7 +764,7 @@ function renderModal() {
       const verbN = { stab: '찌르려', hit: '내려치려', shoot: '쏘려', strangle: '목을 조르려', cut: '몸을 자르려', draw: '피를 뽑으려', sedate: '주사를 놓으려' }[r.verb] || '쓰려';
       if (U.pickAccept) {
         const t = p; const rk = U.S.it[r.iid] && K[U.S.it[r.iid].k]; const smallOnly = r.verb === 'cut' && rk && !rk.cut; const parts = PART_KEYS.filter((k) => !t.cut[k] && (!smallOnly || PARTS[k].small));
-        html = `<div class="mt">어디를 내줄까</div>${cd}${parts.map((k) => `<button class="btn act" data-k="${hk('md', () => { U.pickAccept = false; send('accept', k); })}"><span class="lbl">${PARTS[k].n}</span></button>`).join('')}`;
+        html = `<div class="mt">어디를 내줄까</div>${cd}${parts.map((k) => `<button class="btn act" data-k="${hk('md', () => { U.pickAccept = false; send('accept', k); })}"><span class="lbl">${PARTS[k].n}</span></button>`).join('')}<button class="btn ghost" data-k="${hk('md', () => { U.pickAccept = false; send('accept', '__ask'); })}">${esc(E.josa(fromN, '에게'))} 맡긴다</button>`;
       } else html = `<div class="mt">${esc(E.josa(fromN, '이'))} ${esc(E.josa(itn, '으로'))} ${r.verb === 'cut' ? '당신의' : '당신을'} ${verbN} 한다.</div>${cd}
         <button class="btn" data-k="${hk('md', () => { if (r.verb === 'draw' || r.verb === 'sedate') send('accept'); else { U.pickAccept = true; renderModal(); } })}">받아들인다</button>
         <button class="btn warn" data-k="${hk('md', () => send('resist'))}">반발한다 <small>대항 다이스</small></button>

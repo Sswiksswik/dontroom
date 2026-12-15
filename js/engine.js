@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215150002';
+} from './data.js?v=20261215152019';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -1527,6 +1527,10 @@ function respond(G, pid, a) {
   S.req = null;
   const from = r.from, f = S.p[from], t = S.p[pid];
   if (!active(f) || !active(t)) return;
+  if (r.kind === 'pick') { // pid = 자르는 사람, r.from = 맡긴 사람
+    const part = a.part && PARTS[a.part] && !S.p[r.from].cut[a.part] ? a.part : randPart(S.p[r.from]);
+    return applyHarm(G, pid, r.from, r.iid, r.verb, part);
+  }
   if (r.kind === 'sex') {
     if (a.ans !== 'accept') { G.log(`${josa(t.name, '이')} 거절했다.`); S.w.f.refused = { by: pid, day: S.day }; if (S.room.type === 'betray' && S.room.opt === 'loved' && from === S.room.A && pid !== S.room.A) { S.w.f.rejected = 1; checkCond(G); } return; }
     return doSex(G, from, pid);
@@ -1536,6 +1540,11 @@ function respond(G, pid, a) {
     return applyHelp(G, from, pid, r.iid);
   }
   if (r.kind === 'harm') {
+    if (a.ans === 'accept' && a.part === '__ask') { // 받아들이되, 어디를 자를지는 상대에게 맡긴다
+      G.log(`${josa(t.name, '이')} 받아들였다. 어디를 자를지는 ${f.name}에게 맡겼다.`);
+      S.req = { id: 'r' + now36(G), from: pid, to: from, kind: 'pick', iid: r.iid, verb: r.verb, until: G.now + REQ_SEC * 1000 };
+      return;
+    }
     if (a.ans === 'accept') { G.log(`${josa(t.name, '이')} 받아들였다.`); return applyHarm(G, from, pid, r.iid, r.verb, a.part || randPart(t)); }
     // 반발: 대항 다이스
     const ra = d10(), rb = d10(), ba = lb(f), bb = lb(t);
@@ -1573,6 +1582,7 @@ function reqTimeout(G) {
   const f = S.p[r.from], t = S.p[r.to];
   if (!active(f) || !active(t)) return;
   if (r.kind === 'harm') { G.log(`${josa(t.name, '이')} 아무 반응도 하지 못했다.`); applyHarm(G, r.from, r.to, r.iid, r.verb, randPart(t)); }
+  else if (r.kind === 'pick') { G.log(`${josa(t.name, '이')} 망설이다 아무 데나 칼을 댔다.`); applyHarm(G, r.to, r.from, r.iid, r.verb, randPart(f)); }
   else G.log(`${t.name}에게서 대답이 없었다.`);
 }
 const fmtB = (b) => (b >= 0 ? '+' + b : '' + b);
