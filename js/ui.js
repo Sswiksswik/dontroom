@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261216021116';
-import * as E from './engine.js?v=20261216021116';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216021116';
-import * as MUS from './music.js?v=20261216021116';
-import { buildEndings } from './endings.js?v=20261216021116';
-import * as SND from './sound.js?v=20261216021116';
+import { Net } from './net.js?v=20261216030126';
+import * as E from './engine.js?v=20261216030126';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216030126';
+import * as MUS from './music.js?v=20261216030126';
+import { buildEndings } from './endings.js?v=20261216030126';
+import * as SND from './sound.js?v=20261216030126';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -88,7 +88,7 @@ function renderTitle() {
       <button class="btn" data-k="${hk('main', () => join($('#joinCode').value))}">참가하기</button>
     </div>
     <a class="btn ghost" href="music.html" target="_blank">배경음악만 듣기</a>
-    <div class="sub center small">폭력, 죽음, 성적인 암시가 나옵니다. 친구끼리 하세요.</div>
+    <div class="sub center small">폭력, 죽음, 성적인 암시가 나온다. 친구끼리 할 것.</div>
   </div>`;
 }
 async function create(el) {
@@ -335,7 +335,7 @@ function renderPre() {
     } else body = `<div class="rollBan">${esc(o.name)}</div><div class="card center">룰렛은 상대를 골랐다.<br><br><b>당신은 배신해야 한다.</b><div class="small muted" style="margin-top:6px">무엇을 배신해야 하는지는 모른다.</div></div>`;
   }
   if (R.type === 'offer') {
-    if (!p.secret) { canReady = false; body = `<div class="card stack"><div class="field"><label>당신에게 가장 중요한 것은?</label><input id="secretIn" maxlength="40" placeholder="이것은 당신만 알고 있습니다" value="${esc(U.draft.secret || '')}"></div><button class="btn" data-k="${hk('main', saveSecret)}">적는다</button><div class="small muted">한 번 적으면 바꿀 수 없다.</div></div>`; }
+    if (!p.secret) { canReady = false; body = `<div class="card stack"><div class="field"><label>당신에게 가장 중요한 것은?</label><input id="secretIn" maxlength="40" placeholder="이것은 당신만 안다" value="${esc(U.draft.secret || '')}"></div><button class="btn" data-k="${hk('main', saveSecret)}">적는다</button><div class="small muted">한 번 적으면 바꿀 수 없다.</div></div>`; }
     else body = `<div class="card center small muted">당신은 「${esc(p.secret)}」라고 적었다. 상대는 모른다.</div>`;
   }
   if (R.type === 'treat') body = `<div class="card center muted">어딘가에서 소리가 들린다…</div>`;
@@ -788,7 +788,7 @@ function openCook() {
     const items = (v.ingr || []).filter((x) => me().inv.includes(x.iid));
     for (const i of [...sel]) if (!items.some((x) => x.iid === i)) sel.delete(i);
     const rows = items.map((x) => `<button class="btn act ${sel.has(x.iid) ? 'pri' : ''}" data-k="${hk('sh', () => { if (sel.has(x.iid)) sel.delete(x.iid); else if (sel.size < 3) sel.add(x.iid); else toast('재료는 3개까지.'); U.sheet(); })}"><span class="lbl">${esc(x.name)}</span>${sel.has(x.iid) ? '<span class="cost">✓</span>' : ''}</button>`).join('');
-    sheetHtml('요리하기', `<div class="vdesc small">재료를 1~3개 고르세요. 어울리는 조합이면 이름 있는 요리가 됩니다.</div><div class="stack">${rows}</div>
+    sheetHtml('요리하기', `<div class="vdesc small">재료를 1~3개 고른다. 어울리는 조합이면 이름 있는 요리가 된다.</div><div class="stack">${rows}</div>
       <div style="height:10px"></div><button class="btn pri" ${sel.size ? '' : 'disabled'} data-k="${hk('sh', () => { closeSheet(); U.net.act(U.code, U.pid, { t: 'cook', iids: [...sel] }).then(errT); })}">${sel.size}개로 요리한다 · 3분</button>`);
   });
 }
@@ -1153,7 +1153,7 @@ function showOffline(left) {
   let el = $('#offline');
   if (!el) { el = document.createElement('div'); el.id = 'offline'; document.body.appendChild(el); }
   const m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
-  el.innerHTML = `<div class="box"><div class="mt">상대가 오프라인입니다</div><div class="muted">기다리는 중… 시간은 멈춰 있습니다.</div><div class="code" style="font-size:28px">${m}:${String(s).padStart(2, '0')}</div><div class="small muted">돌아오지 않으면 처음 화면으로 돌아갑니다.</div>${tipEl()}</div>`;
+  el.innerHTML = `<div class="box"><div class="mt">상대가 끊겼다</div><div class="muted">기다리는 중… 시간은 멈춰 있다.</div><div class="code" style="font-size:28px">${m}:${String(s).padStart(2, '0')}</div><div class="small muted">돌아오지 않으면 처음 화면으로 돌아간다.</div>${tipEl()}</div>`;
 }
 function hideOffline() { const el = $('#offline'); if (el) el.remove(); }
 

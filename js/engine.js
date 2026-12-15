@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261216021116';
+} from './data.js?v=20261216030126';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -206,7 +206,7 @@ function breakMind(G, p) {
   p.broken = true; p.sleep = false;
   G.S.w.f.mad = 1;
   G.log(`${p.name}의 눈빛이 변했다. 더 이상 말이 통하지 않는다.`, { big: true });
-  G.priv(pidOf(G.S, p), '정신이 무너졌습니다. 이제 행동을 고를 수 없습니다. 대화만 가능합니다.', { warn: true });
+  G.priv(pidOf(G.S, p), '정신이 무너졌다. 이제 행동을 고를 수 없다. 대화만 할 수 있다.', { warn: true });
 }
 
 // ── 시간 진행 ─────────────────────────────────────────────────────────
@@ -702,7 +702,7 @@ function objectView_(S, pid, z, o) {
       }
       break;
     }
-    case 'template': v.title = '벽의 종이'; v.desc = `벽에 종이 한 장이 붙어 있다. 인쇄된 글씨다.\n\n「${bannerFor(S, pid).replace('?', '?')}」\n\n아래쪽에 더 작은 글씨: 「조건이 충족되면 다음 날 문이 열립니다.」`; if (R.type === 'weight') v.desc = `벽에 종이 한 장.\n\n「${R.n}kg만 나갈 수 있는 방」\n\n아래쪽에 작은 글씨: 「오차 ±5kg. 체중계에는 한 사람만 설 것.」`; break;
+    case 'template': v.title = '벽의 종이'; v.desc = `벽에 종이 한 장이 붙어 있다. 인쇄된 글씨다.\n\n「${bannerFor(S, pid).replace('?', '?')}」\n\n아래쪽에 더 작은 글씨: 「조건이 충족되면 다음 날 문이 열린다.」`; if (R.type === 'weight') v.desc = `벽에 종이 한 장.\n\n「${R.n}kg만 나갈 수 있는 방」\n\n아래쪽에 작은 글씨: 「오차 ±5kg. 체중계에는 한 사람만 설 것.」`; break;
     case 'basin': {
       v.title = '채혈 그릇';
       v.desc = `문 옆 벽에 커다란 유리 그릇이 박혀 있다. 눈금이 있다.\n\n${w.blood || 0} / ${R.need} ml`;
