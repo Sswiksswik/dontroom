@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215132526';
+} from './data.js?v=20261215133330';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -231,9 +231,9 @@ function minuteEffects(G) {
   // 멘탈 붕괴: 3분마다 날뜀. 둘 다 무너졌으면 한 번씩 날뛰고 다음 날 멘탈 1로 깸
   const brokenNow = PIDS.filter((pid) => active(S.p[pid]) && S.p[pid].broken && !S.p[pid].calmed);
   const actNow = PIDS.filter((pid) => active(S.p[pid]));
-  if (brokenNow.length >= 2 && brokenNow.length === actNow.length) {
+  if (brokenNow.length >= 1 && brokenNow.length === actNow.length) {
     for (const pid of brokenNow) rampage(G, pid);
-    if (S.phase === 'play') { for (const pid of brokenNow) if (active(S.p[pid])) { S.p[pid].calmed = true; S.p[pid].sleep = true; } G.sys('둘 다 무너졌다. 시야가 흐려진다…'); newDay(G); return; }
+    if (S.phase === 'play') { for (const pid of brokenNow) if (active(S.p[pid])) { S.p[pid].calmed = true; S.p[pid].sleep = true; } G.sys(brokenNow.length >= 2 ? '둘 다 무너졌다. 시야가 흐려진다…' : '말릴 사람이 없다. 시야가 흐려진다…'); newDay(G); return; }
   } else if (S.tickMin % 3 === 0) for (const pid of brokenNow) rampage(G, pid);
   checkCond(G); checkEnd(G);
 }
@@ -249,6 +249,7 @@ function newDay(G, opt = {}) {
     // 수면
     if (p.sleep) { const bl = p.inv.some((i) => S.it[i]?.k === 'blanket'); addHp(p, C.SLEEP_HP + (bl ? 10 : 0)); p.mp = clamp(p.mp + C.SLEEP_MP + (bl ? 3 : 0), 0, p.mpMax); S.w.f.sleptAny = 1; S.w.f.slept = S.w.f.slept || {}; S.w.f.slept[pid] = 1; }
     else if (!p.broken) addMp(G, p, -C.MP_DAY);
+    if (p.broken && !p.calmed && p.away) { p.calmed = true; }
     if (p.calmed) { p.broken = false; p.calmed = false; p.mp = Math.max(1, p.mp); if (p.mp < 1) p.mp = 1; p.mp = 1; G.priv(pid, '긴 잠에서 깼다. 머리가 텅 비어 있다. 그래도 지금은 내가 나다.'); }
     if (p.crash) { addMp(G, p, -p.crash); p.crash = 0; }
     if (p.bleed > 0 && !p.inner) { const r = d10(), b = lb(p); if (r + b >= 6) { p.bleed -= 1; G.priv(pid, `밤사이 피가 조금 굳었다. (자연 지혈 1d10=${r}${fmtB(b)} → ${r + b} 성공)`); } }
@@ -919,6 +920,7 @@ function handle(G, pid, a) {
 
   if (ITEM_ACTS.has(a.t)) S.lastAct = G.now; // 이동·대화는 해당 없음
   if (!active(p)) return (G.err = '이제 행동할 수 없다.');
+  if (p.away && p.broken) return (G.err = '정신이 무너져 움직일 수 없다. 그 자리에 주저앉았다.');
   if (p.away) return awayAct(G, pid, a);
   if (p.bound) return (G.err = '묶여 있어 움직일 수 없다.');
   if (p.broken) return (G.err = '정신이 무너져 행동을 고를 수 없다.');
@@ -1783,7 +1785,7 @@ function phys(G, pid, kind) {
 function rampage(G, pid, forced) {
   const S = G.S, p = S.p[pid]; if (!active(p)) return;
   const q = other(pid), t = S.p[q];
-  const tgt = active(t) && Math.random() < 0.6 ? q : pid;
+  const tgt = active(t) && !p.away && !t.away && Math.random() < 0.6 ? q : pid;
   const weapons = p.inv.filter((i) => { const k = kOf(S, i), it = S.it[i]; return ['blade', 'blunt', 'gun', 'bomb'].includes(k.t) && !(k.t === 'gun' && (it.broken || !it.ammo)); });
   const condBefore = S.w.cond;
   G.log(`${josa(p.name, '이')} 날뛰기 시작했다.`, { big: true });
