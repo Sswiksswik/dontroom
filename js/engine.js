@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215152019';
+} from './data.js?v=20261215152435';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -110,7 +110,9 @@ export function itemName(S, iid, viewer) {
 
 // ── 플레이어 상태 판단 ─────────────────────────────────────────────────
 export const active = (p) => p && p.alive && !p.out;
-const incap = (p) => !p || !p.alive || p.sleep || p.bound || p.broken;
+// 제압(붙잡힘): 잡은 사람이 깨어서 같은 곳에 있는 동안만 유지. 잡힌 사람은 대화 말고는 아무것도 못 한다
+export const heldBy = (S, p) => { const h = p && p.subdued; if (!h || !h.hold) return null; const by = S.p[h.by]; return by && active(by) && !by.sleep && !by.broken && by.zone === p.zone ? h.by : null; };
+const incap = (p) => !p || !p.alive || p.sleep || p.bound || p.broken || !!(p.subdued && p.subdued.hold);
 export function canAct(S, pid) {
   const p = S.p[pid];
   return S.phase === 'play' && active(p) && !p.sleep && !p.bound && !p.broken;
@@ -837,6 +839,7 @@ export function partnerView(S, pid) {
     return v;
   }
   if (o2.out) { v.desc = `${qn}은(는) 이제 여기 없다.`; return v; }
+  if (o2.subdued && o2.subdued.hold && o2.subdued.by === pid) v.acts.push(A('놓아준다', { t: 'release' }, 0.3, { note: '제압 중' }));
   const atk = [], give = [], phys = [];
   for (const iid of p.inv) {
     const it = S.it[iid], k = K[it.k] || {};
@@ -955,6 +958,7 @@ function handle(G, pid, a) {
   if (p.away) return awayAct(G, pid, a);
   if (p.bound) return (G.err = '묶여 있어 움직일 수 없다.');
   if (p.broken) return (G.err = '정신이 무너져 행동을 고를 수 없다.');
+  if (p.subdued && p.subdued.hold) { if (heldBy(S, p)) return (G.err = '붙잡혀 있어 움직일 수 없다.'); p.subdued = null; }
   if (p.sleep) return (G.err = '자는 중이다.');
   if (S.req && S.req.from === pid && ['usePartner', 'sexAsk'].includes(a.t)) return (G.err = '상대의 대응을 기다리는 중이다.');
 
@@ -966,6 +970,7 @@ function handle(G, pid, a) {
       if (p.zone === a.z) return;
       if (p.carriedBy) unCarry(S, pid);
       if (p.onScale) p.onScale = false;
+      { const t = S.p[other(pid)]; if (t && t.subdued && t.subdued.hold && t.subdued.by === pid && !t.carriedBy) { t.subdued = null; G.log(`${josa(me, '이')} 손을 놓고 자리를 떴다.`); } }
       const legs = legsLost(p), feet = feetOnlyLost(p);
       if (legs === 1) { hurt(G, pid, 3 + feet, { cause: 'bleed' }); G.priv(pid, '한쪽 다리로 몸을 끌었다.'); }
       else if (legs >= 2) { hurt(G, pid, 12, { cause: 'bleed' }); G.priv(pid, '두 팔로 바닥을 기었다. 상처가 쓸린다.'); }
@@ -976,6 +981,7 @@ function handle(G, pid, a) {
       if (p.carrying) { const c = S.p[p.carrying]; if (active(c) && c.carriedBy === pid) c.zone = a.z; else p.carrying = null; }
       return;
     }
+    case 'release': { const t = S.p[other(pid)]; if (t && t.subdued && t.subdued.hold && t.subdued.by === pid) { t.subdued = null; G.log(`${josa(me, '이')} ${josa(t.name, '을')} 놓아주었다.`); } return spend(G, 0.3); }
     case 'putDown': { const c = S.p[p.carrying]; if (c) { c.carriedBy = null; G.log(`${josa(me, '이')} ${josa(c.name, '을')} 내려놓았다.`); } p.carrying = null; return spend(G, 0.3); }
     case 'take': {
       if (invFull(p)) return (G.err = '소지품이 가득 찼다.');
@@ -1630,7 +1636,7 @@ function weaponHit(G, from, to, iid, verb, part) {
     if (!it.ammo) { G.log(`${josa(f.name, '이')} 방아쇠를 당겼다. 철컥. 빈 총이다.`); G.fx('click'); return spend(G, 0.5); }
     it.ammo--;
     G.fx('gun');
-    if (k.stun) { G.log(`${josa(f.name, '이')} ${tn}에게 테이저건을 쐈다. ${josa(t.name, '이')} 경련하며 쓰러졌다.`); hurt(G, to, k.dmg, { by: from, cause: self ? 'self' : 'shot', selfHarm: self }); if (!self && t.alive) t.subdued = { by: from, day: S.day }; checkCond(G); return spend(G, 0.5); }
+    if (k.stun) { G.log(`${josa(f.name, '이')} ${tn}에게 테이저건을 쐈다. ${josa(t.name, '이')} 경련하며 쓰러졌다.`); hurt(G, to, k.dmg, { by: from, cause: self ? 'self' : 'shot', selfHarm: self }); if (!self && t.alive) t.subdued = { by: from, day: S.day, hold: true }; checkCond(G); return spend(G, 0.5); }
     const dmg = Math.round(k.dmg * PARTS[part].mult * (0.85 + Math.random() * 0.3));
     G.log(`${josa(f.name, '이')} ${it.k === 'nailgun' ? '네일건으로' : josa(k.n, '으로')} ${tn}의 ${josa(pn, '을')} 쐈다.`, { big: true });
     hurt(G, to, dmg, { by: from, cause: self ? 'self' : 'shot', bleed: 1, selfHarm: self, stab: false });
@@ -1776,6 +1782,14 @@ function contest(G, a, b, statA, statB, label) {
   G.fx('dice');
   return ra + ma > rb + mb;
 }
+// 신체 대항: 행운 없이 지금 체력으로만 겨룬다 (1d10 + 체력/30)
+function bodyContest(G, a, b, label) {
+  const S = G.S, pa = S.p[a], pb = S.p[b];
+  const ra = d10(), rb = d10(), ma = Math.floor(pa.hp / 30), mb = Math.floor(pb.hp / 30);
+  G.dice(`${label} — ${pa.name} ${ra}+${ma}=${ra + ma} vs ${pb.name} ${rb}+${mb}=${rb + mb}`);
+  G.fx('dice');
+  return ra + ma > rb + mb;
+}
 function phys(G, pid, kind) {
   const S = G.S, p = S.p[pid], q = other(pid), t = S.p[q];
   if (!active(t)) return (G.err = '상대가 없다.');
@@ -1804,7 +1818,7 @@ function phys(G, pid, kind) {
       if (da) hurt(G, pid, da, { by: q, cause: 'killed' });
       const winner = (lossB >= 3 || db >= 30 || db > da) ? pid : q, loser = other(winner);
       if (S.p[loser].alive && S.p[winner].alive) {
-        S.p[loser].subdued = { by: winner, day: S.day }; G.log(`${josa(S.p[winner].name, '이')} ${josa(S.p[loser].name, '을')} 바닥에 짓눌렀다. 제압했다.`);
+        S.p[loser].subdued = { by: winner, day: S.day, hold: true }; G.log(`${josa(S.p[winner].name, '이')} ${josa(S.p[loser].name, '을')} 바닥에 짓눌렀다. 제압했다. 놓아줄 때까지 움직일 수 없다.`, { big: true });
         if (contest(G, winner, loser, 0, 0, '치명타 (행운 대항)')) { hurt(G, loser, 15, { by: winner, cause: 'killed' }); G.log(`${josa(S.p[winner].name, '이')} 급소를 정확히 쳤다.`, { big: true }); G.fx('hit'); }
       }
       for (const x of [pid, q]) if (S.p[x].alive) addMp(G, S.p[x], -5);
@@ -1839,10 +1853,11 @@ function phys(G, pid, kind) {
       if (!rf || rf.by !== q || rf.day !== S.day) return (G.err = '지금은 할 수 없다.');
       if (t.sleep) return (G.err = '잠든 상대에게는 할 수 없다.');
       S.w.f.refused = null;
-      const win = incap(t) || contest(G, pid, q, Math.floor(p.hp / 40), Math.floor(t.hp / 40), '억지로');
+      const win = incap(t) || bodyContest(G, pid, q, '억지로 (신체 대항)');
       if (!win) {
-        G.log(`${josa(tn, '이')} 온 힘으로 ${josa(me, '을')} 밀쳐냈다.`, { big: true });
+        G.log(`${josa(tn, '이')} 온 힘으로 ${josa(me, '을')} 밀쳐내고 그대로 바닥에 짓눌렀다. 제압당했다.`, { big: true });
         hurt(G, pid, C.FALL, { cause: 'bleed' }); addMp(G, p, -5); addMp(G, t, -20);
+        if (p.alive && t.alive) p.subdued = { by: q, day: S.day, hold: true };
         return spend(G, 1);
       }
       p.zone = t.zone = 'bed';
