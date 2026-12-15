@@ -5,7 +5,8 @@
 import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215152813';
+  RATINGS, ROOM_RATING, DIFF_R15,
+} from './data.js?v=20261215191255';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -430,9 +431,38 @@ function gun(S, where, k, loaded) {
   return id;
 }
 
+// 이번 판 등급 = 두 사람이 고른 것 중 낮은 쪽 (안 골랐으면 19)
+export const ratingOf = (S) => S.rating || 19;
+function calcRating(S) { const rs = PIDS.map((q) => S.p[q] && RATINGS.includes(+S.p[q].want) ? +S.p[q].want : 19); return Math.min(...rs); }
+// 등급에 따라 막는 행동 (교수대는 전 등급에서 제거)
+const SAFE_VERBS = ['help', 'sedate'];
+export function blockedAct(S, a) {
+  if (!a) return false;
+  if (a.t === 'gallows') return true;
+  const r = ratingOf(S);
+  if (r < 19) {
+    if (a.t === 'sexAsk' || (a.t === 'phys' && a.kind === 'force') || (a.t === 'corpse' && a.kind === 'sex')) return true;
+    if (a.t === 'eat' && a.iid && S.it[a.iid] && S.it[a.iid].k === 'meat') return true;
+  }
+  if (r < 15) {
+    if (['attack', 'bomb', 'cutCorpse', 'drawCorpse', 'carryBody'].includes(a.t)) return true;
+    if (a.t === 'phys' && ['fight', 'strangle', 'hit'].includes(a.kind)) return true;
+    if ((a.t === 'usePartner' || a.t === 'useSelf') && !SAFE_VERBS.includes(a.verb)) return true;
+  }
+  return false;
+}
+function filterActs(S, v) {
+  if (!v) return v;
+  const ok = (x) => !(x && x.a && blockedAct(S, x.a));
+  if (v.acts) v.acts = v.acts.filter(ok);
+  if (v.groups) v.groups = v.groups.map((g) => ({ ...g, acts: (g.acts || []).filter(ok) })).filter((g) => g.acts.length || /뒤지기/.test(g.n));
+  if (v.items) v.items = v.items.map((it) => (it.act && !ok(it.act) ? { ...it, act: null } : it));
+  return v;
+}
 export function setupRoom(S, forceType) {
   norm(S);
-  const type = forceType || pick(ROOM_KEYS);
+  S.rating = calcRating(S);
+  const type = forceType || pick(ROOM_KEYS.filter((k) => (ROOM_RATING[k] || 12) <= S.rating));
   const R = S.room = { type, th: ROOMS[type].th };
   const w = S.w;
   w.storeType = (type === 'meat') ? pick(['fridge', 'box']) : pick(['fridge', 'box']);
@@ -472,7 +502,7 @@ export function setupRoom(S, forceType) {
   const blood = (p) => p.kg * C.BLOOD_ML_PER_KG;
   switch (type) {
     case 'blood': R.need = Math.round((C.LETHAL_BLOOD * Math.max(blood(P1), blood(P2)) + 500) / 50) * 50; w.blood = 0; put(S, 'table', 'syringe'); put(S, 'table', 'bloodset'); put(S, 'table', 'scalpel'); survival(); break;
-    case 'diff': R.set = pick(DIFF_SETS.map((x, i) => (x.off ? -1 : i)).filter((i) => i >= 0)); R.A = pick(PIDS); R.truth = pick(['a', 'b']); put(S, 'table', 'knife'); put(S, 'table', 'rope'); survival(); break;
+    case 'diff': R.set = pick(DIFF_SETS.map((x, i) => (x.off || (S.rating < 15 && DIFF_R15.includes(x.ev)) ? -1 : i)).filter((i) => i >= 0)); R.A = pick(PIDS); R.truth = pick(['a', 'b']); put(S, 'table', 'knife'); put(S, 'table', 'rope'); survival(); break;
     case 'betray': R.A = pick(PIDS); put(S, 'table', 'knife'); put(S, 'table', 'rope'); survival(); break;
     case 'truth': survival(); put(S, 'table', 'candy', 2); break;
     case 'weight': R.n = Math.round((P1.kg + P2.kg) * 0.75); put(S, 'table', 'axe'); put(S, 'table', 'saw'); put(S, 'table', 'knife'); survival(); break;
@@ -529,7 +559,7 @@ export function bannerFor(S, pid) {
 export function makePlayer(d) {
   const hpMax = d.hpPt * 20, mpMax = d.mpPt * 20;
   return {
-    joined: true, ready: false, profiled: true,
+    joined: true, ready: false, profiled: true, want: RATINGS.includes(+d.want) ? +d.want : 19,
     name: d.name, age: d.age, height: d.height, kg0: d.kg, kg: d.kg, job: d.job, origin: d.origin, etc: d.etc || '',
     hpPt: d.hpPt, mpPt: d.mpPt, lk: d.lkPt,
     hpMax, hp: hpMax, mpMax, mp: mpMax,
@@ -575,7 +605,7 @@ export function zoneObjects(S, pid, z) {
 const A = (label, a, cost, extra = {}) => ({ label, a, cost, ...extra });
 
 // 사물 상세
-export function objectView(S, pid, z, o) {
+function objectView_(S, pid, z, o) {
   const p = S.p[pid], w = S.w, R = S.room, day = S.day;
   const v = { title: '', desc: '', acts: [], items: [] };
   const itemsOf = (where, takeable = true) => w[where].map((iid) => ({ iid, name: itemName(S, iid, pid), act: takeable ? A('가져간다', { t: 'take', from: where, iid }, 0.3, { disabled: invFull(p) ? '소지품이 가득 찼다' : null }) : null }));
@@ -740,7 +770,7 @@ function corpseActs(S, pid, q) {
 }
 
 // 소지품 상세
-export function itemView(S, pid, iid) {
+function itemView_(S, pid, iid) {
   const p = S.p[pid], it = S.it[iid], k = K[it?.k] || {};
   const q = other(pid), o2 = S.p[q], qn = nameOf(S, pid, q);
   const v = { title: itemName(S, iid, pid), desc: k.d || '', acts: [] };
@@ -828,7 +858,7 @@ export function itemView(S, pid, iid) {
 }
 
 // 상대 아이콘 메뉴
-export function partnerView(S, pid) {
+function partnerView_(S, pid) {
   const q = other(pid), o2 = S.p[q], p = S.p[pid], qn = nameOf(S, pid, q);
   const v = { title: qn, desc: describePartner(S, pid), acts: [], groups: [] };
   if (!o2 || !o2.profiled) return v;
@@ -955,6 +985,7 @@ function handle(G, pid, a) {
   if (ITEM_ACTS.has(a.t)) S.lastAct = G.now; // 이동·대화는 해당 없음
   G.slow = !!(p && ITEM_ACTS.has(a.t) && handless(p));
   if (!active(p)) return (G.err = '이제 행동할 수 없다.');
+  if (blockedAct(S, a)) return (G.err = '이 판의 수위에서는 할 수 없다.');
   if (p.away && p.broken) return (G.err = '정신이 무너져 움직일 수 없다. 그 자리에 주저앉았다.');
   if (p.away) return awayAct(G, pid, a);
   if (p.bound) return (G.err = '묶여 있어 움직일 수 없다.');
@@ -1313,7 +1344,8 @@ function startPlay(G) {
   // 두 사람 모두 같은 무기를 하나씩 (한쪽만 유리하지 않게)
   // 수위가 낮은 방(키스·성관계·진실·사랑·기억)은 주머니에 넣지 않고, 같은 무기 두 개를 테이블과 부엌 수납장에 둔다
   const wk = pick(START_WEAPONS);
-  if (SOFT_ROOMS.includes(R.type)) { put(S, 'table', wk); put(S, 'cab', wk); }
+  if (ratingOf(S) < 15) { /* 12세: 시작 무기 없음 */ }
+  else if (SOFT_ROOMS.includes(R.type)) { put(S, 'table', wk); put(S, 'cab', wk); }
   else for (const q of PIDS) { const pp = S.p[q]; if (!pp || !active(pp)) continue; pp.inv.push(newItem(S, wk)); G.priv(q, '주머니에 뭔가 들어 있다.'); }
   if (R.type === 'treat') {
     const s = { blade: '살을 파고드는 둔탁한 소리. 그리고 비명. 내 것인지 상대 것인지 모르겠다.', blunt: '무언가 부러지는 소리가 두 번 났다. 한 번은 내 쪽에서.', gun: '총성 두 발. 귀가 먹먹하다. 옆구리가 뜨겁다.' }[R.weapon];
@@ -2089,3 +2121,7 @@ function doorFirst(G, pid, a) {
 }
 
 export const DEBUG = { evalCond, newDay: (S, now) => { const G = ctx(S, now); newDay(G); return G; } };
+
+export function objectView(...args) { return filterActs(args[0], objectView_(...args)); }
+export function itemView(...args) { return filterActs(args[0], itemView_(...args)); }
+export function partnerView(...args) { return filterActs(args[0], partnerView_(...args)); }

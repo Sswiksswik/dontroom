@@ -515,3 +515,10 @@ export const TIPS = [
   '상대가 죽으면 그 사람의 소지품을 뒤질 수 있습니다.',
   '열쇠가 있다면 잠긴 서랍을 찾아보세요.',
 ];
+
+// ── 연령 등급: 두 사람이 각자 고르고, 더 낮은 쪽으로 정해진다 ──
+export const RATINGS = [12, 15, 19];
+// 방마다 최소 등급 (없으면 12)
+export const ROOM_RATING = { sex: 19, meat: 19, blood: 15, treat: 15, useall: 15, surgery: 15, kill: 15, stab: 15, wound: 15 };
+// 정보가 다른 방에서 12세에 빼는 조합
+export const DIFF_R15 = ['kill', 'blood', 'cut'];

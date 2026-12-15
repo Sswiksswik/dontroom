@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215152813';
-import * as E from './engine.js?v=20261215152813';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, catOf, CAT_NAME } from './data.js?v=20261215152813';
-import * as MUS from './music.js?v=20261215152813';
-import { buildEndings } from './endings.js?v=20261215152813';
-import * as SND from './sound.js?v=20261215152813';
+import { Net } from './net.js?v=20261215191255';
+import * as E from './engine.js?v=20261215191255';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, catOf, CAT_NAME } from './data.js?v=20261215191255';
+import * as MUS from './music.js?v=20261215191255';
+import { buildEndings } from './endings.js?v=20261215191255';
+import * as SND from './sound.js?v=20261215191255';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -181,6 +181,8 @@ async function copy(t) { try { await navigator.clipboard.writeText(t); toast('�
 async function share(t) { if (navigator.share) { try { await navigator.share({ title: '0못방', text: '같이 갇히자', url: t }); } catch {} } else copy(t); }
 
 // ── 프로필 ──
+function wantNow() { if (RATINGS.includes(+U.draft.want)) return +U.draft.want; try { const w = +localStorage.getItem('dr.want'); if (RATINGS.includes(w)) return w; } catch {} return 19; }
+function setWant(r) { U.draft.want = r; try { localStorage.setItem('dr.want', r); } catch {} document.querySelectorAll('#wantSeg button').forEach((b) => b.classList.toggle('on', +b.dataset.r === r)); }
 function renderRelBox() {
   const box = $('#relBox'); if (!box) return;
   resetH('rel');
@@ -214,6 +216,9 @@ function renderProfile() {
         <div class="field"><label>기타 (선택)</label><textarea id="pEtc" rows="2" placeholder="외모, 성격, 비밀…">${esc(d.pEtc || '')}</textarea></div>
       </div>
       <div class="card stack" id="relBox"></div>
+      <div class="card stack"><b>원하는 수위</b>
+        <div class="seg" id="wantSeg">${RATINGS.map((r) => `<button type="button" class="mini${wantNow() === r ? ' on' : ''}" data-r="${r}" data-k="${hk('main', () => setWant(r))}">${r}세</button>`).join('')}</div>
+        <div class="small muted">두 사람이 고른 것 중 <b>더 낮은 쪽</b>으로 정해진다. 누가 무엇을 골랐는지는 서로 보이지 않는다.<br>12세: 몸을 해치는 행동 없음 · 15세: 성적인 내용 없음 · 19세: 전부</div></div>
       <div class="card" id="statBox"></div>
       <button class="btn pri" data-k="${hk('main', submitProfile)}">이 사람으로 간다</button>
     </div>`;
@@ -271,7 +276,7 @@ function randName() {
 }
 async function submitProfile(el) {
   const v = (id) => ($('#' + id).value || '').trim();
-  const d = { name: v('pName'), age: +v('pAge'), height: +v('pH'), kg: +v('pKg'), job: v('pJob'), origin: v('pOrigin'), etc: v('pEtc'), hpPt: U.prof.hp, mpPt: U.prof.mp, lkPt: U.prof.lk };
+  const d = { name: v('pName'), age: +v('pAge'), height: +v('pH'), kg: +v('pKg'), job: v('pJob'), origin: v('pOrigin'), etc: v('pEtc'), hpPt: U.prof.hp, mpPt: U.prof.mp, lkPt: U.prof.lk, want: wantNow() };
   if (!d.name) return toast('이름을 적어라.');
   if (!d.age || d.age < 20) return toast('성인 캐릭터만 가능하다. (20세 이상)');
   if (!d.kg || d.kg < 30 || d.kg > 250) return toast('몸무게를 확인해라. (30~250kg)');
@@ -339,9 +344,9 @@ function spinNames() {
 }
 function preRoll() {
   if (U.mainKey === 'pre:roll') return; U.mainKey = 'pre:roll'; resetH('main');
-  $('#main').innerHTML = `<div class="screen"><div class="sub center">0을 정한다</div><div class="rollBan spin" id="rb"></div><div class="die" id="rd">?</div></div>`;
+  $('#main').innerHTML = `<div class="screen"><div class="sub center">0을 정한다</div><div class="rollBan spin" id="rb"></div><div class="die" id="rd">?</div><div class="small muted center">이번 판: ${E.ratingOf(U.S)}세 이용가</div></div>`;
   SND.play('roll');
-  const pool = ROOM_KEYS.map((k) => (ROOMS[k].b || '서로 다른 것을 읽는 방').replace('{n}', '?'));
+  const pool = ROOM_KEYS.filter((k) => (ROOM_RATING[k] || 12) <= E.ratingOf(U.S)).map((k) => (ROOMS[k].b || '서로 다른 것을 읽는 방').replace('{n}', '?'));
   let t = 0, delay = 60;
   const step = () => {
     const el = $('#rb'); if (!el) return;

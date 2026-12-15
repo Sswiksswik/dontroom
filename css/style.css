@@ -400,3 +400,8 @@ body[data-walk="7"] #app, body[data-walk="8"] #app, body[data-walk="9"] #app { f
 .av.img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .av.big { width: 56px; height: 56px; font-size: 22px; }
 .photoRow { display: flex; align-items: center; gap: 10px; }
+
+/* 수위 고르기 */
+.seg { display: flex; gap: 6px; }
+.seg .mini { flex: 1; }
+.seg .mini.on { background: var(--ink); color: var(--bg); }
