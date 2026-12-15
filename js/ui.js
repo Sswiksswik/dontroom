@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215141958';
-import * as E from './engine.js?v=20261215141958';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, catOf, CAT_NAME } from './data.js?v=20261215141958';
-import * as MUS from './music.js?v=20261215141958';
-import { buildEndings } from './endings.js?v=20261215141958';
-import * as SND from './sound.js?v=20261215141958';
+import { Net } from './net.js?v=20261215144335';
+import * as E from './engine.js?v=20261215144335';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, catOf, CAT_NAME } from './data.js?v=20261215144335';
+import * as MUS from './music.js?v=20261215144335';
+import { buildEndings } from './endings.js?v=20261215144335';
+import * as SND from './sound.js?v=20261215144335';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -479,14 +479,19 @@ function renderVoid(p) {
   const back = dirs[v.last] || [0, 1];
   const r = v.dark * 95; // 검은 것: 지나온 쪽에서 쫓아온다
   const cx = 50 + back[0] * (70 - v.dark * 40), cy = 45 + back[1] * (65 - v.dark * 40);
-  const arrow = (dir, lbl) => `<button class="btn" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'voidMove', dir }).then(errT))}">${lbl}</button>`;
+  const go = (dir) => hk('rv', () => U.net.act(U.code, U.pid, { t: 'voidMove', dir }).then(errT));
   return `<div class="void">
-    <svg viewBox="0 0 100 90" class="voidSvg"><rect x="0" y="0" width="100" height="90" fill="#fbfbfb"/>
-      ${v.dark > 0 ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#000"/>` : ''}
-      <circle cx="50" cy="45" r="2" fill="#121416"/></svg>
-    ${partnerEcho()}
-    <div class="dpad"><span></span>${arrow('up', '↑')}<span></span>${arrow('left', '←')}<span></span>${arrow('right', '→')}<span></span>${arrow('down', '↓')}<span></span></div>
-    ${v.canBack ? `<button class="btn warn" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'voidBack' }).then(errT))}">돌아간다 <small>돌아갈수록 검어진다</small></button>` : ''}
+    <div class="voidMap">
+      <svg viewBox="0 0 100 90" class="voidSvg"><rect x="0" y="0" width="100" height="90" fill="#fbfbfb"/>
+        ${v.dark > 0 ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#000"/>` : ''}
+        <circle cx="50" cy="45" r="2" fill="#121416"/></svg>
+      <button class="va up" data-k="${go('up')}">↑</button>
+      <button class="va down" data-k="${go('down')}">↓</button>
+      <button class="va left" data-k="${go('left')}">←</button>
+      <button class="va right" data-k="${go('right')}">→</button>
+      ${partnerEcho()}
+      ${v.canBack ? `<button class="vBack" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'voidBack' }).then(errT))}">돌아간다</button>` : ''}
+    </div>
   </div>`;
 }
 function renderView() {

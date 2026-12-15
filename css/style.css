@@ -384,3 +384,13 @@ body[data-walk="7"] #app, body[data-walk="8"] #app, body[data-walk="9"] #app { f
 .walkMap .wTxt { position: absolute; left: 8%; right: 8%; bottom: 40px; text-align: center; font-size: 14px; line-height: 1.6; color: var(--ink); }
 .walkMap .walkN { position: absolute; right: 10px; top: 8px; font-size: 12px; }
 .walkMap .wBack { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); background: none; border: 0; color: var(--mute); font-size: 13px; padding: 6px 12px; cursor: pointer; }
+
+/* 흰 공간: 화살표를 맵 가장자리에 */
+.voidMap { position: relative; }
+.voidMap .va { position: absolute; background: none; border: 0; font-size: 30px; line-height: 1; padding: 10px 14px; color: #121416; cursor: pointer; mix-blend-mode: difference; filter: invert(1); }
+.voidMap .va.up { top: 2px; left: 50%; transform: translateX(-50%); }
+.voidMap .va.down { bottom: 2px; left: 50%; transform: translateX(-50%); }
+.voidMap .va.left { left: 2px; top: 50%; transform: translateY(-50%); }
+.voidMap .va.right { right: 2px; top: 50%; transform: translateY(-50%); }
+.voidMap .echo { position: absolute; left: 10%; right: 10%; top: 64%; text-align: center; font-size: 13px; font-style: italic; color: #888; mix-blend-mode: difference; }
+.voidMap .vBack { position: absolute; right: 8px; bottom: 8px; background: none; border: 0; font-size: 13px; color: #c33; cursor: pointer; padding: 6px 8px; }
