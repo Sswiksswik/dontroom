@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215050426';
+} from './data.js?v=20261215132526';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];

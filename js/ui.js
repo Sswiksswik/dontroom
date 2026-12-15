@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215050426';
-import * as E from './engine.js?v=20261215050426';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, catOf, CAT_NAME } from './data.js?v=20261215050426';
-import * as MUS from './music.js?v=20261215050426';
-import { buildEndings } from './endings.js?v=20261215050426';
-import * as SND from './sound.js?v=20261215050426';
+import { Net } from './net.js?v=20261215132526';
+import * as E from './engine.js?v=20261215132526';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, catOf, CAT_NAME } from './data.js?v=20261215132526';
+import * as MUS from './music.js?v=20261215132526';
+import { buildEndings } from './endings.js?v=20261215132526';
+import * as SND from './sound.js?v=20261215132526';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -457,7 +457,7 @@ function renderWalk(p) {
         <rect x="0" y="0" width="100" height="90" class="wbg"/>
         <rect x="${50 - winW / 2}" y="${48 - winH / 2}" width="${winW}" height="${winH}" class="wwin"/>
       </svg>
-      <button class="wUp" data-k="${go('walkOn')}"><span class="ar">↑</span><small>나아간다 · 멘탈 -10</small></button>
+      <button class="wUp" data-k="${go('walkOn')}"><span class="ar">↑</span><small>나아간다</small></button>
       <div class="wTxt">${esc(txt)}</div>
       <div class="walkN">${n} / 10</div>
       <button class="wBack" data-k="${go('walkBack')}">↓ 뒤로 간다</button>

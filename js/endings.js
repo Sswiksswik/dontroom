@@ -1,6 +1,6 @@
 // 엔딩 문장 조립
-import { DEATH_TXT, ENDING_TITLE } from './data.js?v=20261215050426';
-import { PIDS, other, josa } from './engine.js?v=20261215050426';
+import { DEATH_TXT, ENDING_TITLE } from './data.js?v=20261215132526';
+import { PIDS, other, josa } from './engine.js?v=20261215132526';
 
 const ida = (w) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이었' : '였'); };
 
