@@ -66,6 +66,8 @@ export function play(name) {
     case 'door': tone({ f: 120, fEnd: 70, dur: 1.2, peak: 0.1, type: 'sawtooth' }); noise({ dur: 0.3, peak: 0.4, f: 150, delay: 1.1 }); break;
     case 'end': tone({ f: 146.8, dur: 3, peak: 0.12, a: 1 }); tone({ f: 220, dur: 3, peak: 0.08, a: 1, delay: 0.5 }); break;
     case 'ui': tone({ f: 880, dur: 0.03, peak: 0.03, type: 'triangle' }); break;
+    case 'fall': noise({ dur: 1.6, peak: 0.05, type: 'bandpass', f: 400, q: 0.7, fEnd: 1400 }); noise({ dur: 0.22, peak: 0.32, f: 120, q: 1, delay: 1.9 }); tone({ f: 62, fEnd: 34, dur: 0.3, peak: 0.22, delay: 1.9 }); break;
+    case 'thudFar': noise({ dur: 0.18, peak: 0.14, f: 110, q: 1 }); tone({ f: 55, fEnd: 35, dur: 0.22, peak: 0.08 }); break;
     case 'roll': for (let i = 0; i < 14; i++) noise({ dur: 0.025, peak: 0.2, type: 'bandpass', f: 3000, q: 5, delay: i * 0.12 * (1 + i * 0.06) }); break;
   }
 }

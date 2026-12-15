@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261216012827';
+} from './data.js?v=20261216013331';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -250,7 +250,7 @@ function newDay(G, opt = {}) {
   for (const pid of PIDS) {
     const p = S.p[pid]; if (!active(p)) continue;
     // 굶주림
-    if (!p.ate) { p.starve = (p.starve || 0) + 1; hurt(G, pid, C.STARVE * (p.starve >= 3 ? C.STARVE_MULT : 1), { cause: 'starve' }); if (!p.alive) continue; G.priv(pid, p.starve >= 3 ? '사흘째 아무것도 먹지 못했다. 몸이 빠르게 무너진다.' : '하루 종일 아무것도 먹지 못했다. 힘이 빠진다.'); }
+    if (!p.ate) { p.starve = (p.starve || 0) + 1; const wet = !!p.drank; hurt(G, pid, wet ? C.STARVE_W * (p.starve >= C.STARVE_W_FROM ? C.STARVE_MULT : 1) : C.STARVE * (p.starve >= 3 ? C.STARVE_MULT : 1), { cause: 'starve' }); if (!p.alive) continue; if (wet) G.priv(pid, p.starve >= C.STARVE_W_FROM ? '며칠째 물만 마셨다. 몸이 빠르게 무너진다.' : '하루 종일 물만 마셨다. 배가 등에 붙은 것 같다.'); else G.priv(pid, p.starve >= 3 ? '사흘째 아무것도 먹지도 마시지도 못했다. 몸이 빠르게 무너진다.' : '하루 종일 아무것도 먹지 못했다. 힘이 빠진다.'); }
     else p.starve = 0;
     // 수면
     if (p.sleep) { const bl = p.inv.some((i) => S.it[i]?.k === 'blanket'); addHp(p, C.SLEEP_HP + (bl ? 10 : 0)); p.mp = clamp(p.mp + C.SLEEP_MP + (bl ? 3 : 0), 0, p.mpMax); S.w.f.sleptAny = 1; S.w.f.slept = S.w.f.slept || {}; S.w.f.slept[pid] = 1; }
@@ -259,7 +259,7 @@ function newDay(G, opt = {}) {
     if (p.calmed) { p.broken = false; p.calmed = false; p.mp = Math.max(1, p.mp); if (p.mp < 1) p.mp = 1; p.mp = 1; G.priv(pid, '긴 잠에서 깼다. 머리가 텅 비어 있다. 그래도 지금은 내가 나다.'); }
     if (p.crash) { addMp(G, p, -p.crash); p.crash = 0; }
     if (p.bleed > 0 && !p.inner) { const r = d10(), b = lb(p); if (r + b >= 6) { p.bleed -= 1; G.priv(pid, `밤사이 피가 조금 굳었다. (자연 지혈 1d10=${r}${fmtB(b)} → ${r + b} 성공)`); } }
-    p.ate = false; p.did = {}; p.sleep = false; p.vigil = false; p.sedated = 0; p.wakeAt = null; p.drunk = 0; p.meatToday = 0; p.subdued = null; p.kissed = false;
+    p.ate = false; p.drank = false; p.tapHp = false; p.did = {}; p.sleep = false; p.vigil = false; p.sedated = 0; p.wakeAt = null; p.drunk = 0; p.meatToday = 0; p.subdued = null; p.kissed = false;
   }
   // 부패
   // 부패: 냉장고 있는 판은 3일, 없는 판은 종류별 1~2일. rot 0 은 안 상함. 요리도 상한다.
@@ -301,7 +301,7 @@ function morningLuck(G) {
     }
     S.w.morningNote = n > 1 ? '어제 못 보던 물건이 몇 개 생긴 것 같다.' : '어제 못 보던 물건이 생긴 것 같다.';
   } else if (r <= 3) {
-    S.w.morningBad = pick(['blackout', 'voice', 'tv', 'cold']);
+    S.w.morningBad = pick(['blackout', 'voice', 'tv', 'cold', 'nowater']);
   }
 }
 function dayHook(G) {
@@ -1071,7 +1071,11 @@ function handle(G, pid, a) {
     case 'eat': return eat(G, pid, a.iid);
     case 'eatTable': return eatTable(G, pid, a.iid);
     case 'cook': return a.iids ? cookMany(G, pid, a.iids) : cook(G, pid, a.iid);
-    case 'drinkTap': addHp(p, 5); if (once(p, 'tap')) addMp(G, p, 2); G.priv(pid, '물을 마셨다. 쇠 맛이 난다.'); return spend(G, 0.5);
+    case 'drinkTap': {
+      if (S.w.noWater === S.day) { G.priv(pid, '수도꼭지를 끝까지 돌렸다. 쇳소리만 나고 아무것도 나오지 않는다.'); return spend(G, 0.3); }
+      p.drank = true; if (!p.tapHp) { p.tapHp = true; addHp(p, C.TAP_HP); } if (once(p, 'tap')) addMp(G, p, 2);
+      G.priv(pid, '물을 마셨다. 쇠 맛이 난다.'); return spend(G, 1);
+    }
     case 'wash': addMp(G, p, 9, 'wash'); G.log(`${josa(me, '이')} 씻었다.`); return spend(G, 3);
     case 'toilet': addMp(G, p, 3, 'toilet'); G.priv(pid, '볼일을 봤다. 문을 잠그는 습관이 남아 있다. 잠글 문도 없는데.'); return spend(G, 1);
     case 'bedRest': addMp(G, p, 5, 'bedrest'); G.priv(pid, '천장을 보고 누웠다. 형광등 소리가 웅웅거린다.'); return spend(G, 3);
@@ -1281,7 +1285,7 @@ function idleEvent(G) {
   const act = PIDS.filter((q) => active(S.p[q]));
   if (!act.length) return;
   const avg = act.reduce((a, q) => a + lb(S.p[q]), 0) / act.length;
-  const good = ['food', 'thing', 'knock', 'drip', 'daynight'], bad = ['blackout', 'voice', 'tv', 'cold', 'paper', 'flicker'];
+  const good = ['food', 'thing', 'knock', 'drip', 'daynight'], bad = ['blackout', 'voice', 'tv', 'cold', 'paper', 'flicker', 'nowater'];
   const pGood = clamp(0.4 + avg * 0.12, 0.15, 0.8); // 행운이 높을수록 좋은 일이 더 자주
   runEvent(G, Math.random() < pGood ? pick(good) : pick(bad));
 }
@@ -1295,6 +1299,7 @@ function runEvent(G, ev) {
     case 'food': { const k = pick(['bread', 'can', 'choco', 'apple', 'snack']); S.w.store.push(newItem(S, k)); G.log(`${S.w.storeType === 'fridge' ? '냉장고' : '음식 상자'} 쪽에서 뭔가 떨어지는 소리가 났다.`); break; }
     case 'paper': G.priv(one, `벽의 종이를 무심코 봤다. 글자가 잠깐 「${pick(['둘이 나갈 수 없는 방', '너만 나갈 수 있는 방', '이미 나간 방', '처음부터 없는 방'])}」으로 보였다. 다시 보니 그대로다.`); break;
     case 'tv': G.log('텔레비전이 혼자 켜졌다. 지지직거리는 화면 속에, 이 방의 거실이 비친다. 꺼졌다.', { big: true }); G.fx('tv'); for (const q of act) addMp(G, S.p[q], -3); break;
+    case 'nowater': S.w.noWater = S.day; G.log('벽 속에서 쿨럭, 하는 소리가 났다. 수도꼭지에서 물이 끊겼다. 오늘 하루는 나오지 않을 것 같다.', { big: true }); G.fx('drip'); break;
     case 'flicker': G.log('형광등이 한참 깜빡였다. 깜빡일 때마다 벽이 조금 가까워지는 것 같다.'); break;
     case 'drip': G.log('어딘가에서 물방울 떨어지는 소리가 규칙적으로 들린다. 세면대는 잠겨 있다.'); G.fx('drip'); break;
     case 'thing': { const k = pick(['candle', 'cards', 'vitamin', 'towel', 'water', 'paper']); S.w.floor.push(newItem(S, k, K[k].uses ? { uses: K[k].uses } : {})); G.log('거실 바닥에 처음 보는 물건이 놓여 있다. 아까는 없었다.'); break; }
@@ -1321,7 +1326,7 @@ function awayAct(G, pid, a) {
     }
     if (a.t === 'pitIn') {
       if (!(S.w.pits && S.w.pits[p.walk || 0]) || ratingOf(S) < 15) return (G.err = '여기에는 구멍이 없다.');
-      p.away = 'pit'; G.fx('hit');
+      p.away = 'pit'; p.pitAt = G.now; G.fx('fall', { to: pid }); G.fx('thudFar', { to: other(pid) });
       G.priv(pid, '구멍 가장자리에 발을 올렸다. 바닥이 없었다. 한참을 떨어졌다. 무언가에 부딪혔다. 몸 안에서 무언가 꺾이는 소리가 났다.');
       G.log(`창밖 어딘가에서 무거운 것이 떨어지는 소리가 났다.`, { big: true });
       hurt(G, pid, Math.floor(p.hpMax * 0.5), { cause: 'fall', bleed: 5 });
@@ -1444,6 +1449,7 @@ function eatEffects(G, pid, iid, fromOther) {
   else { addHp(p, (k.hp || 0) + (it.bonus || 0) + (it.hpX || 0)); if (it.mpX) addMp(G, p, it.mpX, 'eat'); if (k.mp > 0) addMp(G, p, k.mp, 'eat'); else if (k.mp < 0) addMp(G, p, k.mp); G.priv(pid, `${josa(itemName(S, iid, pid), '을')} ${k.t === 'drink' ? '마셨다' : '먹었다'}.`); }
   if (k.alc && !it.rot) { p.drunk = (p.drunk || 0) + k.alc; G.priv(pid, p.drunk >= 3 ? '세상이 기울어 있다. 손에 힘이 들어가지 않는다.' : '얼굴이 달아오른다. 조금 취했다.'); }
   if (k.t !== 'drink' || it.k === 'milk') p.ate = true;
+  if (k.t === 'drink' && !k.alc) p.drank = true;
   return true;
 }
 function eat(G, pid, iid) {

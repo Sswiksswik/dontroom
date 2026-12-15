@@ -7,7 +7,9 @@ export const REQ_SEC = 40;          // 상대 대응 유예 시간(초)
 
 export const C = {
   SLEEP_HP: 28, SLEEP_MP: 9,
-  STARVE: 28, STARVE_MULT: 1.5,
+  STARVE: 28, STARVE_MULT: 1.5,      // 물도 못 마신 날 (사흘째부터 ×1.5 → 4일째 사망)
+  STARVE_W: 16, STARVE_W_FROM: 4,     // 물은 마신 날 (나흘째부터 ×1.5 → 일주일쯤 버팀)
+  TAP_HP: 2,                          // 수돗물: 하루 한 번만 체력 +2
   MP_DAY: 9,
   FIST: 9,
   FALL: 9,

@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261216012827';
-import * as E from './engine.js?v=20261216012827';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216012827';
-import * as MUS from './music.js?v=20261216012827';
-import { buildEndings } from './endings.js?v=20261216012827';
-import * as SND from './sound.js?v=20261216012827';
+import { Net } from './net.js?v=20261216013331';
+import * as E from './engine.js?v=20261216013331';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216013331';
+import * as MUS from './music.js?v=20261216013331';
+import { buildEndings } from './endings.js?v=20261216013331';
+import * as SND from './sound.js?v=20261216013331';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -133,7 +133,7 @@ function visible(l) { if (l.t === 'fx') return false; if (l.to && l.to !== U.pid
 function onLog(key, l) {
   if (U.keys.has(key)) return; U.keys.add(key);
   if (l.t === 'fx') {
-    if ((l.ts || 0) > U.loadedAt - 1500) playFx(l.fx);
+    if ((l.ts || 0) > U.loadedAt - 1500 && !(l.to && l.to !== U.pid)) playFx(l.fx);
     // 그날 긴박한 일이 있었으면 음악이 빨라진다
     if (['gun', 'explode', 'cut', 'stab', 'hit', 'scream', 'death', 'fire'].includes(l.fx) && U.S && (l.ts || 0) >= (U.S.dayStart || 0)) U.tenseDay = U.S.day;
     return;
@@ -489,10 +489,11 @@ function renderStatus() {
   const p = me(), o = pt(), S = U.S;
   const bars = (x) => `<div class="bar"><i style="width:${Math.max(0, x.hp / x.hpMax * 100)}%"></i></div><div class="bar mp"><i style="width:${Math.max(0, x.mp / x.mpMax * 100)}%"></i></div>`;
   const nums = (x) => `<div class="bnum">체${x.hp} · 멘${x.mp}</div>`;
+  const inPit = E.active(p) && p.away === 'pit';
   $('#status').innerHTML = `
     <div class="chip" data-k="${hk('st', openSelf)}">${avHtml(U.pid, nm(U.pid))}<div class="info"><div class="nm">${esc(nm(U.pid))} <span class="tags">${statusTags(p)}</span></div>${bars(p)}${nums(p)}</div></div>
-    <div class="chip o" data-k="${hk('st', openPartner)}">${avHtml(E.other(U.pid), nm(E.other(U.pid)))}<div class="info"><div class="nm">${esc(nm(E.other(U.pid)))} <span class="tags">${statusTags(o)}</span></div>
-      ${S.opts.showStats ? bars(o) + nums(o) : `<div class="desc">${esc(E.describePartner(S, U.pid).replace(/위치: .*/, ''))}</div>`}</div></div>`;
+    ${inPit ? '<div class="chip o blk" aria-hidden="true"></div>' : `<div class="chip o" data-k="${hk('st', openPartner)}">${avHtml(E.other(U.pid), nm(E.other(U.pid)))}<div class="info"><div class="nm">${esc(nm(E.other(U.pid)))} <span class="tags">${E.active(o) && o.away === 'pit' ? '' : statusTags(o)}</span></div>
+      ${E.active(o) && o.away === 'pit' ? '<div class="desc">보이지 않는다.</div>' : S.opts.showStats ? bars(o) + nums(o) : `<div class="desc">${esc(E.describePartner(S, U.pid).replace(/위치: .*/, ''))}</div>`}</div></div>`}`;
 }
 function setTab(id) {
   if (id === 'room' && U.tab === 'room') U.stack = [{ v: 'map' }];
@@ -952,6 +953,18 @@ function renderRpExtras() {
   updateReqLeft();
 }
 // 죽은 사람의 말: 글자가 군데군데 빠져 띄엄띄엄 들린다. 예) 야이새끼야 → 야... 새...야...
+// 시드 고정판 (다시 그려도 같은 모양). keep = 남는 글자 비율
+function garbleS(t, seed, keep) {
+  let s = (Math.abs(Math.floor(seed)) % 2147483646) + 1; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const chars = [...t]; let out = '', dropped = false, kept = 0;
+  chars.forEach((c, i) => {
+    if (c === ' ') { if (!dropped) out += ' '; return; }
+    if (r() < keep || (i === chars.length - 1 && !kept)) { out += c; kept++; dropped = false; }
+    else if (!dropped) { out += '...'; dropped = true; }
+  });
+  if (!dropped) out += '...';
+  return out.replace(/\s+/g, ' ').trim();
+}
 function garble(t) {
   const chars = [...t]; let out = '', dropped = false, kept = 0;
   chars.forEach((c, i) => {
@@ -976,7 +989,9 @@ async function sendChat() {
   }
   inp.value = '';
   U.net.setTyping(U.code, U.pid, false);
-  await U.net.chat(U.code, { t: 'chat', from: U.pid, name: p.name, text: dead ? garble(text) : text, dead, rd: U.S.round || 0 });
+  const oo = U.S.p[E.other(U.pid)];
+  const pit = E.active(p) && p.away === 'pit' ? 'from' : (oo && E.active(oo) && oo.away === 'pit' ? 'to' : undefined); // 우물 속 ↔ 위: 말이 끊겨 들린다
+  await U.net.chat(U.code, { t: 'chat', from: U.pid, name: p.name, text: dead ? garble(text) : text, dead, rd: U.S.round || 0, ...(pit ? { pit } : {}) });
   // 사랑한다고 말해야 하는 방
   if (!dead && U.S.room.type === 'love' && isLoveConfession(text)) U.net.act(U.code, U.pid, { t: 'said', kind: 'love' });
 }
@@ -987,8 +1002,10 @@ function fmtChat(t) {
 function rpHtml(l) {
   if (l.t === 'chat') {
     const mine = l.from === U.pid;
-    return `<div class="m ${mine ? 'me' : ''} ${l.dead ? 'dead' : ''}"><div class="who">${esc(U.S ? nm(l.from) : l.name)}</div>${fmtChat(l.text)}</div>`;
+    const txt = l.pit && !mine ? garbleS(l.text, (l.ts || 0) + l.text.length, l.pit === 'from' ? 0.22 : 0.45) : l.text;
+    return `<div class="m ${mine ? 'me' : ''} ${l.dead || (l.pit && !mine) ? 'dead' : ''}"><div class="who">${esc(U.S ? nm(l.from) : l.name)}</div>${fmtChat(txt)}</div>`;
   }
+  { const p = U.S && me(); if (p && E.active(p) && p.away === 'pit' && (l.ts || 0) > (p.pitAt || 0) && ['act', 'sys', 'dice'].includes(l.t)) return ''; } // 우물 속: 목소리만
   if (l.t === 'day') return `<div class="day">${esc(l.text)}</div>`;
   if (l.t === 'end') return `<div class="day">${esc(l.text)}</div>`;
   const cls = { act: 'n' + (l.big ? ' big' : ''), sys: 'n sys', priv: 'n priv' + (l.warn ? ' warn' : ''), dice: 'n dice' }[l.t] || 'n';
@@ -1112,6 +1129,7 @@ function playFx(name) {
   if (['gun', 'explode'].includes(name)) { const f = document.createElement('div'); f.className = 'flash on'; fx.appendChild(f); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); setTimeout(() => f.remove(), 1600); }
   if (name === 'dark') { /* 장면 화면이 어두워짐 — renderView 에서 처리 */ }
   if (name === 'lights') { document.body.classList.add('lightsoff'); setTimeout(() => document.body.classList.remove('lightsoff'), 6000); }
+  if (name === 'fall') { const d = document.createElement('div'); d.className = 'fallbk'; fx.appendChild(d); setTimeout(() => d.classList.add('off'), 2600); setTimeout(() => d.remove(), 3600); }
   if (name === 'death') { const d = document.createElement('div'); d.className = 'dark on'; fx.appendChild(d); setTimeout(() => d.classList.remove('on'), 900); setTimeout(() => d.remove(), 2400); }
   if (name === 'day') { const d = document.createElement('div'); d.className = 'dayc'; d.textContent = `DAY ${U.S?.day || ''}`; fx.appendChild(d); requestAnimationFrame(() => d.classList.add('on')); setTimeout(() => d.classList.remove('on'), 1600); setTimeout(() => d.remove(), 2600); }
 }

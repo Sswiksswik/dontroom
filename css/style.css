@@ -445,3 +445,7 @@ body.fs-l #rpLog, body.fs-l #sheet, body.fs-l #modal .box { zoom: 1.15; }
 .walkMap .pitBtn.l{left:17%}.walkMap .pitBtn.r{left:83%}
 .walkMap .pitBtn:focus-visible{outline:2px solid #e0301e;outline-offset:2px}
 .walk.pit .wTxt{color:#eee}
+
+.fallbk{position:fixed;inset:0;background:#000;z-index:900;opacity:1;transition:opacity 1s ease}
+.fallbk.off{opacity:0}
+#status .chip.o.blk{background:#0b0b0b;min-height:48px;pointer-events:none}
