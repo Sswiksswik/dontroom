@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261216030126';
-import * as E from './engine.js?v=20261216030126';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216030126';
-import * as MUS from './music.js?v=20261216030126';
-import { buildEndings } from './endings.js?v=20261216030126';
-import * as SND from './sound.js?v=20261216030126';
+import { Net } from './net.js?v=20261216031030';
+import * as E from './engine.js?v=20261216031030';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216031030';
+import * as MUS from './music.js?v=20261216031030';
+import { buildEndings } from './endings.js?v=20261216031030';
+import * as SND from './sound.js?v=20261216031030';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -42,7 +42,7 @@ function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add
 // ── 부팅 ──
 async function boot() {
   U.net = new Net(LOCAL, DEV ? (qs.get('tab') || '') : '');
-  try { await U.net.init(); } catch (e) { $('#main').innerHTML = `<div class="screen"><div class="card">연결에 실패했다.<br><span class="small muted">${esc(e.message)}</span></div></div>`; return; }
+  try { await U.net.init(); } catch (e) { $('#main').innerHTML = `<div class="screen"><div class="card">연결에 실패했습니다.<br><span class="small muted">${esc(e.message)}</span></div></div>`; return; }
   const room = (qs.get('room') || '').toUpperCase();
   if (room) {
     const seat = U.net.loadSeat(room);
@@ -78,7 +78,7 @@ function renderTitle() {
   $('#main').innerHTML = `<div class="screen">
     <div><h1 class="logo">0못방</h1><div class="sub" style="margin-top:8px">0 하지 않으면 나갈 수 없는 방 · 2인 RP 웹게임</div></div>
     <div class="card stack">
-      <label class="toggle"><span>상대 수치 공개<br><span class="small muted">끄면 체력·멘탈이 숫자 대신 묘사로만 보인다</span></span><input type="checkbox" id="optStats" checked></label>
+      <label class="toggle"><span>상대 수치 공개<br><span class="small muted">끄면 체력·멘탈이 숫자 대신 묘사로만 보입니다</span></span><input type="checkbox" id="optStats" checked></label>
       ${DEV ? `<label class="toggle"><span>하루 1분 (테스트)</span><input type="checkbox" id="optFast" checked></label>
       <div class="field"><label>방 지정 (테스트)</label><select id="optForce"><option value="">무작위</option>${opts}</select></div>` : ''}
       <button class="btn pri" data-k="${hk('main', create)}">방 만들기</button>
@@ -88,7 +88,7 @@ function renderTitle() {
       <button class="btn" data-k="${hk('main', () => join($('#joinCode').value))}">참가하기</button>
     </div>
     <a class="btn ghost" href="music.html" target="_blank">배경음악만 듣기</a>
-    <div class="sub center small">폭력, 죽음, 성적인 암시가 나온다. 친구끼리 할 것.</div>
+    <div class="sub center small">폭력, 죽음, 성적인 암시가 나옵니다. 친구끼리 하세요.</div>
   </div>`;
 }
 async function create(el) {
@@ -100,23 +100,23 @@ async function create(el) {
 }
 async function join(code) {
   code = (code || '').toUpperCase().trim();
-  if (code.length !== 5) return toast('코드는 다섯 글자다.');
+  if (code.length !== 5) return toast('코드는 다섯 글자입니다.');
   try { const r = await U.net.joinRoom(code); enter(r.code, r); }
   catch (e) { toast(e.message); }
 }
 function renderJoin(code) {
   resetH('main'); setChrome(false);
   $('#main').innerHTML = `<div class="screen">
-    <div><h1 class="logo">0못방</h1><div class="sub" style="margin-top:8px">초대받았다.</div></div>
+    <div><h1 class="logo">0못방</h1><div class="sub" style="margin-top:8px">초대받았습니다.</div></div>
     <div class="card stack"><div class="code">${esc(code)}</div>
-    <button class="btn pri" data-k="${hk('main', () => join(code))}">이 방에 들어간다</button></div>
+    <button class="btn pri" data-k="${hk('main', () => join(code))}">이 방에 들어가기</button></div>
     <button class="btn ghost" data-k="${hk('main', () => { history.replaceState(null, '', location.pathname + (LOCAL ? '?local=1' : '')); renderTitle(); })}">처음으로</button>
   </div>`;
 }
 
 // ── 상태 / 로그 수신 ──
 function onState(S) {
-  if (!S) { $('#main').innerHTML = '<div class="screen"><div class="card">방이 사라졌다.</div></div>'; return; }
+  if (!S) { $('#main').innerHTML = '<div class="screen"><div class="card">방이 사라졌습니다.</div></div>'; return; }
   const prev = U.S; U.S = S;
   if (document.hidden && S.req && S.req.to === U.pid && (!prev || !prev.req || prev.req.id !== S.req.id)) bumpUnread();
   if (U.curRound !== (S.round || 0)) { // 다시 하기로 판이 바뀌면 대화 기록을 새로
@@ -178,17 +178,17 @@ function renderLobby() {
   mainOnce('lobby', () => {
     const link = linkFor(U.code);
     $('#main').innerHTML = `<div class="screen">
-      <div class="sub center">방을 열었다</div>
+      <div class="sub center">방을 열었습니다</div>
       <div class="card stack"><div class="code">${esc(U.code)}</div>
         <div class="small muted center" style="word-break:break-all">${esc(link)}</div>
         <div class="row2"><button class="btn" data-k="${hk('main', () => copy(link))}">링크 복사</button><button class="btn" data-k="${hk('main', () => share(link))}">공유</button></div>
       </div>
       <div class="center muted">상대를 기다리는 중…</div>${tipEl()}
-      ${LOCAL ? '<div class="small center muted">로컬 테스트 모드: 같은 브라우저의 다른 탭에서 링크를 열어라.</div>' : ''}
+      ${LOCAL ? '<div class="small center muted">로컬 테스트 모드: 같은 브라우저의 다른 탭에서 링크를 여세요.</div>' : ''}
     </div>`;
   });
 }
-async function copy(t) { try { await navigator.clipboard.writeText(t); toast('복사했다.'); } catch { prompt('복사해서 보내기', t); } }
+async function copy(t) { try { await navigator.clipboard.writeText(t); toast('복사했습니다.'); } catch { prompt('복사해서 보내기', t); } }
 async function share(t) { if (navigator.share) { try { await navigator.share({ title: '0못방', text: '같이 갇히자', url: t }); } catch {} } else copy(t); }
 
 // ── 프로필 ──
@@ -200,10 +200,10 @@ function renderRelBox() {
   const cur = U.S.opts.rel || '처음 보는 사이';
   const custom = !RELS.includes(cur);
   const set = (rel) => U.net.act(U.code, U.pid, { t: 'setRel', rel }).then(errT);
-  box.innerHTML = `<div class="field"><label>두 사람의 사이 (설정용 · 둘 중 누구든 바꿀 수 있고 양쪽에 바로 보인다)</label>
+  box.innerHTML = `<div class="field"><label>두 사람의 사이 (설정용 · 둘 중 누구든 바꿀 수 있고 양쪽에 바로 보입니다)</label>
     <div style="display:flex;flex-wrap:wrap;gap:6px">${RELS.map((r) => `<button type="button" class="mini" style="${r === cur ? 'background:var(--acc);color:var(--accInk)' : ''}" data-k="${hk('rel', () => set(r))}">${esc(r)}</button>`).join('')}</div>
     <div class="inrow" style="margin-top:6px"><input id="relIn" placeholder="직접 입력" value="${custom ? esc(cur) : ''}"><button type="button" class="mini" data-k="${hk('rel', () => set(($('#relIn').value || '').trim()))}">정하기</button></div></div>
-    ${pt()?.joined ? '' : '<div class="small muted">상대가 아직 들어오지 않았다.</div>'}`;
+    ${pt()?.joined ? '' : '<div class="small muted">상대가 아직 들어오지 않았습니다.</div>'}`;
 }
 function renderProfile() {
   setChrome(false);
@@ -212,7 +212,7 @@ function renderProfile() {
     const d = U.draft;
     const f = (id, label, ph, type = 'text', extra = '') => `<div class="field"><label>${label}</label><input id="${id}" type="${type}" placeholder="${ph}" value="${esc(d[id] || '')}" ${extra}></div>`;
     $('#main').innerHTML = `<div class="screen" style="justify-content:flex-start">
-      <div><div class="vtitle">캐릭터</div><div class="sub">방에 갇힐 사람. 상대도 이걸 보게 된다.</div></div>
+      <div><div class="vtitle">캐릭터</div><div class="sub">방에 갇힐 사람. 상대도 이걸 보게 됩니다.</div></div>
       <div class="card stack" id="tplBox"></div>
       <div class="card stack">
         <div class="field"><label>사진 <small class="muted">(선택 · 없으면 이름 첫 글자)</small></label>
@@ -230,10 +230,10 @@ function renderProfile() {
       <div class="card stack"><b>원하는 수위</b>
         <div class="seg" id="wantSeg">${RATINGS.map((r) => `<button type="button" class="mini${wantNow() === r ? ' on' : ''}" data-r="${r}" data-k="${hk('main', () => setWant(r))}">${r}세</button>`).join('')}</div>
         <div class="rateTxt" id="rateTxt">${esc(RATING_INFO[wantNow()].txt)}</div>
-        <div class="small muted">두 사람이 고른 것 중 더 낮은 쪽으로 정해진다. 누가 무엇을 골랐는지는 서로 보이지 않는다.</div>
+        <div class="small muted">두 사람이 고른 것 중 더 낮은 쪽으로 정해집니다. 누가 무엇을 골랐는지는 서로 보이지 않습니다.</div>
         <details class="warnBox"><summary>모든 주의 요소</summary><div id="rateWarn">${esc(ratingWarns(wantNow()).join(' · '))}</div></details></div>
       <div class="card" id="statBox"></div>
-      <button class="btn pri" data-k="${hk('main', submitProfile)}">이 사람으로 간다</button>
+      <button class="btn pri" data-k="${hk('main', submitProfile)}">이 캐릭터로 시작</button>
     </div>`;
     $('#main').addEventListener('input', (e) => { if (e.target.id) U.draft[e.target.id] = e.target.value; });
     renderStats(); renderRelBox(); renderTpl();
@@ -253,9 +253,9 @@ function tplCur() {
   t.hp = U.prof.hp; t.mp = U.prof.mp; t.lk = U.prof.lk; t.avatar = U.draft.avatar || null; return t;
 }
 function tplSave(t, quiet) {
-  if (!t.pName) { if (!quiet) toast('이름부터 적어라.'); return; }
+  if (!t.pName) { if (!quiet) toast('이름부터 적어 주세요.'); return; }
   const a = tplList().filter((x) => x.pName !== t.pName); a.unshift(t);
-  if (tplSet(a)) { if (!quiet) toast(`'${t.pName}' 저장됨`); } else if (!quiet) toast('이 브라우저에서는 저장이 안 된다.');
+  if (tplSet(a)) { if (!quiet) toast(`'${t.pName}' 저장됨`); } else if (!quiet) toast('이 브라우저에서는 저장이 안 됩니다.');
   if ($('#tplBox')) renderTpl();
 }
 function tplLoad(t) {
@@ -291,12 +291,12 @@ function randName() {
 async function submitProfile(el) {
   const v = (id) => ($('#' + id).value || '').trim();
   const d = { name: v('pName'), age: +v('pAge'), height: +v('pH'), kg: +v('pKg'), job: v('pJob'), origin: v('pOrigin'), etc: v('pEtc'), hpPt: U.prof.hp, mpPt: U.prof.mp, lkPt: U.prof.lk, want: wantNow() };
-  if (!d.name) return toast('이름을 적어라.');
+  if (!d.name) return toast('이름을 적어 주세요.');
   if (!d.age || d.age < 20) return toast('성인 캐릭터만 가능하다. (20세 이상)');
   if (!d.kg || d.kg < 30 || d.kg > 250) return toast('몸무게를 확인해라. (30~250kg)');
   if (!d.height) d.height = 170;
-  if (!d.origin) return toast('원래 있던 곳을 적어라. 엔딩에 쓰인다.');
-  if (U.prof.hp + U.prof.mp + U.prof.lk !== 20) return toast('포인트 20을 전부 나눠라.');
+  if (!d.origin) return toast('원래 있던 곳을 적어 주세요. 엔딩에 쓰입니다.');
+  if (U.prof.hp + U.prof.mp + U.prof.lk !== 20) return toast('포인트 20을 전부 나눠 주세요.');
   el.disabled = true;
   tplSave(tplCur(), true);
   const r = await U.net.act(U.code, U.pid, { t: 'profile', d });
@@ -335,7 +335,7 @@ function renderPre() {
     } else body = `<div class="rollBan">${esc(o.name)}</div><div class="card center">룰렛은 상대를 골랐다.<br><br><b>당신은 배신해야 한다.</b><div class="small muted" style="margin-top:6px">무엇을 배신해야 하는지는 모른다.</div></div>`;
   }
   if (R.type === 'offer') {
-    if (!p.secret) { canReady = false; body = `<div class="card stack"><div class="field"><label>당신에게 가장 중요한 것은?</label><input id="secretIn" maxlength="40" placeholder="이것은 당신만 안다" value="${esc(U.draft.secret || '')}"></div><button class="btn" data-k="${hk('main', saveSecret)}">적는다</button><div class="small muted">한 번 적으면 바꿀 수 없다.</div></div>`; }
+    if (!p.secret) { canReady = false; body = `<div class="card stack"><div class="field"><label>당신에게 가장 중요한 것은?</label><input id="secretIn" maxlength="40" placeholder="이것은 당신만 알게 됩니다" value="${esc(U.draft.secret || '')}"></div><button class="btn" data-k="${hk('main', saveSecret)}">적는다</button><div class="small muted">한 번 적으면 바꿀 수 없습니다.</div></div>`; }
     else body = `<div class="card center small muted">당신은 「${esc(p.secret)}」라고 적었다. 상대는 모른다.</div>`;
   }
   if (R.type === 'treat') body = `<div class="card center muted">어딘가에서 소리가 들린다…</div>`;
@@ -348,7 +348,7 @@ function renderPre() {
   const si = $('#secretIn'); if (si) si.addEventListener('input', () => { U.draft.secret = si.value; });
 }
 async function saveSecret() {
-  const v = ($('#secretIn').value || '').trim(); if (!v) return toast('무언가 적어라.');
+  const v = ($('#secretIn').value || '').trim(); if (!v) return toast('무언가 적어 주세요.');
   await U.net.act(U.code, U.pid, { t: 'secret', text: v });
 }
 function spinNames() {
@@ -358,7 +358,7 @@ function spinNames() {
 }
 function preRoll() {
   if (U.mainKey === 'pre:roll') return; U.mainKey = 'pre:roll'; resetH('main');
-  $('#main').innerHTML = `<div class="screen"><div class="sub center">0을 정한다</div><div class="rollBan spin" id="rb"></div><div class="die" id="rd">?</div><div class="small muted center">이번 판: ${E.ratingOf(U.S)}세 이용가</div></div>`;
+  $('#main').innerHTML = `<div class="screen"><div class="sub center">0을 정하는 중</div><div class="rollBan spin" id="rb"></div><div class="die" id="rd">?</div><div class="small muted center">이번 판: ${E.ratingOf(U.S)}세 이용가</div></div>`;
   SND.play('roll');
   const pool = ROOM_KEYS.filter((k) => (ROOM_RATING[k] || 12) <= E.ratingOf(U.S)).map((k) => (ROOMS[k].b || '서로 다른 것을 읽는 방').replace('{n}', '?'));
   let t = 0, delay = 60;
@@ -448,7 +448,7 @@ function shrinkPhoto(file) {
       c.getContext('2d').drawImage(img, sx, sy, sz, sz, 0, 0, n, n);
       URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.8));
     };
-    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이미지를 읽을 수 없다.')); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이미지를 읽을 수 없습니다.')); };
     img.src = url;
   });
 }
@@ -456,11 +456,11 @@ function shrinkPhoto(file) {
 function cropPhoto(file) {
   return new Promise((res, rej) => {
     const img = new Image(), url = URL.createObjectURL(file);
-    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이미지를 읽을 수 없다.')); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이미지를 읽을 수 없습니다.')); };
     img.onload = () => {
       const box = document.createElement('div'); box.id = 'cropBox';
       box.innerHTML = `<div class="in"><b>사진 자르기</b><canvas width="520" height="520"></canvas>
-        <input type="range" min="1" max="4" step="0.01" value="1"><div class="small muted">끌어서 위치를 맞추고, 막대로 확대한다.</div>
+        <input type="range" min="1" max="4" step="0.01" value="1"><div class="small muted">끌어서 위치를 맞추고, 막대로 확대합니다.</div>
         <div class="row"><button class="btn ghost" data-x="no">취소</button><button class="btn pri" data-x="ok">자르기</button></div></div>`;
       document.body.appendChild(box);
       const cv = box.querySelector('canvas'), cx = cv.getContext('2d'), rg = box.querySelector('input'), V = 520;
@@ -504,18 +504,18 @@ function setTab(id) {
 // 방 뷰
 function notices() {
   const p = me(), S = U.S, out = [];
-  if (!p.alive) out.push(`<div class="notice warn">당신은 죽었다. 대화는 1분에 한 번, 30자까지 남길 수 있다. 말은 끊겨서 띄엄띄엄 들린다.</div>`);
-  else if (p.out) out.push(`<div class="notice">당신은 방을 나왔다. ${p.out.via === 'window' ? '하얀 공간을 걷고 있다.' : ''} 남은 사람을 지켜볼 수 있다.</div>`);
+  if (!p.alive) out.push(`<div class="notice warn">당신은 죽었습니다. 대화는 1분에 한 번, 30자까지 남길 수 있습니다. 말은 끊겨서 띄엄띄엄 들립니다.</div>`);
+  else if (p.out) out.push(`<div class="notice">당신은 방을 나왔다. ${p.out.via === 'window' ? '하얀 공간을 걷고 있습니다.' : ''} 남은 사람을 지켜볼 수 있습니다.</div>`);
   else if (S.w.f.refused && S.w.f.refused.by === E.other(U.pid) && S.w.f.refused.day === S.day && E.active(pt()) && !pt().sleep && !S.scene && !E.heldBy(S, p)) {
-    const fa = { label: '억지로 한다', a: { t: 'phys', kind: 'force' }, warn: '신체 대항. 지면 내가 제압당한다' };
+    const fa = { label: '억지로 한다', a: { t: 'phys', kind: 'force' }, warn: '신체 대항. 지면 내가 제압당합니다' };
     out.push(`<div class="notice">${esc(E.josa(nm(E.other(U.pid)), '이'))} 거절했다. <button class="mini warn" data-k="${hk('rv', () => doAct(fa))}">억지로 한다</button></div>`);
   }
-  else if (E.heldBy(S, p)) out.push(`<div class="notice warn">붙잡혀 있다. ${esc(E.josa(nm(p.subdued.by), '이'))} 놓아줄 때까지 움직일 수 없다. 대화는 할 수 있다. ${p.subdued.tried ? '<span class="muted">(뿌리치기 실패)</span>' : `<button class="mini warn" data-k="${hk('rv', () => doAct({ label: '뿌리친다', a: { t: 'shakeOff' }, warn: '한 번만 시도할 수 있다. 신체 대항, 실패하면 체력이 깎인다' }))}">뿌리친다</button>`}</div>`);
+  else if (E.heldBy(S, p)) out.push(`<div class="notice warn">붙잡혀 있다. ${esc(E.josa(nm(p.subdued.by), '이'))} 놓아줄 때까지 움직일 수 없다. 대화는 할 수 있다. ${p.subdued.tried ? '<span class="muted">(뿌리치기 실패)</span>' : `<button class="mini warn" data-k="${hk('rv', () => doAct({ label: '뿌리친다', a: { t: 'shakeOff' }, warn: '한 번만 시도할 수 있습니다. 신체 대항, 실패하면 체력이 깎입니다' }))}">뿌리친다</button>`}</div>`);
   else {
-    if (p.broken) out.push(`<div class="notice warn">정신이 무너졌다. 더 이상 행동을 고를 수 없다. 대화만 가능하다.</div>`);
+    if (p.broken) out.push(`<div class="notice warn">정신이 무너졌습니다. 더 이상 행동을 고를 수 없습니다. 대화만 할 수 있습니다.</div>`);
     if (p.sleep) {
-      if (p.sedated || p.calmed) { const M = (U.S.day - 1) * DAY_MIN + E.gameMinute(U.S, U.net.now()); const left = p.wakeAt ? Math.max(0, Math.ceil(p.wakeAt - M)) : null; out.push(`<div class="notice">약 기운에 깊이 잠들어 있다.${left != null ? ` 약 ${left}분 뒤 깬다.` : ''} 말을 할 수 없다.</div>`); }
-      else out.push(`<div class="notice">잠들어 있다. 말을 할 수 없다. <button class="mini" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'wakeSelf' }).then(errT))}">일어나기</button></div>`);
+      if (p.sedated || p.calmed) { const M = (U.S.day - 1) * DAY_MIN + E.gameMinute(U.S, U.net.now()); const left = p.wakeAt ? Math.max(0, Math.ceil(p.wakeAt - M)) : null; out.push(`<div class="notice">약 기운에 깊이 잠들어 있다.${left != null ? ` 약 ${left}분 뒤 깹니다.` : ''} 말을 할 수 없습니다.</div>`); }
+      else out.push(`<div class="notice">잠들어 있다. 말을 할 수 없습니다. <button class="mini" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'wakeSelf' }).then(errT))}">일어나기</button></div>`);
     }
     if (p.bound) out.push(`<div class="notice warn">묶여 있다. <button class="mini btn" style="margin-top:8px" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'struggle' }).then(errT))}">풀어 보려 한다 (체력 판정)</button></div>`);
     if (S.req && S.req.from === U.pid) out.push(`<div class="notice">${esc(nm(S.req.to))}의 반응을 기다리는 중… <span id="reqLeft"></span></div>`);
@@ -529,7 +529,7 @@ function renderScene() {
   return `<div class="scene ${sc.dark ? 'dark' : 'tense'}">
     <div class="sl">${esc(sc.label || '')}</div>
     <div class="st" id="sceneLeft">${mm}:${String(ss).padStart(2, '0')}</div>
-    <div class="sh">${sc.dark ? '화면이 어둡다. 아래에서 대화할 수 있다.' : '곧 터진다.'}</div>
+    <div class="sh">${sc.dark ? '화면이 어둡습니다. 아래에서 대화할 수 있습니다.' : '곧 터집니다.'}</div>
     <button class="btn ghost" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'sceneEnd' }).then(errT))}">바로 결과 보기</button>
   </div>`;
 }
@@ -556,7 +556,7 @@ function renderWalk(p) {
 function pitSvg(n) {
   const side = U.S.w.pits && U.S.w.pits[n]; if (!side) return '';
   const x = side === 'l' ? 17 : 83, y = 57;
-  const k = hk('rv', () => doAct({ label: '구멍 안으로 들어간다', a: { t: 'pitIn' }, warn: '떨어진다. 크게 다치고 피가 멈추지 않는다' }));
+  const k = hk('rv', () => doAct({ label: '구멍 안으로 들어간다', a: { t: 'pitIn' }, warn: '떨어집니다. 크게 다치고 피가 멈추지 않습니다' }));
   return `<svg viewBox="0 0 100 90" class="pitSvg" aria-hidden="true"><defs><radialGradient id="pitG" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="#000"/><stop offset=".7" stop-color="#111"/><stop offset="1" stop-color="#2a2a2a"/></radialGradient><linearGradient id="pitW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a9a9a"/><stop offset="1" stop-color="#1a1a1a"/></linearGradient></defs>
     <ellipse cx="${x}" cy="${y + 1.2}" rx="12.5" ry="6.2" fill="rgba(0,0,0,.08)"/>
     <ellipse cx="${x}" cy="${y}" rx="11" ry="5.4" fill="#e9e9e9"/>
@@ -707,7 +707,7 @@ function invHtml(ns) {
   }
   return `<div class="invTitle">소지품 <small>${p.inv.length}/${INV_MAX} · ${p.kg}kg</small></div><div class="inv">${slots.join('')}</div>
     <div class="legend">${Object.entries(CAT_NAME).filter(([c]) => c !== 'odd').map(([c, n]) => `<span><i class="c-${c}"></i>${n}</span>`).join('')}</div>
-    <div class="small muted" style="margin-top:6px">누르면 지금 있는 곳(${E.ZONES[p.zone]?.n || ''}) 기준으로 할 수 있는 것이 뜬다.</div>`;
+    <div class="small muted" style="margin-top:6px">누르면 지금 있는 곳(${E.ZONES[p.zone]?.n || ''}) 기준으로 할 수 있는 것이 뜹니다.</div>`;
 }
 function renderInv() { resetH('iv'); $('#invView').innerHTML = invHtml('iv'); }
 const narrow = () => window.innerWidth < 900;
@@ -721,13 +721,13 @@ function sheetHtml(title, inner) {
 }
 function openItem(iid) {
   const S = U.S; const it = S.it[iid];
-  if (S.scene) return toast('지금은 할 수 없다.');
+  if (S.scene) return toast('지금은 할 수 없습니다.');
   if (it && K[it.k]?.t === 'gun' && !me().seen[iid]) U.net.act(U.code, U.pid, { t: 'inspect', iid });
   openSheet(() => {
     const S2 = U.S; if (!S2.it[iid] || !me().inv.includes(iid)) return closeSheet();
     const v = E.itemView(S2, U.pid, iid);
     const can = E.canAct(S2, U.pid);
-    sheetHtml(v.title, `${v.desc ? `<div class="vdesc">${esc(v.desc)}</div>` : ''}${can ? actButtonsSheet(v.acts) : '<div class="muted small">지금은 아무것도 할 수 없다.</div>'}`);
+    sheetHtml(v.title, `${v.desc ? `<div class="vdesc">${esc(v.desc)}</div>` : ''}${can ? actButtonsSheet(v.acts) : '<div class="muted small">지금은 아무것도 할 수 없습니다.</div>'}`);
   });
 }
 function actButtonsSheet(acts) {
@@ -735,13 +735,13 @@ function actButtonsSheet(acts) {
   return `<div class="stack">${acts.map((a) => `<button class="btn act ${a.warn ? 'warn' : ''}" ${a.disabled ? 'disabled' : ''} data-k="${hk('sh', () => doAct(a))}"><span class="lbl">${esc(a.label)}${a.note || a.disabled ? `<small>${esc(a.disabled || a.note)}</small>` : ''}</span>${a.cost >= 1 ? `<span class="cost">${a.cost}분</span>` : ''}</button>`).join('')}</div>`;
 }
 function openPartner() {
-  if (U.S.scene) return toast('지금은 할 수 없다.');
+  if (U.S.scene) return toast('지금은 할 수 없습니다.');
   openSheet(() => {
     const S = U.S; const v = E.partnerView(S, U.pid); const o = pt();
     const can = E.canAct(S, U.pid);
     let inner = `<div class="vdesc">${esc(v.desc)}</div>`;
     if (S.opts.showStats && o?.alive) inner += `<div class="small muted" style="margin:-6px 0 10px">체력 ${o.hp}/${o.hpMax} · 멘탈 ${o.mp}/${o.mpMax}${o.bleed ? ' · 출혈' : ''}</div>`;
-    if (!can) inner += '<div class="muted small">지금은 아무것도 할 수 없다.</div>';
+    if (!can) inner += '<div class="muted small">지금은 아무것도 할 수 없습니다.</div>';
     else if (v.groups.length) for (const g of v.groups) if (g.acts.length) inner += `<div class="sect">${g.n}</div>` + actButtonsSheet(g.acts);
     if (can && v.acts.length) inner += actButtonsSheet(v.acts);
     if (o?.profiled) inner += `<div class="sect">프로필</div><div class="small">${esc(nm(E.other(U.pid)))} · ${esc(o.age)}세 · ${esc(o.job)} · ${o.height}cm · <span class="relTag">${esc(S.opts.rel || '')}</span>${o.etc ? `<br><span class="muted">${esc(o.etc)}</span>` : ''}</div>`;
@@ -788,7 +788,7 @@ function openCook() {
     const items = (v.ingr || []).filter((x) => me().inv.includes(x.iid));
     for (const i of [...sel]) if (!items.some((x) => x.iid === i)) sel.delete(i);
     const rows = items.map((x) => `<button class="btn act ${sel.has(x.iid) ? 'pri' : ''}" data-k="${hk('sh', () => { if (sel.has(x.iid)) sel.delete(x.iid); else if (sel.size < 3) sel.add(x.iid); else toast('재료는 3개까지.'); U.sheet(); })}"><span class="lbl">${esc(x.name)}</span>${sel.has(x.iid) ? '<span class="cost">✓</span>' : ''}</button>`).join('');
-    sheetHtml('요리하기', `<div class="vdesc small">재료를 1~3개 고른다. 어울리는 조합이면 이름 있는 요리가 된다.</div><div class="stack">${rows}</div>
+    sheetHtml('요리하기', `<div class="vdesc small">재료를 1~3개 고르세요. 어울리는 조합이면 이름 있는 요리가 됩니다.</div><div class="stack">${rows}</div>
       <div style="height:10px"></div><button class="btn pri" ${sel.size ? '' : 'disabled'} data-k="${hk('sh', () => { closeSheet(); U.net.act(U.code, U.pid, { t: 'cook', iids: [...sel] }).then(errT); })}">${sel.size}개로 요리한다 · 3분</button>`);
   });
 }
@@ -852,7 +852,7 @@ function renderModal() {
       } else html = `<div class="mt">${esc(E.josa(fromN, '이'))} ${esc(E.josa(itn, '으로'))} ${r.verb === 'cut' ? '당신의' : '당신을'} ${verbN} 한다.</div>${cd}
         <button class="btn" data-k="${hk('md', () => { if (r.verb === 'draw' || r.verb === 'sedate') send('accept'); else { U.pickAccept = true; renderModal(); } })}">받아들인다</button>
         <button class="btn warn" data-k="${hk('md', () => send('resist'))}">반발한다 <small>대항 다이스</small></button>
-        <div class="small muted">${REQ_SEC}초 안에 고르지 않으면 반발하지 못한 것으로 친다.</div>`;
+        <div class="small muted">${REQ_SEC}초 안에 고르지 않으면 반발하지 못한 것으로 칩니다.</div>`;
     }
   } else if (p.feel && E.active(p)) {
     const send = (c) => U.net.act(U.code, U.pid, { t: 'feel', c }).then(errT);
@@ -865,7 +865,7 @@ function renderModal() {
   } else if (S.w.doorPick && E.active(p)) {
     const act = E.PIDS.filter((x) => E.active(S.p[x]));
     talkable = true; U.pendTitle = '누가 먼저 나갈지';
-    html = `<div class="mt">문이 부서졌다. 너머는 캄캄하다.</div><div class="muted">누가 먼저 나갈까?</div>${act.map((x) => `<button class="btn" data-k="${hk('md', () => U.net.act(U.code, U.pid, { t: 'doorFirst', who: x }).then(errT))}">${esc(E.josa(nm(x), '이'))} 먼저 나간다</button>`).join('')}<div class="small muted">시간제한은 없다. 둘 중 누구든 먼저 누르면 정해진다.</div>`;
+    html = `<div class="mt">문이 부서졌다. 너머는 캄캄하다.</div><div class="muted">누가 먼저 나갈까?</div>${act.map((x) => `<button class="btn" data-k="${hk('md', () => U.net.act(U.code, U.pid, { t: 'doorFirst', who: x }).then(errT))}">${esc(E.josa(nm(x), '이'))} 먼저 나간다</button>`).join('')}<div class="small muted">시간제한은 없습니다. 둘 중 누구든 먼저 누르면 정해집니다.</div>`;
   }
   const key = html.replace(/data-k="[^"]*"/g, '').replace(/<div class="count"[^<]*<\/div>/, '');
   if (!html) { m.classList.remove('on'); U.modalKey = ''; U.modalHidden = ''; renderPend(); return; }
@@ -928,7 +928,7 @@ function setupRp() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { U.unread = 0; document.title = '0못방'; } });
   inp.addEventListener('focus', () => setTimeout(scrollRp, 250));
   inp.addEventListener('blur', () => setTimeout(() => document.body.classList.remove('kb'), 150));
-  $('#lieBtn').addEventListener('click', () => { U.confirm = { a: { label: '방금 한 말은 거짓말이었다', warn: '몸이 크게 다친다' }, fn: () => U.net.act(U.code, U.pid, { t: 'lie' }).then(errT) }; renderModal(); });
+  $('#lieBtn').addEventListener('click', () => { U.confirm = { a: { label: '방금 한 말은 거짓말이었다', warn: '몸이 크게 다칩니다' }, fn: () => U.net.act(U.code, U.pid, { t: 'lie' }).then(errT) }; renderModal(); });
   const vv = window.visualViewport;
   const base = { h: window.innerHeight };
   const fit = () => {
@@ -948,7 +948,7 @@ function renderRpExtras() {
   $('#lieBtn').hidden = !(S.room.type === 'truth' && E.active(p));
   const asleep = (E.active(p) && p.sleep) || (E.active(p) && p.away === 'void') || (p.out && p.out.via === 'window');
   $('#rpIn').disabled = asleep; $('#rpSend').disabled = asleep;
-  $('#rpIn').placeholder = !p.alive ? '죽은 자의 말 (30자, 1분에 1번, 끊겨서 들린다)' : p.away === 'void' || (p.out && p.out.via === 'window') ? '목소리가 닿지 않는다' : asleep ? '잠들어 있다…' : '대화 입력';
+  $('#rpIn').placeholder = !p.alive ? '죽은 자의 말 (30자, 1분에 한 번, 끊겨서 들립니다)' : p.away === 'void' || (p.out && p.out.via === 'window') ? '목소리가 닿지 않습니다' : asleep ? '잠들어 있다…' : '대화 입력';
   $('#rpIn').maxLength = !p.alive ? 30 : 300;
   updateReqLeft();
 }
@@ -978,8 +978,8 @@ function garble(t) {
 async function sendChat() {
   const inp = $('#rpIn'); const text = inp.value.trim(); if (!text) return;
   const p = me();
-  if (E.active(p) && p.sleep) return toast('잠들어 있다.');
-  if ((E.active(p) && p.away === 'void') || (p.out && p.out.via === 'window')) return toast('목소리가 닿지 않는다.');
+  if (E.active(p) && p.sleep) return toast('잠들어 있습니다.');
+  if ((E.active(p) && p.away === 'void') || (p.out && p.out.via === 'window')) return toast('목소리가 닿지 않습니다.');
   const dead = !p.alive;
   if (dead) {
     const k = `dr.dead.${U.code}`; const last = +localStorage.getItem(k) || 0;
@@ -1034,7 +1034,7 @@ function exportLog() {
 function renderAbandoned() {
   setChrome(false); $('#modal').classList.remove('on'); closeSheet(); SND.hum(false);
   mainOnce('abandoned', () => {
-    $('#main').innerHTML = `<div class="screen"><div class="card center">상대가 돌아오지 않았다.<br>방이 닫혔다.</div>
+    $('#main').innerHTML = `<div class="screen"><div class="card center">상대가 돌아오지 않았습니다.<br>방이 닫혔습니다.</div>
       <button class="btn" data-k="${hk('main', exportLog)}">로그 저장 (txt)</button>
       <button class="btn pri" data-k="${hk('main', goHome)}">처음으로</button></div>`;
   });
@@ -1153,7 +1153,7 @@ function showOffline(left) {
   let el = $('#offline');
   if (!el) { el = document.createElement('div'); el.id = 'offline'; document.body.appendChild(el); }
   const m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
-  el.innerHTML = `<div class="box"><div class="mt">상대가 끊겼다</div><div class="muted">기다리는 중… 시간은 멈춰 있다.</div><div class="code" style="font-size:28px">${m}:${String(s).padStart(2, '0')}</div><div class="small muted">돌아오지 않으면 처음 화면으로 돌아간다.</div>${tipEl()}</div>`;
+  el.innerHTML = `<div class="box"><div class="mt">상대와 연결이 끊겼습니다</div><div class="muted">기다리는 중… 시간은 멈춰 있습니다.</div><div class="code" style="font-size:28px">${m}:${String(s).padStart(2, '0')}</div><div class="small muted">돌아오지 않으면 처음 화면으로 돌아갑니다.</div>${tipEl()}</div>`;
 }
 function hideOffline() { const el = $('#offline'); if (el) el.remove(); }
 

@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261216030126';
+} from './data.js?v=20261216031030';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -618,7 +618,7 @@ const A = (label, a, cost, extra = {}) => ({ label, a, cost, ...extra });
 function objectView_(S, pid, z, o) {
   const p = S.p[pid], w = S.w, R = S.room, day = S.day;
   const v = { title: '', desc: '', acts: [], items: [] };
-  const itemsOf = (where, takeable = true) => w[where].map((iid) => ({ iid, name: itemName(S, iid, pid), act: takeable ? A('가져간다', { t: 'take', from: where, iid }, 0.3, { disabled: invFull(p) ? '소지품이 가득 찼다' : null }) : null }));
+  const itemsOf = (where, takeable = true) => w[where].map((iid) => ({ iid, name: itemName(S, iid, pid), act: takeable ? A('가져간다', { t: 'take', from: where, iid }, 0.3, { disabled: invFull(p) ? '소지품이 가득 찼습니다' : null }) : null }));
   switch (o) {
     case 'store':
       v.title = w.storeType === 'fridge' ? '냉장고' : '음식 상자';
@@ -646,7 +646,7 @@ function objectView_(S, pid, z, o) {
       v.acts.push(A('누워서 쉬기', { t: 'bedRest' }, 3));
       const o2 = S.p[other(pid)];
       if (active(o2) && !o2.sleep && !o2.broken) v.acts.push(A(`${nameOf(S, pid, other(pid))}에게 관계를 청한다`, { t: 'sexAsk' }, 0));
-      if (active(o2) && !o2.sleep && S.w.f.refused && S.w.f.refused.by === other(pid) && S.w.f.refused.day === S.day) v.acts.push(A('억지로 한다', { t: 'phys', kind: 'force' }, 5, { warn: '신체 대항. 지면 내가 제압당한다', note: '거절당한 날에만' }));
+      if (active(o2) && !o2.sleep && S.w.f.refused && S.w.f.refused.by === other(pid) && S.w.f.refused.day === S.day) v.acts.push(A('억지로 한다', { t: 'phys', kind: 'force' }, 5, { warn: '신체 대항. 지면 내가 제압당합니다', note: '거절당한 날에만' }));
       break;
     }
     case 'bathroom': v.title = '화장실'; v.desc = '좁은 화장실. 거울은 없다. 수건걸이만 비어 있다.'; v.acts.push(A('씻기', { t: 'wash' }, 3), A('다녀오기', { t: 'toilet' }, 1), A('물 마시기', { t: 'drinkTap', where: 'bath' }, 0.5)); break;
@@ -665,10 +665,10 @@ function objectView_(S, pid, z, o) {
     case 'side': {
       v.title = '협탁'; v.desc = `소파 옆 작은 협탁. ${w.lockOpen ? '아래 서랍은 열려 있다.' : '아래 서랍은 잠겨 있다. 열쇠 구멍이 있다.'}`; v.items = itemsOf('side');
       const keys = hasK(S, p, (k, it) => it.k === 'keys');
-      if (!w.lockOpen) v.acts.push(A('열쇠를 하나씩 꽂아 본다', { t: 'tryKey' }, 1, { disabled: keys ? null : '열쇠가 필요하다' }));
+      if (!w.lockOpen) v.acts.push(A('열쇠를 하나씩 꽂아 본다', { t: 'tryKey' }, 1, { disabled: keys ? null : '열쇠가 필요합니다' }));
       break;
     }
-    case 'shelf': v.title = '책장'; v.desc = w.shelf.length ? '책 몇 권이 꽂혀 있다. 제목은 전부 지워져 있다. 내용은 읽을 수 있다.' : '텅 빈 책장.'; v.items = w.shelf.map((iid) => ({ iid, name: itemName(S, iid, pid), act: A('읽기', { t: 'read', iid, from: 'shelf' }, 3) })); v.acts = w.shelf.map((iid) => A(`${itemName(S, iid, pid)} 가져가기`, { t: 'take', from: 'shelf', iid }, 0.3, { disabled: invFull(p) ? '소지품이 가득 찼다' : null })); break;
+    case 'shelf': v.title = '책장'; v.desc = w.shelf.length ? '책 몇 권이 꽂혀 있다. 제목은 전부 지워져 있다. 내용은 읽을 수 있다.' : '텅 빈 책장.'; v.items = w.shelf.map((iid) => ({ iid, name: itemName(S, iid, pid), act: A('읽기', { t: 'read', iid, from: 'shelf' }, 3) })); v.acts = w.shelf.map((iid) => A(`${itemName(S, iid, pid)} 가져가기`, { t: 'take', from: 'shelf', iid }, 0.3, { disabled: invFull(p) ? '소지품이 가득 찼습니다' : null })); break;
     case 'deco':
       if (w.deco === 'mirror') { v.title = '거울'; v.desc = '전신 거울. 방이 실제보다 조금 넓게 비친다.'; v.acts.push(A('들여다보기', { t: 'mirror' }, 1), A('깨뜨리기', { t: 'mirrorBreak' }, 1, { warn: true })); if (w.mirrorBroken) { v.desc = '깨진 거울. 조각난 얼굴들이 따로따로 움직인다.'; v.acts = [A('들여다보기', { t: 'mirror' }, 1)]; } }
       else { v.title = '화분'; v.desc = day >= 4 ? '잎이 누렇게 말라 간다. 흙은 젖어 있는데도.' : '이름 모를 초록 식물. 잎이 반질반질하다.'; v.acts.push(A('물 주기', { t: 'plant' }, 1)); }
@@ -677,15 +677,15 @@ function objectView_(S, pid, z, o) {
       v.title = '창문'; v.desc = WINDOW_STURDY;
       if (w.winOpen) v.desc = '창문이 열려 있다. 바람은 들어오지 않는다.\n\n' + (w.night ? WINDOW_NIGHT[Math.min(day, 5)] : WINDOW[Math.min(day, 5)]);
       v.acts.push(w.winOpen ? A('창문 닫기', { t: 'winClose' }, 0.3) : A('창문 열기', { t: 'winOpen' }, 0.5));
-      if (w.winBroken) { v.desc = '유리가 전부 깨져 나갔다. 창틀 아래로 바닥이 보이지 않는다. 바람도 없다.'; v.acts = [ratingOf(S) >= 19 ? A('창밖으로 뛰어내린다', { t: 'exitWindow' }, 0, { warn: '떨어진다. 돌아올 수 없다.' }) : A('창틀을 넘어 나간다', { t: 'exitWindow' }, 0, { warn: '돌아올 수 없을지도 모른다.' })]; }
+      if (w.winBroken) { v.desc = '유리가 전부 깨져 나갔다. 창틀 아래로 바닥이 보이지 않는다. 바람도 없다.'; v.acts = [ratingOf(S) >= 19 ? A('창밖으로 뛰어내린다', { t: 'exitWindow' }, 0, { warn: '떨어집니다. 돌아올 수 없습니다.' }) : A('창틀을 넘어 나간다', { t: 'exitWindow' }, 0, { warn: '돌아올 수 없을지도 모릅니다.' })]; }
       else if (day >= 2) v.acts.push(A('창문 부수기', { t: 'winBreak' }, 2, { warn: true }));
       break;
     }
     case 'gallows': {
       v.title = '교수대'; v.desc = '거실 한가운데 나무 교수대가 서 있다. 처음부터 있었다. 올가미가 천천히 흔들린다.';
-      v.acts.push(A('스스로 목을 맨다', { t: 'gallows', who: 'self' }, 1, { warn: '죽는다' }));
+      v.acts.push(A('스스로 목을 맨다', { t: 'gallows', who: 'self' }, 1, { warn: '죽습니다' }));
       const q = other(pid), o2 = S.p[q];
-      if (active(o2) && (o2.bound || o2.sleep || o2.broken || (o2.subdued && o2.subdued.by === pid))) v.acts.push(A(`${josa(nameOf(S, pid, q), '을')} 매단다`, { t: 'gallows', who: 'other' }, 2, { warn: '죽는다' }));
+      if (active(o2) && (o2.bound || o2.sleep || o2.broken || (o2.subdued && o2.subdued.by === pid))) v.acts.push(A(`${josa(nameOf(S, pid, q), '을')} 매단다`, { t: 'gallows', who: 'other' }, 2, { warn: '죽습니다' }));
       break;
     }
     case 'doorobj': {
@@ -694,8 +694,8 @@ function objectView_(S, pid, z, o) {
       if (w.doorBroken && !w.open) v.desc = w.doorUsed ? '부서진 문짝 너머는 다시 벽이다. 아까 그건 뭐였을까.' : '문이 부서졌다. 너머는 캄캄하다. 바닥이 보이지 않는다.';
       if (R.type === 'weight') {
         v.desc = '문이 두 개다. 앞문과 뒷문. 체중계 위의 숫자가 맞아야 앞문이 열린다.';
-        if (weightOk(S, pid)) v.acts.push(A('앞문으로 나간다', { t: 'exitDoor' }, 0, { warn: '나가면 돌아올 수 없다' }));
-      } else if (w.open) v.acts.push(A('문 밖으로 나간다', { t: 'exitDoor' }, 0, { warn: '나가면 돌아올 수 없다' }));
+        if (weightOk(S, pid)) v.acts.push(A('앞문으로 나간다', { t: 'exitDoor' }, 0, { warn: '나가면 돌아올 수 없습니다' }));
+      } else if (w.open) v.acts.push(A('문 밖으로 나간다', { t: 'exitDoor' }, 0, { warn: '나가면 돌아올 수 없습니다' }));
       if (!w.open && !w.doorBroken) {
         v.acts.push(A('손잡이 돌리기', { t: 'door', kind: 'handle' }, 0.3), A('두드리기', { t: 'door', kind: 'knock' }, 0.5), A('귀 대보기', { t: 'door', kind: 'listen' }, 0.5));
         if (day >= 3) v.acts.push(A('부수기', { t: 'doorBreak' }, 2, { warn: true }));
@@ -725,8 +725,8 @@ function objectView_(S, pid, z, o) {
     }
     case 'altar': {
       v.title = '제단';
-      if (R.type === 'offer') { v.desc = p.offered ? '이미 바쳤다. 제단은 조용하다.' : `문 옆에 작은 제단이 있다. 아무것도 놓여 있지 않은데, 무언가를 기다리는 것 같다.\n\n당신이 적은 것: 「${p.secret}」`; if (!p.offered) v.acts.push(A('가장 중요한 것을 바친다', { t: 'offer' }, 1, { warn: '되돌릴 수 없다' })); }
-      else { v.desc = p.memOffered ? `이미 바쳤다. 잃어버린 것: ${p.lost.join(', ') || '—'}` : '문 옆에 작은 제단이 있다. 손을 올리면 머릿속이 서늘해질 것 같다.'; if (!p.memOffered) v.acts.push(A('기억을 바친다', { t: 'offerMem' }, 1, { warn: '되돌릴 수 없다' })); }
+      if (R.type === 'offer') { v.desc = p.offered ? '이미 바쳤다. 제단은 조용하다.' : `문 옆에 작은 제단이 있다. 아무것도 놓여 있지 않은데, 무언가를 기다리는 것 같다.\n\n당신이 적은 것: 「${p.secret}」`; if (!p.offered) v.acts.push(A('가장 중요한 것을 바친다', { t: 'offer' }, 1, { warn: '되돌릴 수 없습니다' })); }
+      else { v.desc = p.memOffered ? `이미 바쳤다. 잃어버린 것: ${p.lost.join(', ') || '—'}` : '문 옆에 작은 제단이 있다. 손을 올리면 머릿속이 서늘해질 것 같다.'; if (!p.memOffered) v.acts.push(A('기억을 바친다', { t: 'offerMem' }, 1, { warn: '되돌릴 수 없습니다' })); }
       break;
     }
   }
@@ -734,9 +734,9 @@ function objectView_(S, pid, z, o) {
     const q = o.slice(7), cp = S.p[q];
     v.title = `${nameOf(S, pid, q)}의 시신`;
     v.desc = '움직이지 않는다. 아직 조금 따뜻하다.';
-    v.acts.push(A('업는다', { t: 'carryBody', q }, 1, { disabled: invFull(p) ? '소지품이 가득 찼다' : p.carrying ? '이미 누군가를 업고 있다' : null, note: `${r1(cp.kg)}kg · 소지품 한 칸` }));
+    v.acts.push(A('업는다', { t: 'carryBody', q }, 1, { disabled: invFull(p) ? '소지품이 가득 찼습니다' : p.carrying ? '이미 누군가를 업고 있습니다' : null, note: `${r1(cp.kg)}kg · 소지품 한 칸` }));
     v.acts.push(...corpseActs(S, pid, q));
-    v.items = cp.inv.map((iid) => ({ iid, name: itemName(S, iid, pid), act: A('가져간다', { t: 'take', from: 'corpse:' + q, iid }, 0.3, { disabled: invFull(p) ? '소지품이 가득 찼다' : null }) }));
+    v.items = cp.inv.map((iid) => ({ iid, name: itemName(S, iid, pid), act: A('가져간다', { t: 'take', from: 'corpse:' + q, iid }, 0.3, { disabled: invFull(p) ? '소지품이 가득 찼습니다' : null }) }));
   }
   return v;
 }
@@ -763,8 +763,8 @@ function weightOk(S, pid) {
 function corpseActs(S, pid, q) {
   const p = S.p[pid], cp = S.p[q], out = [];
   out.push(A('곁에 앉아 있기', { t: 'corpse', kind: 'stay', q }, 3), A('덮어주기', { t: 'corpse', kind: 'cover', q }, 1));
-  out.push(A('입을 맞춘다', { t: 'corpse', kind: 'kiss', q }, 1, { warn: '멘탈이 크게 깎인다' }));
-  out.push(A('관계를 갖는다', { t: 'corpse', kind: 'sex', q }, 5, { warn: '멘탈이 매우 크게 깎인다' }));
+  out.push(A('입을 맞춘다', { t: 'corpse', kind: 'kiss', q }, 1, { warn: '멘탈이 크게 깎입니다' }));
+  out.push(A('관계를 갖는다', { t: 'corpse', kind: 'sex', q }, 5, { warn: '멘탈이 매우 크게 깎입니다' }));
   // 자르기: 큰 날은 그대로, 작은 날(과도·메스 등)도 시신이라면 오래 걸려서 가능
   const big = hasK(S, p, (k) => k.cut), small = hasK(S, p, (k) => k.t === 'blade');
   const blade = big || small;
@@ -773,8 +773,8 @@ function corpseActs(S, pid, q) {
   if (S.room.type === 'blood') {
     const tool = hasK(S, p, (k) => !!k.ml);
     const atBasin = p.zone === 'door' && (cp.death.zone === 'door' || cp.death.zone === 'held');
-    if (cp.bloodLeft === undefined || cp.bloodLeft > 0) out.push(A('시신에서 피를 뽑는다', { t: 'drawCorpse', q, iid: tool }, 2, { disabled: !tool ? '뽑을 도구가 없다' : !atBasin ? '채혈 그릇(문 앞)까지 시신을 옮겨야 한다' : null, warn: '멘탈이 깎인다' }));
-    else out.push(A('시신에서 피를 뽑는다', { t: 'drawCorpse', q }, 2, { disabled: '더 이상 나오지 않는다' }));
+    if (cp.bloodLeft === undefined || cp.bloodLeft > 0) out.push(A('시신에서 피를 뽑는다', { t: 'drawCorpse', q, iid: tool }, 2, { disabled: !tool ? '뽑을 도구가 없습니다' : !atBasin ? '채혈 그릇(문 앞)까지 시신을 옮겨야 합니다' : null, warn: '멘탈이 깎입니다' }));
+    else out.push(A('시신에서 피를 뽑는다', { t: 'drawCorpse', q }, 2, { disabled: '더 이상 나오지 않습니다' }));
   }
   return out;
 }
@@ -790,7 +790,7 @@ function itemView_(S, pid, iid) {
   const partnerUsable = active(o2);
   const eatable = ['food', 'raw', 'drink'].includes(k.t);
   if (eatable) v.acts.push(A(k.t === 'drink' ? '마시기' : '먹기', { t: 'eat', iid }, 1));
-  if (it.k === 'meat') { v.acts.push(A('먹기 (1kg)', { t: 'eat', iid }, 3, { disabled: (p.meatToday || 0) >= C.MEAT_DAY ? '오늘은 더 넘어가지 않는다' : null })); v.desc = `${it.ofName}의 ${PARTS[it.part].n}. ${it.drained ? '핏물이 빠져 창백하다.' : '아직 피가 배어 나온다.'}${it.cooked ? ' 겉이 익었다.' : ''}`; }
+  if (it.k === 'meat') { v.acts.push(A('먹기 (1kg)', { t: 'eat', iid }, 3, { disabled: (p.meatToday || 0) >= C.MEAT_DAY ? '오늘은 더 먹을 수 없습니다' : null })); v.desc = `${it.ofName}의 ${PARTS[it.part].n}. ${it.drained ? '핏물이 빠져 창백하다.' : '아직 피가 배어 나온다.'}${it.cooked ? ' 겉이 익었다.' : ''}`; }
   if (it.k === 'body' && S.p[it.ofPid]) {
     v.desc = '축 늘어진 몸이 등에 무겁게 얹혀 있다. 움직일 때마다 힘이 빠진다.';
     v.acts.push(A('내려놓는다', { t: 'dropBody', iid }, 0.5));
@@ -798,18 +798,18 @@ function itemView_(S, pid, iid) {
     return v;
   }
   if (it.k === 'surgkit') {
-    const why = p.inner ? '내 배를 내가 열 수는 없다. 상대에게 건네야 한다.' : !active(o2) ? '수술할 사람이 없다.' : !o2.inner ? `${qn}에게는 수술이 필요 없어 보인다.` : (it.uses || 0) <= 0 ? '다 썼다.' : null;
+    const why = p.inner ? '내 배를 내가 열 수는 없습니다. 상대에게 건네야 합니다.' : !active(o2) ? '수술할 사람이 없습니다.' : !o2.inner ? `${qn}에게는 수술이 필요 없어 보입니다.` : (it.uses || 0) <= 0 ? '다 썼습니다.' : null;
     v.acts.push(A(`${josa(qn, '을')} 수술한다`, { t: 'surgery', iid }, 4, { warn: true, note: '1d10 · 4 이하 성공', disabled: why }));
   }
   if (it.k === 'pain') v.acts.push(A('한 알 먹기', { t: 'pill', iid }, 0.5));
-  if (it.k === 'sleepPill') v.acts.push(A('한 알 먹고 잠들기', { t: 'pill', iid }, 0.5), A('전부 삼키기', { t: 'pill', iid, all: true }, 0.5, { warn: '죽는다' }));
-  if (it.k === 'cig') v.acts.push(A('피우기', { t: 'smoke', iid }, 2, { disabled: (hasK(S, p, (kk, ii) => ii.k === 'lighter') || p.zone === 'kit') ? null : '불이 필요하다' }));
+  if (it.k === 'sleepPill') v.acts.push(A('한 알 먹고 잠들기', { t: 'pill', iid }, 0.5), A('전부 삼키기', { t: 'pill', iid, all: true }, 0.5, { warn: '죽습니다' }));
+  if (it.k === 'cig') v.acts.push(A('피우기', { t: 'smoke', iid }, 2, { disabled: (hasK(S, p, (kk, ii) => ii.k === 'lighter') || p.zone === 'kit') ? null : '불이 필요합니다' }));
   if (['lipbalm', 'perfume'].includes(it.k)) v.acts.push(A(it.k === 'lipbalm' ? '바르기' : '뿌리기', { t: 'misc', iid }, 0.5));
   if (it.k === 'paper') v.acts.push(A('글쓰기', { t: 'paper', iid, mode: '글을 썼다' }, 4), A('그림 그리기', { t: 'paper', iid, mode: '그림을 그렸다' }, 4), A('일기 쓰기', { t: 'paper', iid, mode: '일기를 썼다' }, 4));
   if (k.read) v.acts.push(A('읽기', { t: 'read', iid }, 3));
   const fire = hasK(S, p, (kk, ii) => ii.k === 'lighter') || p.zone === 'kit';
-  if (k.burn) v.acts.push(A('태우기', { t: 'burn', iid }, 2, { disabled: fire ? null : '불이 필요하다 (라이터, 부엌)' }));
-  if (it.k === 'candle') v.acts.push(A('불 붙이기', { t: 'candle', iid }, 1, { disabled: fire ? null : '불이 필요하다' }));
+  if (k.burn) v.acts.push(A('태우기', { t: 'burn', iid }, 2, { disabled: fire ? null : '불이 필요합니다 (라이터, 부엌)' }));
+  if (it.k === 'candle') v.acts.push(A('불 붙이기', { t: 'candle', iid }, 1, { disabled: fire ? null : '불이 필요합니다' }));
   if (it.k === 'vitamin') v.acts.push(A('한 알 먹기', { t: 'pill', iid }, 0.3));
   if (it.k === 'radio') v.acts.push(A('켜기', { t: 'radio' }, 2));
   if (it.k === 'camera') { if (active(o2)) v.acts.push(A(`${josa(qn, '을')} 찍는다`, { t: 'photo', iid, who: 'other' }, 1)); v.acts.push(A('나를 찍는다', { t: 'photo', iid, who: 'self' }, 1)); }
@@ -817,7 +817,7 @@ function itemView_(S, pid, iid) {
   if (it.k === 'cards' && active(o2) && !o2.sleep && !o2.broken && !o2.bound) v.acts.push(A(`${josa(qn, '과')} 카드 게임`, { t: 'cards' }, 4));
   if (it.k === 'sedative') { if (partnerUsable) v.acts.push(A(`${qn}에게 놓는다`, { t: 'usePartner', iid, verb: 'sedate' }, 0.5, { warn: true })); v.acts.push(A('스스로 맞고 잠든다', { t: 'pill', iid }, 0.5)); }
   if (it.k === 'phone') v.acts.push(A('화면 켜기', { t: 'phone' }, 1));
-  if (['kit', 'towel', 'bandage'].includes(it.k)) v.acts.push(A('나에게 쓰기', { t: 'med', iid, tgt: 'self' }, 2, { disabled: (it.k !== 'kit' && !p.bleed) ? '피가 나고 있지 않다' : null }));
+  if (['kit', 'towel', 'bandage'].includes(it.k)) v.acts.push(A('나에게 쓰기', { t: 'med', iid, tgt: 'self' }, 2, { disabled: (it.k !== 'kit' && !p.bleed) ? '피가 나고 있지 않습니다' : null }));
   if (k.t === 'gun' && !it.broken) {
     const ammo = hasK(S, p, (kk, ii) => ii.k === 'ammo' && ii.for === it.k);
     if (ammo && it.ammo <= 0) v.acts.push(A('장전하기', { t: 'load', iid }, 1));
@@ -840,17 +840,17 @@ function itemView_(S, pid, iid) {
   }
   if (k.t === 'bomb') {
     const light = hasK(S, p, (kk, ii) => ii.k === 'lighter');
-    const need = (k.fuse || k.fire) && !light ? '불이 필요하다' : null;
+    const need = (k.fuse || k.fire) && !light ? '불이 필요합니다' : null;
     if (k.pin || k.fuse) {
       const pre = k.pin ? '핀을 빼고' : '불을 붙이고';
-      v.acts.push(A(`${pre} 감싸 안는다`, { t: 'bomb', iid, mode: 'hold' }, 0.5, { warn: '죽는다', disabled: need }));
+      v.acts.push(A(`${pre} 감싸 안는다`, { t: 'bomb', iid, mode: 'hold' }, 0.5, { warn: '죽습니다', disabled: need }));
       v.acts.push(A(k.pin ? '핀만 뺀다' : '불만 붙인다', { t: 'bomb', iid, mode: 'pull' }, 0.5, { warn: true, disabled: need }));
       v.acts.push(A(`${pre} 던진다`, { t: 'bomb', iid, mode: 'throw' }, 0.5, { warn: true, disabled: need }));
       if (partnerUsable) v.acts.push(A(`${pre} ${qn}에게 던진다`, { t: 'bomb', iid, mode: 'throwAt' }, 0.5, { warn: true, disabled: need }));
     } else if (k.fire) {
       if (partnerUsable) v.acts.push(A(`불을 붙여 ${qn}에게 던진다`, { t: 'bomb', iid, mode: 'throwAt' }, 0.5, { warn: true, disabled: need }));
       v.acts.push(A('불을 붙여 바닥에 던진다', { t: 'bomb', iid, mode: 'throw' }, 0.5, { warn: true, disabled: need }));
-      v.acts.push(A('불을 붙이고 끌어안는다', { t: 'bomb', iid, mode: 'hold' }, 0.5, { warn: '죽는다', disabled: need }));
+      v.acts.push(A('불을 붙이고 끌어안는다', { t: 'bomb', iid, mode: 'hold' }, 0.5, { warn: '죽습니다', disabled: need }));
     } else if (k.flash) {
       if (partnerUsable) v.acts.push(A(`${qn} 쪽으로 던진다`, { t: 'bomb', iid, mode: 'throwAt' }, 0.5, { warn: true }));
       v.acts.push(A('바닥에 던진다', { t: 'bomb', iid, mode: 'throw' }, 0.5));
@@ -862,8 +862,8 @@ function itemView_(S, pid, iid) {
     const lbl = it.k === 'blanket' ? `${qn}에게 덮어준다` : eatable || it.k === 'meat' || it.k === 'candy' || it.k === 'pain' || it.k === 'vitamin' ? `${qn}에게 먹여준다` : it.k === 'kit' || it.k === 'towel' || it.k === 'bandage' ? `${qn}에게 쓴다` : `${qn}에게 발라/뿌려 준다`;
     v.acts.push(A(lbl, { t: 'usePartner', iid, verb: 'help' }, 1));
   }
-  if (partnerUsable) v.acts.push(A(`${qn}에게 넘긴다`, { t: 'give', iid }, 0.3, { disabled: invFull(o2) ? `${qn}의 손이 가득 찼다` : null }));
-  v.acts.push(A('버리기', { t: 'drop', iid }, 0.3, { note: k.reuse || k.t === 'gun' || k.t === 'blade' || k.t === 'blunt' || k.t === 'bind' || k.t === 'bomb' ? '거실 바닥에 남는다' : '사라진다' }));
+  if (partnerUsable) v.acts.push(A(`${qn}에게 넘긴다`, { t: 'give', iid }, 0.3, { disabled: invFull(o2) ? `${qn}의 손이 가득 찼습니다` : null }));
+  v.acts.push(A('버리기', { t: 'drop', iid }, 0.3, { note: k.reuse || k.t === 'gun' || k.t === 'blade' || k.t === 'blunt' || k.t === 'bind' || k.t === 'bomb' ? '거실 바닥에 남습니다' : '사라집니다' }));
   return v;
 }
 
@@ -875,7 +875,7 @@ function partnerView_(S, pid) {
   if (o2.away) { v.desc = o2.away === 'pit' ? '깨진 창문 밖으로 나갔다. 창틀 너머 하얀 곳 어디에도 보이지 않는다.' : o2.away === 'window' ? '깨진 창문 밖으로 나갔다. 창틀 너머 하얀 곳에 작게 보인다.' : '부서진 문 너머로 사라졌다. 문이 닫혔다.'; return v; }
   if (!o2.alive) {
     v.acts.push(A('시신 곁에 있기', { t: 'corpse', kind: 'stay', q }, 3));
-    const loot = o2.inv.map((iid) => A(`${itemName(S, iid, pid)} 가져가기`, { t: 'take', from: 'corpse:' + q, iid }, 0.3, { disabled: invFull(p) ? '소지품이 가득 찼다' : null }));
+    const loot = o2.inv.map((iid) => A(`${itemName(S, iid, pid)} 가져가기`, { t: 'take', from: 'corpse:' + q, iid }, 0.3, { disabled: invFull(p) ? '소지품이 가득 찼습니다' : null }));
     v.groups = [{ n: loot.length ? '소지품 뒤지기' : '소지품 뒤지기 — 아무것도 없다', acts: loot }];
     return v;
   }
@@ -886,7 +886,7 @@ function partnerView_(S, pid) {
     const it = S.it[iid], k = K[it.k] || {};
     if (['blade', 'blunt', 'gun'].includes(k.t) && !(k.t === 'gun' && it.broken)) atk.push(A(`${itemName(S, iid, pid)}(으)로 공격`, { t: 'attack', iid }, 0.5, { warn: true }));
   }
-  for (const iid of p.inv) give.push(A(`${itemName(S, iid, pid)} 넘기기`, { t: 'give', iid }, 0.3, { disabled: invFull(o2) ? '손이 가득 찼다' : null }));
+  for (const iid of p.inv) give.push(A(`${itemName(S, iid, pid)} 넘기기`, { t: 'give', iid }, 0.3, { disabled: invFull(o2) ? '손이 가득 찼습니다' : null }));
   if (o2.broken && !o2.calmed) {
     phys.push(A('말로 진정시킨다', { t: 'phys', kind: 'calm' }, 2, { note: '행운+멘탈 판정' }));
     phys.push(A('몸으로 제압한다', { t: 'phys', kind: 'subdue' }, 2, { note: '행운+체력 판정' }));
@@ -897,9 +897,9 @@ function partnerView_(S, pid) {
   phys.push(A('목 조르기', { t: 'phys', kind: 'strangle' }, 1, { warn: true, note: '대항 판정' }));
   phys.push(A('안기', { t: 'phys', kind: 'hug' }, 1));
   phys.push(A('키스', { t: 'phys', kind: 'kiss' }, 1));
-  if (S.w.f.refused && S.w.f.refused.by === q && S.w.f.refused.day === S.day && !o2.sleep) phys.push(A('억지로 한다', { t: 'phys', kind: 'force' }, 5, { warn: '신체 대항. 지면 내가 제압당한다', note: '거절당한 날에만' }));
+  if (S.w.f.refused && S.w.f.refused.by === q && S.w.f.refused.day === S.day && !o2.sleep) phys.push(A('억지로 한다', { t: 'phys', kind: 'force' }, 5, { warn: '신체 대항. 지면 내가 제압당합니다', note: '거절당한 날에만' }));
   if (p.carrying === q) phys.push(A('내려놓기', { t: 'putDown' }, 0.3));
-  else if (!p.carriedBy) phys.push(A('업기', { t: 'phys', kind: 'carry' }, 1, { note: legless(o2) ? '업으면 상대는 체력 소모 없이 같이 이동한다. 업은 사람은 조금씩 지친다' : '업은 채로 이동하면 같이 간다. 업은 사람은 조금씩 지친다' }));
+  else if (!p.carriedBy) phys.push(A('업기', { t: 'phys', kind: 'carry' }, 1, { note: legless(o2) ? '업으면 상대는 체력 소모 없이 같이 이동합니다. 업은 사람은 조금씩 지칩니다' : '업은 채로 이동하면 같이 갑니다. 업은 사람은 조금씩 지칩니다' }));
   if (o2.bleed > 0) {
     const med = hasK(S, p, (k, it) => ['towel', 'bandage', 'kit'].includes(it.k));
     if (med) phys.push(A('지혈하기', { t: 'med', iid: med, tgt: 'other' }, 2));
@@ -987,8 +987,8 @@ function handle(G, pid, a) {
   if (a.t === 'abandon') { if (S.phase !== 'end') { S.phase = 'abandoned'; } return; }
   if (a.t === 'tick') { if (S.scene && G.now >= S.scene.until) resolveScene(G); advance(G); reqTimeout(G); idleEvent(G); return; }
   if (S.phase !== 'play') return;
-  if (S.freeze && S.freeze.r && S.freeze.r.offline) return (G.err = '상대를 기다리는 중이다. 시간이 멈춰 있다.');
-  if (S.scene && !['respond', 'feel', 'inspect', 'lie'].includes(a.t)) return (G.err = '지금은 다른 것을 할 수 없다.');
+  if (S.freeze && S.freeze.r && S.freeze.r.offline) return (G.err = '상대를 기다리는 중입니다. 시간이 멈춰 있습니다.');
+  if (S.scene && !['respond', 'feel', 'inspect', 'lie'].includes(a.t)) return (G.err = '지금은 다른 것을 할 수 없습니다.');
   advance(G); reqTimeout(G);
   if (S.phase !== 'play') return;
 
@@ -1005,12 +1005,12 @@ function handle(G, pid, a) {
 
   if (ITEM_ACTS.has(a.t)) S.lastAct = G.now; // 이동·대화는 해당 없음
   G.slow = !!(p && ITEM_ACTS.has(a.t) && handless(p));
-  if (!active(p)) return (G.err = '이제 행동할 수 없다.');
-  if (blockedAct(S, a)) return (G.err = '이 판의 수위에서는 할 수 없다.');
+  if (!active(p)) return (G.err = '이제 행동할 수 없습니다.');
+  if (blockedAct(S, a)) return (G.err = '이 판의 수위에서는 할 수 없습니다.');
   if (p.away && p.broken) return (G.err = '정신이 무너져 움직일 수 없다. 그 자리에 주저앉았다.');
   if (p.away && !(p.away === 'pit' && a.t === 'med' && a.tgt === 'self')) return awayAct(G, pid, a);
   if (p.bound) return (G.err = '묶여 있어 움직일 수 없다.');
-  if (p.broken) return (G.err = '정신이 무너져 행동을 고를 수 없다.');
+  if (p.broken) return (G.err = '정신이 무너져 행동을 고를 수 없습니다.');
   if (p.subdued && p.subdued.hold) {
     if (heldBy(S, p)) {
       if (a.t === 'shakeOff') { // 붙잡힐 때마다 딱 한 번. 신체 대항, 실패하면 체력이 깎인다
@@ -1025,7 +1025,7 @@ function handle(G, pid, a) {
     p.subdued = null;
   }
   if (p.sleep) return (G.err = '자는 중이다.');
-  if (S.req && S.req.from === pid && ['usePartner', 'sexAsk'].includes(a.t)) return (G.err = '상대의 대응을 기다리는 중이다.');
+  if (S.req && S.req.from === pid && ['usePartner', 'sexAsk'].includes(a.t)) return (G.err = '상대의 대응을 기다리는 중입니다.');
 
   const q = other(pid), o2 = S.p[q];
   const me = p.name;
@@ -1049,7 +1049,7 @@ function handle(G, pid, a) {
     case 'release': { const t = S.p[other(pid)]; if (t && t.subdued && t.subdued.hold && t.subdued.by === pid) { t.subdued = null; G.log(`${josa(me, '이')} ${josa(t.name, '을')} 놓아주었다.`); } return spend(G, 0.3); }
     case 'putDown': { const c = S.p[p.carrying]; if (c) { c.carriedBy = null; G.log(`${josa(me, '이')} ${josa(c.name, '을')} 내려놓았다.`); } p.carrying = null; return spend(G, 0.3); }
     case 'take': {
-      if (invFull(p)) return (G.err = '소지품이 가득 찼다.');
+      if (invFull(p)) return (G.err = '소지품이 가득 찼습니다.');
       let list;
       if (a.from.startsWith('corpse:')) list = S.p[a.from.slice(7)].inv; else list = S.w[a.from];
       const i = list.indexOf(a.iid); if (i < 0) return (G.err = '이미 없다.');
@@ -1162,7 +1162,7 @@ function handle(G, pid, a) {
     case 'doorBreak': return doorBreak(G, pid);
     case 'exitDoor': {
       if (S.room.type === 'weight') {
-        if (!weightOk(S, pid)) return (G.err = '숫자가 맞지 않는다.');
+        if (!weightOk(S, pid)) return (G.err = '숫자가 맞지 않습니다.');
         const cq = p.carrying; const c = cq && S.p[cq];
         if (c && active(c) && c.carriedBy === pid) { unCarry(S, pid); exitDoor(G, cq); }
         return exitDoor(G, pid);
@@ -1212,7 +1212,7 @@ function handle(G, pid, a) {
     case 'cutCorpse': { if (a.slow) spend(G, 5); return cutScene(G, pid, a.q, a.part, a.iid, true); }
     case 'carryBody': {
       const cp = S.p[a.q]; if (!cp || cp.alive || cp.death.zone === 'held' || cp.out) return;
-      if (invFull(p)) return (G.err = '소지품이 가득 찼다.');
+      if (invFull(p)) return (G.err = '소지품이 가득 찼습니다.');
       if (p.carrying) return (G.err = '이미 누군가를 업고 있다.');
       cp.death.zone = 'held'; cp.heldBy = pid;
       p.inv.push(newItem(S, 'body', { ofPid: a.q }));
@@ -1477,7 +1477,7 @@ function eatTable(G, pid, iid) {
 function cookMany(G, pid, iids) {
   const S = G.S, p = S.p[pid];
   iids = [...new Set(iids || [])].filter((i) => p.inv.includes(i) && (K[S.it[i]?.k]?.t === 'raw' || K[S.it[i]?.k]?.ing)).slice(0, 3);
-  if (!iids.length) return (G.err = '재료를 골라라.');
+  if (!iids.length) return (G.err = '재료를 골라 주세요.');
   const kinds = iids.map((i) => S.it[i].k).sort();
   const onlyRamen = kinds.every((k) => k === 'ramen');
   if (!onlyRamen && !hasK(S, p, (k) => k.t === 'blade')) return (G.err = '재료를 손질할 칼이 필요하다.');
@@ -1610,7 +1610,7 @@ function usePartner(G, pid, a) {
     if (harm) return applyHarm(G, pid, q, a.iid, a.verb, a.part || randPart(t));
     return applyHelp(G, pid, q, a.iid);
   }
-  if (S.req) return (G.err = '이미 다른 요청이 대기 중이다.');
+  if (S.req) return (G.err = '이미 다른 요청이 대기 중입니다.');
   S.req = { id: 'r' + now36(G), from: pid, to: q, kind: harm ? 'harm' : 'help', iid: a.iid, verb: a.verb, until: G.now + REQ_SEC * 1000 };
   G.priv(pid, `${t.name}의 반응을 기다린다…`);
 }
