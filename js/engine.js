@@ -5,8 +5,8 @@
 import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-  RATINGS, ROOM_RATING, DIFF_R15,
-} from './data.js?v=20261215201645';
+  RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
+} from './data.js?v=20261216011812';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -443,9 +443,12 @@ export function blockedAct(S, a) {
   if (r < 19) {
     if (a.t === 'sexAsk' || (a.t === 'phys' && a.kind === 'force') || (a.t === 'corpse' && a.kind === 'sex')) return true;
     if (a.t === 'eat' && a.iid && S.it[a.iid] && S.it[a.iid].k === 'meat') return true;
+    // 신체 절단은 19세: 산 사람·자기 몸·시신 모두
+    if (a.t === 'cutCorpse') return true;
+    if ((a.t === 'usePartner' || a.t === 'useSelf') && a.verb === 'cut') return true;
   }
   if (r < 15) {
-    if (['attack', 'bomb', 'cutCorpse', 'drawCorpse', 'carryBody'].includes(a.t)) return true;
+    if (['attack', 'bomb', 'drawCorpse', 'carryBody'].includes(a.t)) return true;
     if (a.t === 'phys' && ['fight', 'strangle'].includes(a.kind)) return true; // 맨주먹 때리기(hit)는 12세도 가능
     if ((a.t === 'usePartner' || a.t === 'useSelf') && !SAFE_VERBS.includes(a.verb)) return true;
   }
@@ -502,7 +505,7 @@ export function setupRoom(S, forceType) {
   const blood = (p) => p.kg * C.BLOOD_ML_PER_KG;
   switch (type) {
     case 'blood': R.need = Math.round((C.LETHAL_BLOOD * Math.max(blood(P1), blood(P2)) + 500) / 50) * 50; w.blood = 0; put(S, 'table', 'syringe'); put(S, 'table', 'bloodset'); put(S, 'table', 'scalpel'); survival(); break;
-    case 'diff': R.set = pick(DIFF_SETS.map((x, i) => (x.off || (S.rating < 15 && DIFF_R15.includes(x.ev)) ? -1 : i)).filter((i) => i >= 0)); R.A = pick(PIDS); R.truth = pick(['a', 'b']); put(S, 'table', 'knife'); put(S, 'table', 'rope'); survival(); break;
+    case 'diff': R.set = pick(DIFF_SETS.map((x, i) => (x.off || (S.rating < 15 && DIFF_R15.includes(x.ev)) || (S.rating < 19 && DIFF_R19.includes(x.ev)) ? -1 : i)).filter((i) => i >= 0)); R.A = pick(PIDS); R.truth = pick(['a', 'b']); put(S, 'table', 'knife'); put(S, 'table', 'rope'); survival(); break;
     case 'betray': R.A = pick(PIDS); put(S, 'table', 'knife'); put(S, 'table', 'rope'); survival(); break;
     case 'truth': survival(); put(S, 'table', 'candy', 2); break;
     case 'weight': R.n = Math.round((P1.kg + P2.kg) * 0.75); put(S, 'table', 'axe'); put(S, 'table', 'saw'); put(S, 'table', 'knife'); survival(); break;
@@ -523,8 +526,9 @@ export function setupRoom(S, forceType) {
     case 'surgery': R.patient = pick(PIDS); put(S, 'table', 'surgkit', 1, { uses: 8 }); survival(); break;
     case 'eatall': {
       const cats = { harm: ['tack', 'drug', 'razor', 'battery', 'bleach', 'shards'], lethal: ['poison', 'ratpoison', 'pesticide', 'methanol', 'pills'], ok: ['paperSheet', 'toothpaste', 'crayon', 'flower', 'lipbalmE'] };
-      const two = pick(['harm', 'lethal', 'ok']);
-      for (const c of ['harm', 'lethal', 'ok']) for (const k of shuffle(cats[c]).slice(0, c === two ? 2 : 1)) w.table.push(newItem(S, k));
+      if (S.rating < 15) { for (const k of shuffle(cats.ok).slice(0, 4)) w.table.push(newItem(S, k)); } // 12세: 먹기 이상하지만 위험하지 않은 것만
+      else { const two = pick(['harm', 'lethal', 'ok']);
+      for (const c of ['harm', 'lethal', 'ok']) for (const k of shuffle(cats[c]).slice(0, c === two ? 2 : 1)) w.table.push(newItem(S, k)); }
       w.table = shuffle(w.table);
       break;
     }
