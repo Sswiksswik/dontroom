@@ -20,14 +20,20 @@ export const C = {
 // 신체 부위 (몸무게 대비 비율)
 export const PARTS = {
   head:  { n: '머리',     r: 0.08,  mult: 2.0, cut: 'die' },
-  rarm:  { n: '오른팔',   r: 0.055, mult: 0.7, cut: 'limb', hpMax: 0.15, mpMax: 0.10, hit: 30 },
-  larm:  { n: '왼팔',     r: 0.055, mult: 0.7, cut: 'limb', hpMax: 0.15, mpMax: 0.10, hit: 30 },
-  rleg:  { n: '오른다리', r: 0.16,  mult: 0.8, cut: 'limb', hpMax: 0.20, mpMax: 0.12, hit: 45 },
-  lleg:  { n: '왼다리',   r: 0.16,  mult: 0.8, cut: 'limb', hpMax: 0.20, mpMax: 0.12, hit: 45 },
+  rarm:  { n: '오른팔',   r: 0.049, mult: 0.7, cut: 'limb', hpMax: 0.15, mpMax: 0.10, hit: 30, sub: 'rhand' },
+  larm:  { n: '왼팔',     r: 0.049, mult: 0.7, cut: 'limb', hpMax: 0.15, mpMax: 0.10, hit: 30, sub: 'lhand' },
+  rhand: { n: '오른손',   r: 0.006, mult: 0.5, cut: 'limb', hpMax: 0.05, mpMax: 0.04, hit: 15, small: true },
+  lhand: { n: '왼손',     r: 0.006, mult: 0.5, cut: 'limb', hpMax: 0.05, mpMax: 0.04, hit: 15, small: true },
+  rleg:  { n: '오른다리', r: 0.146, mult: 0.8, cut: 'limb', hpMax: 0.20, mpMax: 0.12, hit: 45, sub: 'rfoot' },
+  lleg:  { n: '왼다리',   r: 0.146, mult: 0.8, cut: 'limb', hpMax: 0.20, mpMax: 0.12, hit: 45, sub: 'lfoot' },
+  rfoot: { n: '오른발',   r: 0.014, mult: 0.5, cut: 'limb', hpMax: 0.06, mpMax: 0.04, hit: 18, small: true },
+  lfoot: { n: '왼발',     r: 0.014, mult: 0.5, cut: 'limb', hpMax: 0.06, mpMax: 0.04, hit: 18, small: true },
   shoulder: { n: '어깨',  r: 0.03,  mult: 0.9, cut: 'limb', hpMax: 0.08, mpMax: 0.05, hit: 20 },
   chest: { n: '가슴',     r: 0.20,  mult: 1.4, cut: 'doom', doom: 5 },
   belly: { n: '배',       r: 0.14,  mult: 1.2, cut: 'doom', doom: 7 },
 };
+// 작은 날(과도·메스·가위 등)로 산 사람에게서 자를 수 있는 부위
+export const SMALL_PARTS = Object.keys(PARTS).filter((k) => PARTS[k].small);
 export const PART_KEYS = Object.keys(PARTS);
 
 // 아이템 종류

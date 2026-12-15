@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215144335';
-import * as E from './engine.js?v=20261215144335';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, catOf, CAT_NAME } from './data.js?v=20261215144335';
-import * as MUS from './music.js?v=20261215144335';
-import { buildEndings } from './endings.js?v=20261215144335';
-import * as SND from './sound.js?v=20261215144335';
+import { Net } from './net.js?v=20261215145354';
+import * as E from './engine.js?v=20261215145354';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, catOf, CAT_NAME } from './data.js?v=20261215145354';
+import * as MUS from './music.js?v=20261215145354';
+import { buildEndings } from './endings.js?v=20261215145354';
+import * as SND from './sound.js?v=20261215145354';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -66,6 +66,7 @@ function enter(code, seat) {
   U.net.presence(code, U.pid);
   U.net.watchPresence(code, (o) => { U.online = o; renderHeader(); });
   U.net.watchTyping(code, (t) => { U.typing = t; renderTyping(); });
+  U.av = {}; U.net.watchAvatars(code, (v) => { U.av = v || {}; if (U.S && U.S.phase === 'play' && $('#status')) try { renderStatus(); renderView(); } catch {} });
   setInterval(loop, 500);
   setupRp();
 }
@@ -201,6 +202,10 @@ function renderProfile() {
       <div><div class="vtitle">캐릭터</div><div class="sub">방에 갇힐 사람. 상대도 이걸 보게 된다.</div></div>
       <div class="card stack" id="tplBox"></div>
       <div class="card stack">
+        <div class="field"><label>사진 <small class="muted">(선택 · 없으면 이름 첫 글자)</small></label>
+          <div class="photoRow"><div id="pPhotoPrev">${d.avatar ? `<div class="av big img"><img src="${d.avatar}" alt=""></div>` : `<div class="av big">${esc((d.pName || '?')[0])}</div>`}</div>
+          <label class="mini" style="cursor:pointer">사진 고르기<input id="pPhoto" type="file" accept="image/*" hidden></label>
+          ${d.avatar ? `<button type="button" class="mini" data-k="${hk('main', () => { U.draft.avatar = null; U.mainKey = null; renderProfile(); })}">빼기</button>` : ''}</div></div>
         <div class="field"><label>이름</label><div class="inrow"><input id="pName" placeholder="예: 서윤" value="${esc(d.pName || '')}"><button type="button" class="mini" data-k="${hk('main', randName)}">무작위</button></div></div>
 
         <div class="row2">${f('pAge', '나이 (성인)', '20 이상', 'number', 'min="20" max="99" inputmode="numeric"')}${f('pJob', '직업', '예: 편의점 알바')}</div>
@@ -214,6 +219,10 @@ function renderProfile() {
     </div>`;
     $('#main').addEventListener('input', (e) => { if (e.target.id) U.draft[e.target.id] = e.target.value; });
     renderStats(); renderRelBox(); renderTpl();
+    $('#pPhoto').onchange = async (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      try { U.draft.avatar = await shrinkPhoto(f); TPL_F.forEach((k) => { const el = $('#' + k); if (el) U.draft[k] = el.value; }); U.mainKey = null; renderProfile(); } catch (err) { toast(err.message); }
+    };
   });
 }
 // ── 캐릭터 템플릿: 이 기기(브라우저)에 저장, 다음 판에 불러오기 ──
@@ -222,7 +231,7 @@ function tplList() { try { return JSON.parse(localStorage.getItem(TPL_KEY) || '[
 function tplSet(a) { try { localStorage.setItem(TPL_KEY, JSON.stringify(a.slice(0, 12))); return true; } catch { return false; } }
 function tplCur() {
   const t = {}; TPL_F.forEach((k) => { t[k] = ($('#' + k)?.value || '').trim(); });
-  t.hp = U.prof.hp; t.mp = U.prof.mp; t.lk = U.prof.lk; return t;
+  t.hp = U.prof.hp; t.mp = U.prof.mp; t.lk = U.prof.lk; t.avatar = U.draft.avatar || null; return t;
 }
 function tplSave(t, quiet) {
   if (!t.pName) { if (!quiet) toast('이름부터 적어라.'); return; }
@@ -233,7 +242,7 @@ function tplSave(t, quiet) {
 function tplLoad(t) {
   TPL_F.forEach((k) => { const el = $('#' + k); if (el) el.value = t[k] ?? ''; U.draft[k] = t[k] ?? ''; });
   if (t.hp + t.mp + t.lk === 20) { U.prof.hp = t.hp; U.prof.mp = t.mp; U.prof.lk = t.lk; }
-  renderStats(); toast(`'${t.pName}' 불러옴`);
+  U.draft.avatar = t.avatar || null; U.mainKey = null; renderProfile(); toast(`'${t.pName}' 불러옴`);
 }
 function renderTpl() {
   resetH('tpl');
@@ -272,7 +281,8 @@ async function submitProfile(el) {
   el.disabled = true;
   tplSave(tplCur(), true);
   const r = await U.net.act(U.code, U.pid, { t: 'profile', d });
-  if (r.err) { toast(r.err); el.disabled = false; }
+  if (r.err) { toast(r.err); el.disabled = false; return; }
+  try { await U.net.setAvatar(U.code, U.pid, U.draft.avatar || null); } catch {}
 }
 function renderWaitProfile() {
   setChrome(false);
@@ -403,14 +413,33 @@ function statusTags(p) {
   if (p.sleep) t.push('잠'); if (p.bound) t.push('묶임'); if (p.broken) t.push('붕괴'); if (p.bleed > 0) t.push('출혈'); if (p.inner) t.push('내출혈');
   return t.join(' · ');
 }
+// 프로필 사진: 있으면 사진, 없으면 이름 첫 글자
+function avHtml(pid, name) {
+  const src = U.av && U.av[pid];
+  return src && /^data:image\/(jpeg|png|webp);base64,/.test(src) ? `<div class="av img"><img src="${src}" alt=""></div>` : `<div class="av">${esc((name || '?')[0])}</div>`;
+}
+// 고른 사진을 96×96 정사각형 JPEG로 줄인다 (약 3~6KB)
+function shrinkPhoto(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const n = 96, c = document.createElement('canvas'); c.width = c.height = n;
+      const sz = Math.min(img.width, img.height), sx = (img.width - sz) / 2, sy = (img.height - sz) / 2;
+      c.getContext('2d').drawImage(img, sx, sy, sz, sz, 0, 0, n, n);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이미지를 읽을 수 없다.')); };
+    img.src = url;
+  });
+}
 function renderStatus() {
   resetH('st');
   const p = me(), o = pt(), S = U.S;
   const bars = (x) => `<div class="bar"><i style="width:${Math.max(0, x.hp / x.hpMax * 100)}%"></i></div><div class="bar mp"><i style="width:${Math.max(0, x.mp / x.mpMax * 100)}%"></i></div>`;
   const nums = (x) => `<div class="bnum">체${x.hp} · 멘${x.mp}</div>`;
   $('#status').innerHTML = `
-    <div class="chip" data-k="${hk('st', openSelf)}"><div class="av">${esc(nm(U.pid)[0] || '?')}</div><div class="info"><div class="nm">${esc(nm(U.pid))} <span class="tags">${statusTags(p)}</span></div>${bars(p)}${nums(p)}</div></div>
-    <div class="chip o" data-k="${hk('st', openPartner)}"><div class="av">${esc(nm(E.other(U.pid))[0] || '?')}</div><div class="info"><div class="nm">${esc(nm(E.other(U.pid)))} <span class="tags">${statusTags(o)}</span></div>
+    <div class="chip" data-k="${hk('st', openSelf)}">${avHtml(U.pid, nm(U.pid))}<div class="info"><div class="nm">${esc(nm(U.pid))} <span class="tags">${statusTags(p)}</span></div>${bars(p)}${nums(p)}</div></div>
+    <div class="chip o" data-k="${hk('st', openPartner)}">${avHtml(E.other(U.pid), nm(E.other(U.pid)))}<div class="info"><div class="nm">${esc(nm(E.other(U.pid)))} <span class="tags">${statusTags(o)}</span></div>
       ${S.opts.showStats ? bars(o) + nums(o) : `<div class="desc">${esc(E.describePartner(S, U.pid).replace(/위치: .*/, ''))}</div>`}</div></div>`;
 }
 function setTab(id) {
@@ -547,9 +576,14 @@ function renderMap() {
   const label = (z) => { const d = Z[z]; const sub = z === 'door' ? (S.w.open ? '열림' : S.room.type === 'weight' ? '체중계' : '') : ''; return `<text class="zl ${z === 'door' && S.w.open ? 'open' : ''}" x="${d.lx}" y="${d.ly}">${d.n}</text>${sub ? `<text class="zs" x="${d.lx}" y="${d.ly + 4.2}">${sub}</text>` : ''}`; };
   const dots = (z) => {
     const d = Z[z]; const out = []; let i = 0;
-    const put = (cls, ch) => { const x = d.lx - 4 + i * 5.2, y = d.ly + (z === 'door' ? 5.2 : 7); out.push(`<g class="pd ${cls}"><circle cx="${x}" cy="${y}" r="2.3"/><text x="${x}" y="${y + 0.9}">${esc(ch)}</text></g>`); i++; };
-    if (E.active(p) && p.zone === z) put('me', nm(U.pid)[0]);
-    if (o && E.active(o) && o.zone === z) put('you', nm(q)[0]);
+    const put = (cls, ch, pid) => {
+      const x = d.lx - 4 + i * 5.2, y = d.ly + (z === 'door' ? 5.2 : 7), src = pid && U.av && U.av[pid];
+      if (src && /^data:image\//.test(src)) out.push(`<g class="pd ${cls}"><clipPath id="cp-${z}-${i}"><circle cx="${x}" cy="${y}" r="2.3"/></clipPath><circle cx="${x}" cy="${y}" r="2.3"/><image href="${src}" x="${x - 2.3}" y="${y - 2.3}" width="4.6" height="4.6" clip-path="url(#cp-${z}-${i})" preserveAspectRatio="xMidYMid slice"/></g>`);
+      else out.push(`<g class="pd ${cls}"><circle cx="${x}" cy="${y}" r="2.3"/><text x="${x}" y="${y + 0.9}">${esc(ch)}</text></g>`);
+      i++;
+    };
+    if (E.active(p) && p.zone === z) put('me', nm(U.pid)[0], U.pid);
+    if (o && E.active(o) && o.zone === z) put('you', nm(q)[0], q);
     for (const x of E.PIDS) { const pp = S.p[x]; if (pp && !pp.alive && pp.death?.zone === z) put('dead', '✕'); }
     return out.join('');
   };
@@ -691,7 +725,7 @@ function pickPart(a, cb) {
   const t = U.S.p[tgtPid];
   openSheet(() => {
     resetH('sa');
-    const parts = PART_KEYS.filter((k) => !t.cut[k]);
+    const parts = PART_KEYS.filter((k) => !t.cut[k] && (!a.smallOnly || PARTS[k].small));
     const info = (k) => {
       const P = PARTS[k];
       if (a.cut) return P.cut === 'die' ? '즉사' : P.cut === 'doom' ? `${P.doom}분 뒤 사망` : `약 ${Math.max(1, Math.round(t.kg0 * P.r))}kg · 최대 체력 감소`;
@@ -722,7 +756,7 @@ function renderModal() {
     else {
       const verbN = { stab: '찌르려', hit: '내려치려', shoot: '쏘려', strangle: '목을 조르려', cut: '몸을 자르려', draw: '피를 뽑으려', sedate: '주사를 놓으려' }[r.verb] || '쓰려';
       if (U.pickAccept) {
-        const t = p; const parts = PART_KEYS.filter((k) => !t.cut[k]);
+        const t = p; const rk = U.S.it[r.iid] && K[U.S.it[r.iid].k]; const smallOnly = r.verb === 'cut' && rk && !rk.cut; const parts = PART_KEYS.filter((k) => !t.cut[k] && (!smallOnly || PARTS[k].small));
         html = `<div class="mt">어디를 내줄까</div>${cd}${parts.map((k) => `<button class="btn act" data-k="${hk('md', () => { U.pickAccept = false; send('accept', k); })}"><span class="lbl">${PARTS[k].n}</span></button>`).join('')}`;
       } else html = `<div class="mt">${esc(E.josa(fromN, '이'))} ${esc(itn)}(으)로 당신을 ${verbN} 한다.</div>${cd}
         <button class="btn" data-k="${hk('md', () => { if (r.verb === 'draw' || r.verb === 'sedate') send('accept'); else { U.pickAccept = true; renderModal(); } })}">받아들인다</button>

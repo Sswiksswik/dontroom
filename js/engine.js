@@ -3,9 +3,9 @@
 // 상태는 순수 JSON (Firebase 저장용). 배열이 비면 Firebase가 지우므로 norm()으로 복구한다.
 
 import {
-  K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
+  K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215144335';
+} from './data.js?v=20261215145354';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -789,6 +789,10 @@ export function itemView(S, pid, iid) {
     if (k.cut) {
       if (partnerUsable) v.acts.push(A(`${qn}의 신체를 자른다`, { t: 'usePartner', iid, verb: 'cut' }, 3, { warn: true, needPart: incap(o2), cut: true }));
       v.acts.push(A('내 신체를 자른다', { t: 'useSelf', iid, verb: 'cut' }, 3, { warn: true, needPart: true, cut: true }));
+    } else if (k.t === 'blade') {
+      const left = (pp) => SMALL_PARTS.some((x) => !pp.cut[x]);
+      if (partnerUsable && left(o2)) v.acts.push(A(`${qn}의 손·발을 자른다`, { t: 'usePartner', iid, verb: 'cut' }, 3, { warn: true, needPart: incap(o2), cut: true, smallOnly: true }));
+      if (left(p)) v.acts.push(A('내 손·발을 자른다', { t: 'useSelf', iid, verb: 'cut' }, 3, { warn: true, needPart: true, cut: true, smallOnly: true }));
     }
   }
   if (k.t === 'bomb') {
@@ -893,7 +897,7 @@ export function reduce(S0, pid, a, now) {
   return { S: JSON.parse(JSON.stringify(G.S)), logs: G.logs, err: G.err };
 }
 
-function spend(G, m) { G.S.spent += m; advance(G); }
+function spend(G, m) { G.S.spent += m * (G.slow ? 2 : 1); advance(G); }
 
 function handle(G, pid, a) {
   const S = G.S, p = S.p[pid];
@@ -945,6 +949,7 @@ function handle(G, pid, a) {
   if (a.t === 'said') { if (a.kind === 'love' && S.room.type === 'love' && active(p)) { S.w.f.love = S.w.f.love || {}; if (!S.w.f.love[pid]) { S.w.f.love[pid] = 1; checkCond(G); } } return; }
 
   if (ITEM_ACTS.has(a.t)) S.lastAct = G.now; // 이동·대화는 해당 없음
+  G.slow = !!(p && ITEM_ACTS.has(a.t) && handless(p));
   if (!active(p)) return (G.err = '이제 행동할 수 없다.');
   if (p.away && p.broken) return (G.err = '정신이 무너져 움직일 수 없다. 그 자리에 주저앉았다.');
   if (p.away) return awayAct(G, pid, a);
@@ -961,9 +966,11 @@ function handle(G, pid, a) {
       if (p.zone === a.z) return;
       if (p.carriedBy) unCarry(S, pid);
       if (p.onScale) p.onScale = false;
-      const legs = legsLost(p);
-      if (legs === 1) { hurt(G, pid, 3, { cause: 'bleed' }); G.priv(pid, '한쪽 다리로 몸을 끌었다.'); }
-      if (legs >= 2) { hurt(G, pid, 12, { cause: 'bleed' }); G.priv(pid, '두 팔로 바닥을 기었다. 상처가 쓸린다.'); }
+      const legs = legsLost(p), feet = feetOnlyLost(p);
+      if (legs === 1) { hurt(G, pid, 3 + feet, { cause: 'bleed' }); G.priv(pid, '한쪽 다리로 몸을 끌었다.'); }
+      else if (legs >= 2) { hurt(G, pid, 12, { cause: 'bleed' }); G.priv(pid, '두 팔로 바닥을 기었다. 상처가 쓸린다.'); }
+      else if (feet === 1) { hurt(G, pid, 1, { cause: 'bleed' }); G.priv(pid, '발 하나 없이 절뚝이며 걸었다.'); }
+      else if (feet >= 2) { hurt(G, pid, 4, { cause: 'bleed' }); G.priv(pid, '발목으로 바닥을 디뎠다. 걸음마다 상처가 짓눌린다.'); }
       if (!p.alive) return;
       p.zone = a.z;
       if (p.carrying) { const c = S.p[p.carrying]; if (active(c) && c.carriedBy === pid) c.zone = a.z; else p.carrying = null; }
@@ -1306,6 +1313,10 @@ function maybeEndDay(G) {
 
 export const legsLost = (p) => (p.cut ? (p.cut.lleg ? 1 : 0) + (p.cut.rleg ? 1 : 0) : 0);
 export const legless = (p) => legsLost(p) > 0;
+// 다리는 붙어 있는데 발만 없는 쪽 수
+export const feetOnlyLost = (p) => (p.cut ? (p.cut.lfoot && !p.cut.lleg ? 1 : 0) + (p.cut.rfoot && !p.cut.rleg ? 1 : 0) : 0);
+// 양손이 다 없으면(손이든 팔이든) 물건 다루는 데 시간이 두 배
+export const handless = (p) => !!(p.cut && p.cut.lhand && p.cut.rhand);
 function removeItem(S, p, iid) { const i = p.inv.indexOf(iid); if (i >= 0) p.inv.splice(i, 1); delete S.it[iid]; }
 
 function dropBody(G, pid, iid) {
@@ -1591,7 +1602,10 @@ function applyHarm(G, from, to, iid, verb, part) {
   const S = G.S, f = S.p[from], t = S.p[to], it = S.it[iid]; if (!it) return;
   const k = K[it.k] || {};
   if (S.w.useSet.includes(iid)) S.w.used[iid] = to;
-  if (verb === 'cut') return cutScene(G, from, to, part, iid);
+  if (verb === 'cut') {
+    if (!kOf(S, iid).cut && !PARTS[part]?.small) { part = pick(SMALL_PARTS.filter((x) => !S.p[to].cut[x])); if (!part) return; } // 작은 날은 손·발만
+    return cutScene(G, from, to, part, iid);
+  }
   if (verb === 'sedate') { removeFromInv(S.p[from], iid); delete S.it[iid]; G.log(`${josa(f.name, '이')} ${t.name}에게 주사를 놓았다.`); sedate(G, from, to); return spend(G, 0.5); }
   if (verb === 'draw') return drawFrom(G, from, to, iid);
   return weaponHit(G, from, to, iid, verb, part);
@@ -1631,7 +1645,11 @@ function useSelf(G, pid, a) {
   const S = G.S, p = S.p[pid];
   if (!p.inv.includes(a.iid)) return;
   if (S.w.useSet.includes(a.iid)) S.w.used[a.iid] = pid;
-  if (a.verb === 'cut') return cutScene(G, pid, pid, a.part || randPart(p), a.iid);
+  if (a.verb === 'cut') {
+    let part = a.part || randPart(p);
+    if (!kOf(S, a.iid).cut && !PARTS[part]?.small) { part = pick(SMALL_PARTS.filter((x) => !p.cut[x])); if (!part) return; }
+    return cutScene(G, pid, pid, part, a.iid);
+  }
   return weaponHit(G, pid, pid, a.iid, a.verb, a.part);
 }
 function attack(G, pid, iid) {
@@ -1656,12 +1674,13 @@ function cutPart(G, from, to, part, iid, corpse) {
   if (!part || t.cut[part]) part = PART_KEYS.find((k) => !t.cut[k]); if (!part) return;
   const P = PARTS[part];
   t.cut[part] = 1;
-  const kgExact = t.kg0 * P.r;
+  const withSub = P.sub && !t.cut[P.sub]; if (withSub) t.cut[P.sub] = 1; // 팔과 함께 손도, 다리와 함께 발도 떨어진다
+  const kgExact = t.kg0 * (P.r + (withSub ? PARTS[P.sub].r : 0));
   t.kg = r1(t.kg - kgExact);
   const meat = newItem(S, 'meat', { ofName: t.name, ofPid: to, part, kg: Math.max(1, Math.round(kgExact)), blood: Math.round(kgExact * C.BLOOD_ML_PER_KG), age: 0 });
   if (invFull(f)) S.w.floor.push(meat); else f.inv.push(meat);
   const self = from === to;
-  G.log(`${josa(f.name, '이')} ${self ? '자신' : t.name}의 ${josa(P.n, '을')} 잘라냈다.`, { big: true });
+  G.log(`${josa(f.name, '이')} ${self ? '자신' : t.name}의 ${josa(P.n, '을')} 잘라냈다.${P.sub && !withSub ? '' : ''}`, { big: true });
   G.fx('cut');
   if (!corpse && t.alive) {
     if (P.cut === 'die') die(G, to, self ? 'self' : 'cut', self ? null : from);

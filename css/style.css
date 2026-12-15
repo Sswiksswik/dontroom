@@ -394,3 +394,9 @@ body[data-walk="7"] #app, body[data-walk="8"] #app, body[data-walk="9"] #app { f
 .voidMap .va.right { right: 2px; top: 50%; transform: translateY(-50%); }
 .voidMap .echo { position: absolute; left: 10%; right: 10%; top: 64%; text-align: center; font-size: 13px; font-style: italic; color: #888; mix-blend-mode: difference; }
 .voidMap .vBack { position: absolute; right: 8px; bottom: 8px; background: none; border: 0; font-size: 13px; color: #c33; cursor: pointer; padding: 6px 8px; }
+
+/* 프로필 사진 */
+.av.img { padding: 0; overflow: hidden; background: none; }
+.av.img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.av.big { width: 56px; height: 56px; font-size: 22px; }
+.photoRow { display: flex; align-items: center; gap: 10px; }

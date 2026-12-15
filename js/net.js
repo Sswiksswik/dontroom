@@ -1,6 +1,6 @@
 // 네트워크: Firebase Realtime Database (기본) / 로컬(같은 브라우저 두 탭, ?local=1 테스트용)
-import { FIREBASE_CONFIG } from './config.js?v=20261215144335';
-import { reduce, norm, newRoomState } from './engine.js?v=20261215144335';
+import { FIREBASE_CONFIG } from './config.js?v=20261215145354';
+import { reduce, norm, newRoomState } from './engine.js?v=20261215145354';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -50,6 +50,8 @@ class FirebaseNet {
   watchPresence(code, cb) { return this.d.onValue(this.r(`rooms/${code}/online`), (s) => cb(s.val() || {})); }
   setTyping(code, pid, on) { const ref = this.r(`rooms/${code}/typing/${pid}`); if (on) { this.d.set(ref, Date.now()); this.d.onDisconnect(ref).remove(); } else this.d.remove(ref); }
   watchTyping(code, cb) { return this.d.onValue(this.r(`rooms/${code}/typing`), (s) => cb(s.val() || {})); }
+  setAvatar(code, pid, data) { const ref = this.r(`rooms/${code}/avatar/${pid}`); return data ? this.d.set(ref, data) : this.d.remove(ref); }
+  watchAvatars(code, cb) { return this.d.onValue(this.r(`rooms/${code}/avatar`), (s) => cb(s.val() || {})); }
 }
 
 // ── 로컬 (테스트용) ───────────────────────────────────────────────────
@@ -89,6 +91,8 @@ class LocalNet {
   presence() {}
   watchPresence(code, cb) { cb({ p1: true, p2: true }); return () => {}; }
   setTyping(code, pid, on) { this.bc.postMessage({ code, typing: pid, on, ts: Date.now() }); }
+  setAvatar(code, pid, data) { const k = this.key(code, 'avatar'); const o = JSON.parse(localStorage.getItem(k) || '{}'); if (data) o[pid] = data; else delete o[pid]; localStorage.setItem(k, JSON.stringify(o)); this.bc.postMessage({ code, avatar: 1 }); this.emitAv && this.emitAv(code); }
+  watchAvatars(code, cb) { const get = () => cb(JSON.parse(localStorage.getItem(this.key(code, 'avatar')) || '{}')); this.emitAv = (c) => { if (c === code) get(); }; const h = (e) => { if (e.data && e.data.code === code && e.data.avatar) get(); }; this.bc.addEventListener('message', h); get(); return () => this.bc.removeEventListener('message', h); }
   watchTyping(code, cb) { const st = {}; const h = (e) => { const m = e.data; if (m && m.code === code && m.typing) { if (m.on) st[m.typing] = m.ts; else delete st[m.typing]; cb({ ...st }); } }; this.bc.addEventListener('message', h); return () => this.bc.removeEventListener('message', h); }
 }
 
@@ -148,4 +152,6 @@ export class Net {
   watchPresence(code, cb) { return this.impl.watchPresence(code, cb); }
   setTyping(code, pid, on) { try { this.impl.setTyping(code, pid, on); } catch {} }
   watchTyping(code, cb) { return this.impl.watchTyping(code, cb); }
+  setAvatar(code, pid, data) { return this.impl.setAvatar(code, pid, data); }
+  watchAvatars(code, cb) { try { return this.impl.watchAvatars(code, cb); } catch { return () => {}; } }
 }
