@@ -1,3 +1,10 @@
+/* 타이틀 '0못방' 전용 글꼴 (눈누: 그리운 폴리스 감성) */
+@font-face {
+  font-family: 'NostalgicPoliceVibe';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/Griun_PolSensibility-Rg.woff2') format('woff2');
+  font-weight: normal;
+  font-display: swap;
+}
 /* 0못방 — 선 없이 색과 명암 대비로만. 모바일: 방 위 / 대화 아래, PC: 소지품 | 방 | 대화 */
 @font-face { font-family: 'ChosunKm'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/ChosunKm.woff') format('woff'); font-display: swap; }
 @font-face { font-family: 'ChosunSm'; src: url('../fonts/ChosunSm.ttf') format('truetype'); font-display: swap; }
@@ -64,7 +71,7 @@ main#main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; paddin
 }
 
 /* 공통 */
-h1.logo { font-size: 54px; letter-spacing: -.02em; margin: 0; line-height: 1; }
+h1.logo { font-family: 'NostalgicPoliceVibe', 'ChosunKm', serif; font-weight: normal; font-size: 54px; letter-spacing: -.02em; margin: 0; line-height: 1; }
 .sub { color: var(--mute); font-size: 13.5px; }
 .btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 48px; padding: 10px 14px; border-radius: var(--r); background: var(--soft); text-align: center; transition: transform .06s, background .15s, color .15s; }
 .btn:hover { background: var(--zoneHi); }
