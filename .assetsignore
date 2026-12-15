@@ -1,0 +1,8 @@
+.git
+.github
+tools
+tests
+*.md
+wrangler.jsonc
+database.rules.json
+.assetsignore
