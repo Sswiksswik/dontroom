@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15,
-} from './data.js?v=20261215193617';
+} from './data.js?v=20261215195053';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -299,7 +299,7 @@ function morningLuck(G) {
       const id = newItem(S, k, K[k].uses ? { uses: K[k].uses } : {});
       (food ? S.w.store : S.w.floor).push(id);
     }
-    S.w.morningNote = '밤사이 방 어딘가에 처음 보는 것이 생겼다. ' + (n > 1 ? '두 개다.' : '');
+    S.w.morningNote = n > 1 ? '어제 못 보던 물건이 몇 개 생긴 것 같다.' : '어제 못 보던 물건이 생긴 것 같다.';
   } else if (r <= 3) {
     S.w.morningBad = pick(['blackout', 'voice', 'tv', 'cold']);
   }

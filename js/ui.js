@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215193617';
-import * as E from './engine.js?v=20261215193617';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, catOf, CAT_NAME } from './data.js?v=20261215193617';
-import * as MUS from './music.js?v=20261215193617';
-import { buildEndings } from './endings.js?v=20261215193617';
-import * as SND from './sound.js?v=20261215193617';
+import { Net } from './net.js?v=20261215195053';
+import * as E from './engine.js?v=20261215195053';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, catOf, CAT_NAME } from './data.js?v=20261215195053';
+import * as MUS from './music.js?v=20261215195053';
+import { buildEndings } from './endings.js?v=20261215195053';
+import * as SND from './sound.js?v=20261215195053';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -190,7 +190,7 @@ async function share(t) { if (navigator.share) { try { await navigator.share({ t
 
 // ── 프로필 ──
 function wantNow() { if (RATINGS.includes(+U.draft.want)) return +U.draft.want; try { const w = +localStorage.getItem('dr.want'); if (RATINGS.includes(w)) return w; } catch {} return 19; }
-function setWant(r) { U.draft.want = r; try { localStorage.setItem('dr.want', r); } catch {} document.querySelectorAll('#wantSeg button').forEach((b) => b.classList.toggle('on', +b.dataset.r === r)); }
+function setWant(r) { U.draft.want = r; try { localStorage.setItem('dr.want', r); } catch {} document.querySelectorAll('#wantSeg button').forEach((b) => b.classList.toggle('on', +b.dataset.r === r)); const t = $('#rateTxt'); if (t) t.textContent = RATING_INFO[r].txt; const w = $('#rateWarn'); if (w) w.textContent = ratingWarns(r).join(' · '); }
 function renderRelBox() {
   const box = $('#relBox'); if (!box) return;
   resetH('rel');
@@ -226,7 +226,9 @@ function renderProfile() {
       <div class="card stack" id="relBox"></div>
       <div class="card stack"><b>원하는 수위</b>
         <div class="seg" id="wantSeg">${RATINGS.map((r) => `<button type="button" class="mini${wantNow() === r ? ' on' : ''}" data-r="${r}" data-k="${hk('main', () => setWant(r))}">${r}세</button>`).join('')}</div>
-        <div class="small muted">두 사람이 고른 것 중 <b>더 낮은 쪽</b>으로 정해진다. 누가 무엇을 골랐는지는 서로 보이지 않는다.<br>12세: 몸을 해치는 행동 없음 · 15세: 성적인 내용 없음 · 19세: 전부</div></div>
+        <div class="rateTxt" id="rateTxt">${esc(RATING_INFO[wantNow()].txt)}</div>
+        <div class="small muted">두 사람이 고른 것 중 더 낮은 쪽으로 정해진다. 누가 무엇을 골랐는지는 서로 보이지 않는다.</div>
+        <details class="warnBox"><summary>모든 주의 요소</summary><div id="rateWarn">${esc(ratingWarns(wantNow()).join(' · '))}</div></details></div>
       <div class="card" id="statBox"></div>
       <button class="btn pri" data-k="${hk('main', submitProfile)}">이 사람으로 간다</button>
     </div>`;
