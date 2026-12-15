@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261216012012';
+} from './data.js?v=20261216012208';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -435,7 +435,7 @@ function gun(S, where, k, loaded) {
 export const ratingOf = (S) => S.rating || 19;
 function calcRating(S) { const rs = PIDS.map((q) => S.p[q] && RATINGS.includes(+S.p[q].want) ? +S.p[q].want : 19); return Math.min(...rs); }
 // 등급에 따라 막는 행동 (교수대는 전 등급에서 제거)
-const SAFE_VERBS = ['help', 'sedate'];
+const SAFE_VERBS = ['help']; // 12세에서 상대에게 쓸 수 있는 것 (진정제·결박은 15세)
 export function blockedAct(S, a) {
   if (!a) return false;
   if (a.t === 'gallows') return true;
@@ -452,7 +452,8 @@ export function blockedAct(S, a) {
     if (a.t === 'drawCorpse') return true;
   }
   if (r < 15) {
-    if (['attack', 'bomb', 'carryBody'].includes(a.t)) return true;
+    if (['attack', 'bomb', 'carryBody', 'bind'].includes(a.t)) return true;
+    if (a.t === 'pill' && a.iid && S.it[a.iid] && S.it[a.iid].k === 'sedative') return true;
     if (a.t === 'phys' && ['fight', 'strangle'].includes(a.kind)) return true; // 맨주먹 때리기(hit)는 12세도 가능
     if ((a.t === 'usePartner' || a.t === 'useSelf') && !SAFE_VERBS.includes(a.verb)) return true;
   }
@@ -499,10 +500,10 @@ export function setupRoom(S, forceType) {
   for (const k of shuffle(['litbook', 'litbook', 'encyc', 'comic', 'cookbook', 'diary']).slice(0, 3)) put(S, 'shelf', k);
   put(S, 'side', 'keys'); put(S, 'side', 'camera', 1, { uses: 5 });
   for (const k of shuffle(['scissors', 'candle', 'vitamin', 'paper', 'pain', 'lighter', 'sleepPill', 'tape', 'perfume', 'radio', 'bandage', 'candy', 'lipbalm']).slice(0, 3)) put(S, 'side', k, 1, K[k].uses ? { uses: K[k].uses } : {});
-  w.lockTries = ri(3, 6); w.lockItem = pick(['kit', 'sedative', 'revolver', 'choco', 'whiskey', 'bandage']);
+  w.lockTries = ri(3, 6); w.lockItem = pick(S.rating >= 15 ? ['kit', 'sedative', 'revolver', 'choco', 'whiskey', 'bandage'] : ['kit', 'choco', 'bandage', 'cards']);
   put(S, 'bedside', 'blanket'); if (Math.random() < 0.5) put(S, 'bedside', 'candle', 1, { uses: 3 });
   if (Math.random() < 0.4) put(S, 'cab', 'tape'); if (Math.random() < 0.5) put(S, 'cab', 'vitamin', 1, { uses: 5 });
-  if (Math.random() < 0.35) put(S, 'bcab', 'sedative');
+  if (S.rating >= 15 && Math.random() < 0.35) put(S, 'bcab', 'sedative');
   const survival = () => { put(S, 'table', 'paper'); };
 
   const P1 = S.p.p1, P2 = S.p.p2;
