@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215133330';
+} from './data.js?v=20261215141405';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -89,6 +89,7 @@ const kOf = (S, iid) => K[S.it[iid]?.k] || {};
 export function itemName(S, iid, viewer) {
   const it = S.it[iid]; if (!it) return '?';
   const k = K[it.k] || {};
+  if (it.k === 'body') { const cp = S.p[it.ofPid]; return `${cp ? nameOf(S, viewer, it.ofPid) : '누군가'}의 시신 ${cp ? r1(cp.kg) : '?'}kg`; }
   if (it.k === 'meat') {
     const base = `${it.ofName}의 ${PARTS[it.part]?.n || '몸'} 살덩이`;
     return `${it.drained ? '핏물이 빠진 ' : ''}${it.cooked ? '구운 ' : ''}${base} ${it.kg}kg${it.rot ? ' (썩음)' : ''}`;
@@ -181,6 +182,7 @@ function die(G, pid, cause, by) {
   const S = G.S, p = S.p[pid]; if (!p || !p.alive) return;
   p.alive = false; p.hp = 0; p.sleep = false; p.broken = false; p.bound = null; p.bleed = 0; p.doom = null;
   p.death = { cause: (by && by !== pid && cause === 'bleed') ? 'killed' : cause, by: by || null, day: S.day, zone: p.zone };
+  for (const iid of [...p.inv]) { const it = S.it[iid]; if (it && it.k === 'body' && S.p[it.ofPid]) { S.p[it.ofPid].death.zone = p.zone; S.p[it.ofPid].heldBy = null; p.inv.splice(p.inv.indexOf(iid), 1); delete S.it[iid]; } }
   S.w.f.dead = S.w.f.dead || {}; S.w.f.dead[pid] = { by: by || null };
   if (S.req && (S.req.to === pid || S.req.from === pid)) S.req = null;
   p.onScale = false; unCarry(S, pid);
@@ -225,6 +227,7 @@ function minuteEffects(G) {
     if (p.bleed > 0) { S.w.f.bledAny = 1; checkCond(G); }
     if (p.bleed > 0) hurt(G, pid, p.bleed * C.BLEED_PER, { cause: 'bleed', by: p.bleedBy || null });
     if (p.alive && p.carrying && S.p[p.carrying] && S.p[p.carrying].carriedBy === pid) hurt(G, pid, 1, { cause: 'exhaust' });
+    else if (p.alive && p.inv.some((i) => S.it[i]?.k === 'body')) hurt(G, pid, 1, { cause: 'exhaust' });
     if (p.alive && p.doom && M >= p.doom.at) die(G, pid, p.doom.cause, p.doom.by);
     if (p.alive && p.sleep && p.wakeAt && M >= p.wakeAt && !p.calmed) { p.sleep = false; p.wakeAt = null; p.sedated = 0; G.log(`${josa(p.name, '이')} 약 기운에서 깨어났다. 머리가 무겁다.`); }
   }
@@ -688,11 +691,8 @@ export function objectView(S, pid, z, o) {
     const q = o.slice(7), cp = S.p[q];
     v.title = `${nameOf(S, pid, q)}의 시신`;
     v.desc = '움직이지 않는다. 아직 조금 따뜻하다.';
-    v.acts.push(A('곁에 앉아 있기', { t: 'corpse', kind: 'stay', q }, 3), A('덮어주기', { t: 'corpse', kind: 'cover', q }, 1));
-    v.acts.push(A('입을 맞춘다', { t: 'corpse', kind: 'kiss', q }, 1, { warn: '멘탈이 크게 깎인다' }));
-    v.acts.push(A('관계를 갖는다', { t: 'corpse', kind: 'sex', q }, 5, { warn: '멘탈이 매우 크게 깎인다' }));
-    const blade = hasK(S, p, (k) => k.cut);
-    if (blade) for (const part of PART_KEYS) if (!cp.cut[part]) v.acts.push(A(`${PARTS[part].n} 자르기`, { t: 'cutCorpse', q, part, iid: blade }, 3));
+    v.acts.push(A('업는다', { t: 'carryBody', q }, 1, { disabled: invFull(p) ? '소지품이 가득 찼다' : p.carrying ? '이미 누군가를 업고 있다' : null, note: `${r1(cp.kg)}kg · 소지품 한 칸` }));
+    v.acts.push(...corpseActs(S, pid, q));
     v.items = cp.inv.map((iid) => ({ iid, name: itemName(S, iid, pid), act: A('가져간다', { t: 'take', from: 'corpse:' + q, iid }, 0.3, { disabled: invFull(p) ? '소지품이 가득 찼다' : null }) }));
   }
   return v;
@@ -704,7 +704,7 @@ export function scaleReading(S) {
   if (on.length > 1) return 'two';
   const p = S.p[on[0]];
   let kg = p.kg;
-  const add = (pp, self) => { for (const iid of pp.inv) { const it = S.it[iid]; if (it && it.k === 'meat' && it.ofPid !== self) kg += it.kg; } };
+  const add = (pp, self) => { for (const iid of pp.inv) { const it = S.it[iid]; if (it && it.k === 'meat' && it.ofPid !== self) kg += it.kg; if (it && it.k === 'body' && S.p[it.ofPid]) kg += S.p[it.ofPid].kg; } };
   add(p, on[0]);
   const c = p.carrying && S.p[p.carrying];
   if (c && active(c) && c.carriedBy === on[0]) { kg += c.kg; add(c, p.carrying); }
@@ -714,6 +714,26 @@ function weightOk(S, pid) {
   const p = S.p[pid]; if (!p.onScale) return false;
   const rd = scaleReading(S); if (typeof rd !== 'number') return false;
   return Math.abs(rd - S.room.n) <= 5;
+}
+
+// 시신에게 할 수 있는 것 (바닥에 있든 업고 있든)
+function corpseActs(S, pid, q) {
+  const p = S.p[pid], cp = S.p[q], out = [];
+  out.push(A('곁에 앉아 있기', { t: 'corpse', kind: 'stay', q }, 3), A('덮어주기', { t: 'corpse', kind: 'cover', q }, 1));
+  out.push(A('입을 맞춘다', { t: 'corpse', kind: 'kiss', q }, 1, { warn: '멘탈이 크게 깎인다' }));
+  out.push(A('관계를 갖는다', { t: 'corpse', kind: 'sex', q }, 5, { warn: '멘탈이 매우 크게 깎인다' }));
+  // 자르기: 큰 날은 그대로, 작은 날(과도·메스 등)도 시신이라면 오래 걸려서 가능
+  const big = hasK(S, p, (k) => k.cut), small = hasK(S, p, (k) => k.t === 'blade');
+  const blade = big || small;
+  if (blade) for (const part of PART_KEYS) if (!cp.cut[part]) out.push(A(`${PARTS[part].n} 자르기${big ? '' : ' (작은 날이라 오래 걸린다)'}`, { t: 'cutCorpse', q, part, iid: blade, slow: !big }, big ? 3 : 8));
+  // 피 뽑기: 피 뽑는 방, 채혈 그릇(문 앞) 옆에서
+  if (S.room.type === 'blood') {
+    const tool = hasK(S, p, (k) => !!k.ml);
+    const atBasin = p.zone === 'door' && (cp.death.zone === 'door' || cp.death.zone === 'held');
+    if (cp.bloodLeft === undefined || cp.bloodLeft > 0) out.push(A('시신에서 피를 뽑는다', { t: 'drawCorpse', q, iid: tool }, 2, { disabled: !tool ? '뽑을 도구가 없다' : !atBasin ? '채혈 그릇(문 앞)까지 시신을 옮겨야 한다' : null, warn: '멘탈이 깎인다' }));
+    else out.push(A('시신에서 피를 뽑는다', { t: 'drawCorpse', q }, 2, { disabled: '더 이상 나오지 않는다' }));
+  }
+  return out;
 }
 
 // 소지품 상세
@@ -728,6 +748,12 @@ export function itemView(S, pid, iid) {
   const eatable = ['food', 'raw', 'drink'].includes(k.t);
   if (eatable) v.acts.push(A(k.t === 'drink' ? '마시기' : '먹기', { t: 'eat', iid }, 1));
   if (it.k === 'meat') { v.acts.push(A('먹기 (1kg)', { t: 'eat', iid }, 3, { disabled: (p.meatToday || 0) >= C.MEAT_DAY ? '오늘은 더 넘어가지 않는다' : null })); v.desc = `${it.ofName}의 ${PARTS[it.part].n}. ${it.drained ? '핏물이 빠져 창백하다.' : '아직 피가 배어 나온다.'}${it.cooked ? ' 겉이 익었다.' : ''}`; }
+  if (it.k === 'body' && S.p[it.ofPid]) {
+    v.desc = '축 늘어진 몸이 등에 무겁게 얹혀 있다. 움직일 때마다 힘이 빠진다.';
+    v.acts.push(A('내려놓는다', { t: 'dropBody', iid }, 0.5));
+    v.acts.push(...corpseActs(S, pid, it.ofPid));
+    return v;
+  }
   if (it.k === 'surgkit') {
     const why = p.inner ? '내 배를 내가 열 수는 없다. 상대에게 건네야 한다.' : !active(o2) ? '수술할 사람이 없다.' : !o2.inner ? `${qn}에게는 수술이 필요 없어 보인다.` : (it.uses || 0) <= 0 ? '다 썼다.' : null;
     v.acts.push(A(`${josa(qn, '을')} 수술한다`, { t: 'surgery', iid }, 4, { warn: true, note: '1d10 · 4 이하 성공', disabled: why }));
@@ -1099,7 +1125,27 @@ function handle(G, pid, a) {
       if (a.kind === 'sex') { G.log(`${josa(me, '이')} ${cp.name}의 곁에 누웠다. 불이 꺼졌다.`, { big: true }); G.fx('lights'); startScene(G, { kind: 'csex', from: pid, q: a.q, dark: true, label: '불이 꺼져 있다.' }); return; }
       return;
     }
-    case 'cutCorpse': return cutScene(G, pid, a.q, a.part, a.iid, true);
+    case 'cutCorpse': { if (a.slow) spend(G, 5); return cutScene(G, pid, a.q, a.part, a.iid, true); }
+    case 'carryBody': {
+      const cp = S.p[a.q]; if (!cp || cp.alive || cp.death.zone === 'held' || cp.out) return;
+      if (invFull(p)) return (G.err = '소지품이 가득 찼다.');
+      if (p.carrying) return (G.err = '이미 누군가를 업고 있다.');
+      cp.death.zone = 'held'; cp.heldBy = pid;
+      p.inv.push(newItem(S, 'body', { ofPid: a.q }));
+      G.log(`${josa(me, '이')} ${josa(cp.name, '을')} 등에 업었다. 생각보다 훨씬 무겁다.`, { big: true });
+      addMp(G, p, -5); return spend(G, 1);
+    }
+    case 'dropBody': return dropBody(G, pid, a.iid);
+    case 'drawCorpse': {
+      const cp = S.p[a.q], it = S.it[a.iid], k = it && K[it.k];
+      if (S.room.type !== 'blood' || !cp || cp.alive || !k || !k.ml || !p.inv.includes(a.iid)) return;
+      if (p.zone !== 'door' || !(cp.death.zone === 'door' || cp.death.zone === 'held')) return (G.err = '채혈 그릇 옆으로 시신을 옮겨야 한다.');
+      if (cp.bloodLeft === undefined) cp.bloodLeft = Math.round(bloodOf(cp) * 0.5 / 50) * 50; // 이미 반쯤 빠져나갔다
+      const ml = Math.min(k.ml, cp.bloodLeft); if (ml <= 0) return (G.err = '더 이상 나오지 않는다.');
+      cp.bloodLeft -= ml; S.w.blood = (S.w.blood || 0) + ml;
+      G.log(`${josa(me, '이')} ${cp.name}의 시신에서 피를 ${ml}ml 뽑아냈다. 피가 느리게, 검게 나온다. (${S.w.blood}/${S.room.need} ml)`, { big: true });
+      G.fx('drip'); addMp(G, p, -3); checkCond(G); return spend(G, 2);
+    }
   }
 }
 
@@ -1229,6 +1275,7 @@ function awayAct(G, pid, a) {
     return (G.err = '여기서는 할 수 없다.');
   }
 }
+const START_WEAPONS = ['knife', 'fknife', 'awl', 'icepick', 'scissors', 'hammer', 'bat', 'pipe', 'wrench'];
 function startPlay(G) {
   const S = G.S;
   S.lastAct = G.now;
@@ -1236,6 +1283,9 @@ function startPlay(G) {
   G.logs.push({ t: 'day', text: 'DAY 1', ts: G.now });
   const R = S.room;
   G.sys('눈을 떴다. 처음 보는 방이다. 형광등이 웅웅거린다. 바로 옆에 누군가 쓰러져 있다.');
+  // 모든 판: 두 사람 모두 같은 무기를 하나씩 쥐고 시작한다 (한쪽만 유리하지 않게)
+  const wk = pick(START_WEAPONS);
+  for (const q of PIDS) { const pp = S.p[q]; if (!pp || !active(pp)) continue; pp.inv.push(newItem(S, wk)); G.priv(q, `주머니가 묵직하다. ${josa(K[wk].n, '이')} 들어 있다. 상대의 주머니도 불룩하다.`); }
   if (R.type === 'treat') {
     const s = { blade: '살을 파고드는 둔탁한 소리. 그리고 비명. 내 것인지 상대 것인지 모르겠다.', blunt: '무언가 부러지는 소리가 두 번 났다. 한 번은 내 쪽에서.', gun: '총성 두 발. 귀가 먹먹하다. 옆구리가 뜨겁다.' }[R.weapon];
     G.sys(s); G.fx(R.weapon === 'gun' ? 'gun' : 'hit');
@@ -1255,8 +1305,15 @@ export const legsLost = (p) => (p.cut ? (p.cut.lleg ? 1 : 0) + (p.cut.rleg ? 1 :
 export const legless = (p) => legsLost(p) > 0;
 function removeItem(S, p, iid) { const i = p.inv.indexOf(iid); if (i >= 0) p.inv.splice(i, 1); delete S.it[iid]; }
 
+function dropBody(G, pid, iid) {
+  const S = G.S, p = S.p[pid], it = S.it[iid]; if (!it || it.k !== 'body') return;
+  const cp = S.p[it.ofPid]; removeItem(S, p, iid);
+  if (cp) { cp.death.zone = p.zone === 'away' ? 'liv' : p.zone; cp.heldBy = null; G.log(`${josa(p.name, '이')} ${josa(cp.name, '을')} 바닥에 내려놓았다.`); }
+  return spend(G, 0.5);
+}
 function drop(G, pid, iid) {
   const S = G.S, p = S.p[pid], it = S.it[iid], k = K[it.k] || {};
+  if (it.k === 'body') return dropBody(G, pid, iid);
   const i = p.inv.indexOf(iid); if (i < 0) return;
   p.inv.splice(i, 1);
   const multi = k.reuse || ['gun', 'blade', 'blunt', 'bind', 'bomb'].includes(k.t);

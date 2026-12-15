@@ -130,6 +130,7 @@ export const K = {
   gel:     { n: '젤', t: 'misc', kg: 0.1 },
   syringe: { n: '주사기', t: 'tool', kg: 0.05, reuse: true, ml: 250 },
   bloodset:{ n: '채혈 세트', t: 'tool', kg: 0.3, reuse: true, ml: 500 },
+  body:    { n: '시신', t: 'odd', kg: 0, reuse: true }, // 업은 시신 (아이템 취급, 무게는 그 사람 몸무게)
   surgkit: { n: '수술 키트', t: 'tool', kg: 2, uses: 8, d: '수술용 집게, 봉합사, 거즈, 소독약. 한 번 쓸 때마다 줄어든다.' },
 
   // 날붙이
