@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15,
-} from './data.js?v=20261215195053';
+} from './data.js?v=20261215195545';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -446,7 +446,7 @@ export function blockedAct(S, a) {
   }
   if (r < 15) {
     if (['attack', 'bomb', 'cutCorpse', 'drawCorpse', 'carryBody'].includes(a.t)) return true;
-    if (a.t === 'phys' && ['fight', 'strangle', 'hit'].includes(a.kind)) return true;
+    if (a.t === 'phys' && ['fight', 'strangle'].includes(a.kind)) return true; // 맨주먹 때리기(hit)는 12세도 가능
     if ((a.t === 'usePartner' || a.t === 'useSelf') && !SAFE_VERBS.includes(a.verb)) return true;
   }
   return false;
@@ -882,7 +882,7 @@ function partnerView_(S, pid) {
     phys.push(A('몸으로 제압한다', { t: 'phys', kind: 'subdue' }, 2, { note: '행운+체력 판정' }));
   }
   if (o2.sleep) phys.push(A('깨우기', { t: 'phys', kind: 'wake' }, 0.3));
-  phys.push(A('때리기', { t: 'phys', kind: 'hit' }, 0.5, { warn: true }));
+  phys.push(A('주먹으로 때리기', { t: 'phys', kind: 'hit' }, 0.5, { warn: true }));
   phys.push(A('싸우기', { t: 'phys', kind: 'fight' }, 2, { warn: true, note: '다이스 전투' }));
   phys.push(A('목 조르기', { t: 'phys', kind: 'strangle' }, 1, { warn: true, note: '대항 판정' }));
   phys.push(A('안기', { t: 'phys', kind: 'hug' }, 1));
@@ -1853,7 +1853,7 @@ function phys(G, pid, kind) {
   switch (kind) {
     case 'wake': if (t.calmed) return (G.err = '깊이 잠들어 깨지 않는다.'); t.sleep = false; t.sedated = 0; t.wakeAt = null; G.log(`${josa(me, '이')} ${josa(tn, '을')} 흔들어 깨웠다.`); return spend(G, 0.3);
     case 'hit': {
-      G.log(`${josa(me, '이')} ${josa(tn, '을')} 때렸다.`); G.fx('hit');
+      G.log(`${josa(me, '이')} 주먹으로 ${josa(tn, '을')} 때렸다.`); G.fx('hit');
       S.w.f.hit = S.w.f.hit || {}; S.w.f.hit[`${pid}>${q}`] = 1;
       hurt(G, q, C.FIST, { by: pid, cause: 'killed' }); if (t.alive) addMp(G, t, -9);
       addMp(G, p, -3); // 때린 사람도 멘탈이 깎인다
