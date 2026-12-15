@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215141405';
+} from './data.js?v=20261215141958';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -1275,6 +1275,7 @@ function awayAct(G, pid, a) {
     return (G.err = '여기서는 할 수 없다.');
   }
 }
+const SOFT_ROOMS = ['kiss', 'sex', 'truth', 'love', 'memory'];
 const START_WEAPONS = ['knife', 'fknife', 'awl', 'icepick', 'scissors', 'hammer', 'bat', 'pipe', 'wrench'];
 function startPlay(G) {
   const S = G.S;
@@ -1283,9 +1284,11 @@ function startPlay(G) {
   G.logs.push({ t: 'day', text: 'DAY 1', ts: G.now });
   const R = S.room;
   G.sys('눈을 떴다. 처음 보는 방이다. 형광등이 웅웅거린다. 바로 옆에 누군가 쓰러져 있다.');
-  // 모든 판: 두 사람 모두 같은 무기를 하나씩 쥐고 시작한다 (한쪽만 유리하지 않게)
+  // 두 사람 모두 같은 무기를 하나씩 (한쪽만 유리하지 않게)
+  // 수위가 낮은 방(키스·성관계·진실·사랑·기억)은 주머니에 넣지 않고, 같은 무기 두 개를 테이블과 부엌 수납장에 둔다
   const wk = pick(START_WEAPONS);
-  for (const q of PIDS) { const pp = S.p[q]; if (!pp || !active(pp)) continue; pp.inv.push(newItem(S, wk)); G.priv(q, `주머니가 묵직하다. ${josa(K[wk].n, '이')} 들어 있다. 상대의 주머니도 불룩하다.`); }
+  if (SOFT_ROOMS.includes(R.type)) { put(S, 'table', wk); put(S, 'cab', wk); }
+  else for (const q of PIDS) { const pp = S.p[q]; if (!pp || !active(pp)) continue; pp.inv.push(newItem(S, wk)); G.priv(q, '주머니에 뭔가 들어 있다.'); }
   if (R.type === 'treat') {
     const s = { blade: '살을 파고드는 둔탁한 소리. 그리고 비명. 내 것인지 상대 것인지 모르겠다.', blunt: '무언가 부러지는 소리가 두 번 났다. 한 번은 내 쪽에서.', gun: '총성 두 발. 귀가 먹먹하다. 옆구리가 뜨겁다.' }[R.weapon];
     G.sys(s); G.fx(R.weapon === 'gun' ? 'gun' : 'hit');
