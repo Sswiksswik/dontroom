@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215145354';
-import * as E from './engine.js?v=20261215145354';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, catOf, CAT_NAME } from './data.js?v=20261215145354';
-import * as MUS from './music.js?v=20261215145354';
-import { buildEndings } from './endings.js?v=20261215145354';
-import * as SND from './sound.js?v=20261215145354';
+import { Net } from './net.js?v=20261215150002';
+import * as E from './engine.js?v=20261215150002';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, catOf, CAT_NAME } from './data.js?v=20261215150002';
+import * as MUS from './music.js?v=20261215150002';
+import { buildEndings } from './endings.js?v=20261215150002';
+import * as SND from './sound.js?v=20261215150002';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -752,13 +752,13 @@ function renderModal() {
     const cd = `<div class="cbar"><i id="cbar" style="width:100%"></i></div><div class="count" id="cnt"></div>`;
     talkable = ['sex', 'help'].includes(r.kind); U.pendTitle = '대답';
     if (r.kind === 'sex') html = `<div class="mt">${esc(E.josa(fromN, '이'))} 침대 쪽으로 손을 내민다.</div>${cd}<button class="btn pri" data-k="${hk('md', () => send('accept'))}">응한다</button><button class="btn" data-k="${hk('md', () => send('decline'))}">거절한다</button>`;
-    else if (r.kind === 'help') html = `<div class="mt">${esc(E.josa(fromN, '이'))} 당신에게 ${esc(itn)}을(를) 쓰려 한다.</div>${cd}<button class="btn pri" data-k="${hk('md', () => send('accept'))}">받아들인다</button><button class="btn" data-k="${hk('md', () => send('decline'))}">거절한다</button>`;
+    else if (r.kind === 'help') html = `<div class="mt">${esc(E.josa(fromN, '이'))} 당신에게 ${esc(E.josa(itn, '을'))} 쓰려 한다.</div>${cd}<button class="btn pri" data-k="${hk('md', () => send('accept'))}">받아들인다</button><button class="btn" data-k="${hk('md', () => send('decline'))}">거절한다</button>`;
     else {
       const verbN = { stab: '찌르려', hit: '내려치려', shoot: '쏘려', strangle: '목을 조르려', cut: '몸을 자르려', draw: '피를 뽑으려', sedate: '주사를 놓으려' }[r.verb] || '쓰려';
       if (U.pickAccept) {
         const t = p; const rk = U.S.it[r.iid] && K[U.S.it[r.iid].k]; const smallOnly = r.verb === 'cut' && rk && !rk.cut; const parts = PART_KEYS.filter((k) => !t.cut[k] && (!smallOnly || PARTS[k].small));
         html = `<div class="mt">어디를 내줄까</div>${cd}${parts.map((k) => `<button class="btn act" data-k="${hk('md', () => { U.pickAccept = false; send('accept', k); })}"><span class="lbl">${PARTS[k].n}</span></button>`).join('')}`;
-      } else html = `<div class="mt">${esc(E.josa(fromN, '이'))} ${esc(itn)}(으)로 당신을 ${verbN} 한다.</div>${cd}
+      } else html = `<div class="mt">${esc(E.josa(fromN, '이'))} ${esc(E.josa(itn, '으로'))} ${r.verb === 'cut' ? '당신의' : '당신을'} ${verbN} 한다.</div>${cd}
         <button class="btn" data-k="${hk('md', () => { if (r.verb === 'draw' || r.verb === 'sedate') send('accept'); else { U.pickAccept = true; renderModal(); } })}">받아들인다</button>
         <button class="btn warn" data-k="${hk('md', () => send('resist'))}">반발한다 <small>대항 다이스</small></button>
         <div class="small muted">${REQ_SEC}초 안에 고르지 않으면 반발하지 못한 것으로 친다.</div>`;
