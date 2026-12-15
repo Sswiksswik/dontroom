@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261216011812';
+} from './data.js?v=20261216012012';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -446,9 +446,13 @@ export function blockedAct(S, a) {
     // 신체 절단은 19세: 산 사람·자기 몸·시신 모두
     if (a.t === 'cutCorpse') return true;
     if ((a.t === 'usePartner' || a.t === 'useSelf') && a.verb === 'cut') return true;
+    // 자해·자살 암시는 19세: 내 몸에 무기 쓰기, 수면제 한꺼번에, 시신에서 피 뽑기
+    if (a.t === 'useSelf' && ['stab', 'shoot', 'hit'].includes(a.verb)) return true;
+    if (a.t === 'pill' && a.all) return true;
+    if (a.t === 'drawCorpse') return true;
   }
   if (r < 15) {
-    if (['attack', 'bomb', 'drawCorpse', 'carryBody'].includes(a.t)) return true;
+    if (['attack', 'bomb', 'carryBody'].includes(a.t)) return true;
     if (a.t === 'phys' && ['fight', 'strangle'].includes(a.kind)) return true; // 맨주먹 때리기(hit)는 12세도 가능
     if ((a.t === 'usePartner' || a.t === 'useSelf') && !SAFE_VERBS.includes(a.verb)) return true;
   }
@@ -478,15 +482,15 @@ export function setupRoom(S, forceType) {
     for (const k of shuffle(['onion', 'carrot', 'tofu', 'kimchi', 'scallion', 'mushroom', 'apple', 'ham', 'cabbage', 'sausage', 'cheese', 'pepper', 'fishcake', 'ricecake', 'sprouts', 'spinach', 'butter']).slice(0, 7)) put(S, 'store', k);
     for (const k of shuffle(['tuna', 'garlic', 'pasta', 'sweetpot']).slice(0, 2)) put(S, 'cab', k);
     put(S, 'cab', 'rice');
-    for (const k of shuffle(['beer', 'wine', 'whiskey', 'makgeolli', 'soju']).slice(0, 2)) put(S, 'store', k);
+    if (S.rating >= 15) for (const k of shuffle(['beer', 'wine', 'whiskey', 'makgeolli', 'soju']).slice(0, 2)) put(S, 'store', k); else put(S, 'store', 'milk');
   } else {
-    for (const k of shuffle(['beer', 'wine', 'whiskey', 'makgeolli', 'soju']).slice(0, 1)) put(S, 'store', k);
+    if (S.rating >= 15) for (const k of shuffle(['beer', 'wine', 'whiskey', 'makgeolli', 'soju']).slice(0, 1)) put(S, 'store', k); else put(S, 'store', 'milk');
     put(S, 'store', 'bread', 1); put(S, 'store', 'can', 2); put(S, 'store', 'ramen', 2); put(S, 'store', 'choco', 1); put(S, 'store', 'snack', 1); put(S, 'store', 'water', 3);
     put(S, 'store', 'egg', 3); put(S, 'store', 'potato', 2); put(S, 'store', 'rice'); put(S, 'store', 'kimchi'); put(S, 'store', 'ham');
     for (const k of shuffle(['onion', 'carrot', 'tofu', 'scallion', 'mushroom', 'flour', 'banana', 'apple', 'tuna', 'sausage', 'garlic', 'pasta', 'ricecake', 'fishcake', 'sweetpot', 'cabbage', 'pepper', 'cheese']).slice(0, 9)) put(S, 'store', k);
   }
   // 싱크대 아래
-  put(S, 'cab', 'fknife'); put(S, 'cab', 'lighter'); put(S, 'cab', 'cig', 1, { uses: 5 });
+  put(S, 'cab', 'fknife'); put(S, 'cab', 'lighter'); if (S.rating >= 15) put(S, 'cab', 'cig', 1, { uses: 5 }); // 12세: 술·담배 없음
   // 화장실 수납장
   put(S, 'bcab', 'kit', 1, { heal: ['treat', 'surgery'].includes(type) ? 60 : 35 }); put(S, 'bcab', 'towel', 2); put(S, 'bcab', 'pain', 1, { uses: 3 });
   // 거실
@@ -527,7 +531,8 @@ export function setupRoom(S, forceType) {
     case 'eatall': {
       const cats = { harm: ['tack', 'drug', 'razor', 'battery', 'bleach', 'shards'], lethal: ['poison', 'ratpoison', 'pesticide', 'methanol', 'pills'], ok: ['paperSheet', 'toothpaste', 'crayon', 'flower', 'lipbalmE'] };
       if (S.rating < 15) { for (const k of shuffle(cats.ok).slice(0, 4)) w.table.push(newItem(S, k)); } // 12세: 먹기 이상하지만 위험하지 않은 것만
-      else { const two = pick(['harm', 'lethal', 'ok']);
+      else { if (S.rating < 19) { cats.harm = cats.harm.filter((k) => k !== 'drug'); cats.lethal = cats.lethal.filter((k) => k !== 'pills'); } // 마약·수면제 과다는 19세
+      const two = pick(['harm', 'lethal', 'ok']);
       for (const c of ['harm', 'lethal', 'ok']) for (const k of shuffle(cats[c]).slice(0, c === two ? 2 : 1)) w.table.push(newItem(S, k)); }
       w.table = shuffle(w.table);
       break;
@@ -538,7 +543,7 @@ export function setupRoom(S, forceType) {
     case 'love': survival(); put(S, 'table', 'candle', 1, { uses: 3 }); break;
     case 'mad': survival(); put(S, 'table', 'diary'); put(S, 'table', 'soju'); break;
     case 'kiss': R.n = ri(1, 5); put(S, 'table', 'lipbalm', 1, { uses: 5 }); survival(); break;
-    case 'nosleep': w.awake = 0; put(S, 'table', 'soju'); survival(); break;
+    case 'nosleep': w.awake = 0; put(S, 'table', S.rating >= 15 ? 'soju' : 'milk'); survival(); break;
     case 'meat': R.n = ri(1, 8); put(S, 'table', 'saw'); put(S, 'table', 'knife'); survival(); break;
     case 'wound': R.n = ri(3, 6); put(S, 'table', pick(BLUNTS)); put(S, 'table', pick(['fknife', 'scissors', 'awl'])); survival(); break;
   }
@@ -671,7 +676,7 @@ function objectView_(S, pid, z, o) {
       v.title = '창문'; v.desc = WINDOW_STURDY;
       if (w.winOpen) v.desc = '창문이 열려 있다. 바람은 들어오지 않는다.\n\n' + (w.night ? WINDOW_NIGHT[Math.min(day, 5)] : WINDOW[Math.min(day, 5)]);
       v.acts.push(w.winOpen ? A('창문 닫기', { t: 'winClose' }, 0.3) : A('창문 열기', { t: 'winOpen' }, 0.5));
-      if (w.winBroken) { v.desc = '유리가 전부 깨져 나갔다. 창틀 아래로 바닥이 보이지 않는다. 바람도 없다.'; v.acts = [A('창밖으로 뛰어내린다', { t: 'exitWindow' }, 0, { warn: '떨어진다. 돌아올 수 없다.' })]; }
+      if (w.winBroken) { v.desc = '유리가 전부 깨져 나갔다. 창틀 아래로 바닥이 보이지 않는다. 바람도 없다.'; v.acts = [ratingOf(S) >= 19 ? A('창밖으로 뛰어내린다', { t: 'exitWindow' }, 0, { warn: '떨어진다. 돌아올 수 없다.' }) : A('창틀을 넘어 나간다', { t: 'exitWindow' }, 0, { warn: '돌아올 수 없을지도 모른다.' })]; }
       else if (day >= 2) v.acts.push(A('창문 부수기', { t: 'winBreak' }, 2, { warn: true }));
       break;
     }
