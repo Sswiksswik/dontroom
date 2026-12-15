@@ -438,3 +438,10 @@ body.fs-l #rpLog, body.fs-l #sheet, body.fs-l #modal .box { zoom: 1.15; }
 #cropBox input[type=range] { width: 100%; }
 #cropBox .row { display: flex; gap: 8px; width: 100%; }
 #cropBox .row .btn { flex: 1; }
+
+/* 창밖 구멍 */
+.walkMap .pitSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.walkMap .pitBtn{position:absolute;top:63.3%;width:26%;height:16%;transform:translate(-50%,-50%);background:transparent;border:0;border-radius:50%;cursor:pointer}
+.walkMap .pitBtn.l{left:17%}.walkMap .pitBtn.r{left:83%}
+.walkMap .pitBtn:focus-visible{outline:2px solid #e0301e;outline-offset:2px}
+.walk.pit .wTxt{color:#eee}

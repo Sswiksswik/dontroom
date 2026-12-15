@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261216012208';
-import * as E from './engine.js?v=20261216012208';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216012208';
-import * as MUS from './music.js?v=20261216012208';
-import { buildEndings } from './endings.js?v=20261216012208';
-import * as SND from './sound.js?v=20261216012208';
+import { Net } from './net.js?v=20261216012827';
+import * as E from './engine.js?v=20261216012827';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216012827';
+import * as MUS from './music.js?v=20261216012827';
+import { buildEndings } from './endings.js?v=20261216012827';
+import * as SND from './sound.js?v=20261216012827';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -543,12 +543,33 @@ function renderWalk(p) {
         <rect x="0" y="0" width="100" height="90" class="wbg"/>
         <rect x="${50 - winW / 2}" y="${48 - winH / 2}" width="${winW}" height="${winH}" class="wwin"/>
       </svg>
+      ${pitSvg(n)}
       <button class="wUp" data-k="${go('walkOn')}"><span class="ar">↑</span><small>나아간다</small></button>
       <div class="wTxt">${esc(txt)}</div>
       <div class="walkN">${n} / 10</div>
       <button class="wBack" data-k="${go('walkBack')}">↓ 뒤로 간다</button>
     </div>
   </div>`;
+}
+// 걷는 길 옆 구멍 (15세 이상, 특정 걸음에서만). 우물처럼 안으로 파인 입체.
+function pitSvg(n) {
+  const side = U.S.w.pits && U.S.w.pits[n]; if (!side) return '';
+  const x = side === 'l' ? 17 : 83, y = 57;
+  const k = hk('rv', () => doAct({ label: '구멍 안으로 들어간다', a: { t: 'pitIn' }, warn: '떨어진다. 크게 다치고 피가 멈추지 않는다' }));
+  return `<svg viewBox="0 0 100 90" class="pitSvg" aria-hidden="true"><defs><radialGradient id="pitG" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="#000"/><stop offset=".7" stop-color="#111"/><stop offset="1" stop-color="#2a2a2a"/></radialGradient><linearGradient id="pitW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a9a9a"/><stop offset="1" stop-color="#1a1a1a"/></linearGradient></defs>
+    <ellipse cx="${x}" cy="${y + 1.2}" rx="12.5" ry="6.2" fill="rgba(0,0,0,.08)"/>
+    <ellipse cx="${x}" cy="${y}" rx="11" ry="5.4" fill="#e9e9e9"/>
+    <ellipse cx="${x}" cy="${y}" rx="9.2" ry="4.4" fill="url(#pitG)"/>
+    <path d="M${x - 9.2},${y} A9.2,4.4 0 0 1 ${x + 9.2},${y} L${x + 8.4},${y + 2.2} A8.4,3.4 0 0 0 ${x - 8.4},${y + 2.2} Z" fill="url(#pitW)" opacity=".9"/>
+  </svg><button class="pitBtn ${side}" data-k="${k}" aria-label="구멍"></button>`;
+}
+function renderPit(p) {
+  const look = hk('rv', () => U.net.act(U.code, U.pid, { t: 'pitLook' }).then(errT));
+  return `<div class="walk pit"><div class="walkMap">
+    <svg viewBox="0 0 100 90" class="walkSvg"><rect width="100" height="90" fill="#0b0b0b"/><ellipse cx="50" cy="16" rx="9" ry="3.6" fill="#f4f4f4"/><ellipse cx="50" cy="16" rx="13" ry="5.4" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3"/></svg>
+    <div class="wTxt">구멍 바닥이다. 위로 하얀 구멍이 작게 보인다.${p.bleed ? ' 피가 멈추지 않는다.' : ''}</div>
+    <button class="wBack" data-k="${look}">위를 올려다본다</button>
+  </div></div>`;
 }
 function partnerEcho() {
   // 방에 남은 사람의 말이 띄엄띄엄 들린다
@@ -589,6 +610,7 @@ function renderView() {
   if (S.scene) { $('#roomView').innerHTML = renderScene(); return; }
   if (E.active(p) && p.away === 'window') { $('#roomView').innerHTML = notices() + renderWalk(p); return; }
   if (E.active(p) && p.away === 'void') { $('#roomView').innerHTML = notices() + renderVoid(p); return; }
+  if (E.active(p) && p.away === 'pit' && !(U.tab === 'inv' && narrow())) { $('#roomView').innerHTML = notices() + renderPit(p); return; }
   if (U.tab === 'inv' && narrow()) { $('#roomView').innerHTML = notices() + invHtml('rv'); return; }
   const top = U.stack[U.stack.length - 1];
   let html = notices();

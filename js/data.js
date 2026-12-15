@@ -466,6 +466,7 @@ export const ENDING_TITLE = {
 
 export const DEATH_TXT = {
   starve: '배고픔은 어느 순간부터 아프지 않았다. 그게 끝이었다.',
+  fall: '구멍 바닥은 차갑고 미끄러웠다. 위쪽의 하얀 원이 점점 흐려졌다.',
   bleed: '바닥이 따뜻하게 젖어 갔다. 몸이 가벼워졌다.',
   killed: '{K}의 손이 마지막으로 본 것이었다.',
   self: '스스로 택한 끝이었다.',

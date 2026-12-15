@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261216012208';
+} from './data.js?v=20261216012827';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -872,7 +872,7 @@ function partnerView_(S, pid) {
   const q = other(pid), o2 = S.p[q], p = S.p[pid], qn = nameOf(S, pid, q);
   const v = { title: qn, desc: describePartner(S, pid), acts: [], groups: [] };
   if (!o2 || !o2.profiled) return v;
-  if (o2.away) { v.desc = o2.away === 'window' ? '깨진 창문 밖으로 나갔다. 창틀 너머 하얀 곳에 작게 보인다.' : '부서진 문 너머로 사라졌다. 문이 닫혔다.'; return v; }
+  if (o2.away) { v.desc = o2.away === 'pit' ? '깨진 창문 밖으로 나갔다. 창틀 너머 하얀 곳 어디에도 보이지 않는다.' : o2.away === 'window' ? '깨진 창문 밖으로 나갔다. 창틀 너머 하얀 곳에 작게 보인다.' : '부서진 문 너머로 사라졌다. 문이 닫혔다.'; return v; }
   if (!o2.alive) {
     v.acts.push(A('시신 곁에 있기', { t: 'corpse', kind: 'stay', q }, 3));
     const loot = o2.inv.map((iid) => A(`${itemName(S, iid, pid)} 가져가기`, { t: 'take', from: 'corpse:' + q, iid }, 0.3, { disabled: invFull(p) ? '소지품이 가득 찼다' : null }));
@@ -1008,7 +1008,7 @@ function handle(G, pid, a) {
   if (!active(p)) return (G.err = '이제 행동할 수 없다.');
   if (blockedAct(S, a)) return (G.err = '이 판의 수위에서는 할 수 없다.');
   if (p.away && p.broken) return (G.err = '정신이 무너져 움직일 수 없다. 그 자리에 주저앉았다.');
-  if (p.away) return awayAct(G, pid, a);
+  if (p.away && !(p.away === 'pit' && a.t === 'med' && a.tgt === 'self')) return awayAct(G, pid, a);
   if (p.bound) return (G.err = '묶여 있어 움직일 수 없다.');
   if (p.broken) return (G.err = '정신이 무너져 행동을 고를 수 없다.');
   if (p.subdued && p.subdued.hold) {
@@ -1144,6 +1144,8 @@ function handle(G, pid, a) {
       if (!S.w.winBroken) return;
       unCarry(S, pid); p.onScale = false;
       p.away = 'window'; p.walk = 0; p.zone = 'away';
+      // 15세 이상: 걷는 길 옆에 우물 같은 구멍 (두 군데, 왼쪽/오른쪽)
+      if (ratingOf(S) >= 15 && !S.w.pits) { const st = shuffle([2, 3, 4, 5, 6, 7, 8]).slice(0, 2); S.w.pits = { [st[0]]: 'l', [st[1]]: 'r' }; }
       G.log(`${josa(me, '이')} 깨진 창틀을 넘어 바깥으로 나갔다.`, { big: true }); G.fx('door');
       G.priv(pid, WALK[0]);
       return maybeEndDay(G);
@@ -1317,6 +1319,14 @@ function awayAct(G, pid, a) {
       G.priv(pid, WALK[p.walk]);
       return spend(G, 1);
     }
+    if (a.t === 'pitIn') {
+      if (!(S.w.pits && S.w.pits[p.walk || 0]) || ratingOf(S) < 15) return (G.err = '여기에는 구멍이 없다.');
+      p.away = 'pit'; G.fx('hit');
+      G.priv(pid, '구멍 가장자리에 발을 올렸다. 바닥이 없었다. 한참을 떨어졌다. 무언가에 부딪혔다. 몸 안에서 무언가 꺾이는 소리가 났다.');
+      G.log(`창밖 어딘가에서 무거운 것이 떨어지는 소리가 났다.`, { big: true });
+      hurt(G, pid, Math.floor(p.hpMax * 0.5), { cause: 'fall', bleed: 5 });
+      checkEnd(G); return spend(G, 1);
+    }
     if (a.t === 'walkBack') {
       // 한 걸음씩 뒤로. 창문 앞(0)에서 한 번 더 가면 방으로 들어온다.
       if ((p.walk || 0) > 0) { p.walk--; G.priv(pid, p.walk ? '뒤로 간다. 창문이 조금 커졌다.' : '뒤로 간다. 바로 앞에 창틀이 있다.'); return spend(G, 1); }
@@ -1325,6 +1335,10 @@ function awayAct(G, pid, a) {
       return spend(G, 1);
     }
     return (G.err = '여기서는 할 수 없다.');
+  }
+  if (p.away === 'pit') {
+    if (a.t === 'pitLook') { G.priv(pid, pick(['위로 하얀 구멍이 작게 보인다. 손이 닿지 않는다.', '벽이 미끄럽다. 손톱이 들어가지 않는다.', '바닥이 따뜻하게 젖어 간다.', '위에서 바람 한 점 내려오지 않는다.'])); return spend(G, 1); }
+    return (G.err = '구멍 바닥이다. 올라갈 수 없다.');
   }
   if (p.away === 'void') {
     const v = p.void || (p.void = { x: 0, y: 0, moves: 0, dark: 0, back: 0 });
