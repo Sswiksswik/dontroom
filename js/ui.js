@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215191255';
-import * as E from './engine.js?v=20261215191255';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, catOf, CAT_NAME } from './data.js?v=20261215191255';
-import * as MUS from './music.js?v=20261215191255';
-import { buildEndings } from './endings.js?v=20261215191255';
-import * as SND from './sound.js?v=20261215191255';
+import { Net } from './net.js?v=20261215191604';
+import * as E from './engine.js?v=20261215191604';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, catOf, CAT_NAME } from './data.js?v=20261215191604';
+import * as MUS from './music.js?v=20261215191604';
+import { buildEndings } from './endings.js?v=20261215191604';
+import * as SND from './sound.js?v=20261215191604';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -118,6 +118,12 @@ function renderJoin(code) {
 function onState(S) {
   if (!S) { $('#main').innerHTML = '<div class="screen"><div class="card">방이 사라졌다.</div></div>'; return; }
   const prev = U.S; U.S = S;
+  if (U.curRound !== (S.round || 0)) { // 다시 하기로 판이 바뀌면 대화 기록을 새로
+    U.curRound = S.round || 0;
+    U.logs = (U.allLogs || []).filter((l) => (l.rd || 0) === U.curRound);
+    const box = $('#rpLog'); if (box) { box.innerHTML = ''; U.logs.forEach((l) => appendRp(l)); }
+    U.pre = {}; U.mainKey = '';
+  }
   if (prev && prev.phase !== S.phase && S.phase === 'play') { U.tab = 'room'; U.stack = [{ v: 'map' }]; }
   render();
 }
@@ -131,6 +137,8 @@ function onLog(key, l) {
     return;
   }
   if (!visible(l)) return;
+  (U.allLogs = U.allLogs || []).push(l);
+  if (U.S && (l.rd || 0) !== (U.S.round || 0)) return; // 지난 판 기록은 숨긴다
   U.logs.push(l);
   if (U.S?.phase === 'end') { clearTimeout(U.tlT); U.tlT = setTimeout(() => { const el = $('#tl'); if (el) el.innerHTML = timelineHtml(); }, 200); }
   appendRp(l);
@@ -296,7 +304,7 @@ function renderWaitProfile() {
 
 // ── 사전 단계: 0 결정 ──
 const NROOMS = ['weight', 'meat', 'kiss', 'wound'];
-function preKey() { return `dr.pre.${U.code}.${U.pid}`; }
+function preKey() { return `dr.pre.${U.code}.${U.pid}.${U.S?.round || 0}`; }
 function renderPre() {
   setChrome(false);
   const S = U.S, R = S.room;
@@ -898,7 +906,7 @@ async function sendChat() {
   }
   inp.value = '';
   U.net.setTyping(U.code, U.pid, false);
-  await U.net.chat(U.code, { t: 'chat', from: U.pid, name: p.name, text: dead ? garble(text) : text, dead });
+  await U.net.chat(U.code, { t: 'chat', from: U.pid, name: p.name, text: dead ? garble(text) : text, dead, rd: U.S.round || 0 });
   // 사랑한다고 말해야 하는 방
   if (!dead && U.S.room.type === 'love' && /사랑\s*(해|한다|합니다|하고\s*있|해요|했어|해\.|해!)/.test(text)) U.net.act(U.code, U.pid, { t: 'said', kind: 'love' });
 }
@@ -956,6 +964,7 @@ function renderEnd() {
       ${block(theirs, `${S.p[theirs.pid].name}의 결말`)}
       <div id="tl">${timelineHtml()}</div>
       <button class="btn" data-k="${hk('main', exportLog)}">로그 저장 (txt)</button>
+      <button class="btn pri" data-k="${hk('main', () => U.net.act(U.code, U.pid, { t: 'restart' }).then(errT))}">다시 하기 (같은 두 사람)</button>
       <button class="btn ghost" data-k="${hk('main', goHome)}">처음으로</button>
     </div>`;
     SND.hum(false);

@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15,
-} from './data.js?v=20261215191255';
+} from './data.js?v=20261215191604';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -928,7 +928,8 @@ export function reduce(S0, pid, a, now) {
   const G = ctx(S, now);
   try { handle(G, pid, a); }
   catch (e) { G.err = String(e && e.message || e); console.error(e); }
-  return { S: JSON.parse(JSON.stringify(G.S)), logs: G.logs, err: G.err };
+  const rd = G.S.round || 0;
+  return { S: JSON.parse(JSON.stringify(G.S)), logs: G.logs.map((l) => ({ rd, ...l })), err: G.err };
 }
 
 function spend(G, m) { G.S.spent += m * (G.slow ? 2 : 1); advance(G); }
@@ -948,6 +949,16 @@ function handle(G, pid, a) {
       S.phase = 'pre';
       initRoomPlayers(G);
     } else if (S.phase === 'lobby') S.phase = 'profile';
+    return;
+  }
+  if (a.t === 'restart') { // 다시 하기: 같은 방, 같은 두 사람으로 처음부터
+    if (S.phase !== 'end') return;
+    const keep = (q) => (S.p[q] ? { joined: true, cid: S.p[q].cid || null } : null);
+    const p1 = keep('p1') || { joined: true }, p2 = keep('p2'), round = (S.round || 0) + 1;
+    const fresh = newRoomState(S.code, { ...S.opts, force: null });
+    Object.keys(S).forEach((k) => delete S[k]);
+    Object.assign(S, fresh, { round, p: { p1, p2 }, phase: 'profile' });
+    G.sys('다시 눈을 감았다. 처음부터.');
     return;
   }
   if (a.t === 'setRel') { if (['lobby', 'profile'].includes(S.phase)) S.opts.rel = String(a.rel || '').slice(0, 30) || '처음 보는 사이'; return; }
