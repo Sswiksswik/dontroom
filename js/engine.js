@@ -5,7 +5,7 @@
 import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
-} from './data.js?v=20261215152435';
+} from './data.js?v=20261215152813';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -606,6 +606,7 @@ export function objectView(S, pid, z, o) {
       v.acts.push(A('누워서 쉬기', { t: 'bedRest' }, 3));
       const o2 = S.p[other(pid)];
       if (active(o2) && !o2.sleep && !o2.broken) v.acts.push(A(`${nameOf(S, pid, other(pid))}에게 관계를 청한다`, { t: 'sexAsk' }, 0));
+      if (active(o2) && !o2.sleep && S.w.f.refused && S.w.f.refused.by === other(pid) && S.w.f.refused.day === S.day) v.acts.push(A('억지로 한다', { t: 'phys', kind: 'force' }, 5, { warn: '신체 대항. 지면 내가 제압당한다', note: '거절당한 날에만' }));
       break;
     }
     case 'bathroom': v.title = '화장실'; v.desc = '좁은 화장실. 거울은 없다. 수건걸이만 비어 있다.'; v.acts.push(A('씻기', { t: 'wash' }, 3), A('다녀오기', { t: 'toilet' }, 1), A('물 마시기', { t: 'drinkTap', where: 'bath' }, 0.5)); break;
@@ -856,7 +857,7 @@ export function partnerView(S, pid) {
   phys.push(A('목 조르기', { t: 'phys', kind: 'strangle' }, 1, { warn: true, note: '대항 판정' }));
   phys.push(A('안기', { t: 'phys', kind: 'hug' }, 1));
   phys.push(A('키스', { t: 'phys', kind: 'kiss' }, 1));
-  if (S.w.f.refused && S.w.f.refused.by === q && S.w.f.refused.day === S.day && !o2.sleep) phys.push(A('억지로 한다', { t: 'phys', kind: 'force' }, 5, { warn: '상대가 반항하면 다이스 대항', note: '거절당한 직후에만' }));
+  if (S.w.f.refused && S.w.f.refused.by === q && S.w.f.refused.day === S.day && !o2.sleep) phys.push(A('억지로 한다', { t: 'phys', kind: 'force' }, 5, { warn: '신체 대항. 지면 내가 제압당한다', note: '거절당한 날에만' }));
   if (p.carrying === q) phys.push(A('내려놓기', { t: 'putDown' }, 0.3));
   else if (!p.carriedBy) phys.push(A('업기', { t: 'phys', kind: 'carry' }, 1, { note: legless(o2) ? '업으면 상대는 체력 소모 없이 같이 이동한다. 업은 사람은 조금씩 지친다' : '업은 채로 이동하면 같이 간다. 업은 사람은 조금씩 지친다' }));
   if (o2.bleed > 0) {
@@ -958,7 +959,19 @@ function handle(G, pid, a) {
   if (p.away) return awayAct(G, pid, a);
   if (p.bound) return (G.err = '묶여 있어 움직일 수 없다.');
   if (p.broken) return (G.err = '정신이 무너져 행동을 고를 수 없다.');
-  if (p.subdued && p.subdued.hold) { if (heldBy(S, p)) return (G.err = '붙잡혀 있어 움직일 수 없다.'); p.subdued = null; }
+  if (p.subdued && p.subdued.hold) {
+    if (heldBy(S, p)) {
+      if (a.t === 'shakeOff') { // 붙잡힐 때마다 딱 한 번. 신체 대항, 실패하면 체력이 깎인다
+        if (p.subdued.tried) return (G.err = '이미 한 번 뿌리치려다 실패했다.');
+        p.subdued.tried = 1; const by = p.subdued.by, h = S.p[by];
+        if (bodyContest(G, pid, by, '뿌리치기 (신체 대항)')) { p.subdued = null; G.log(`${josa(p.name, '이')} ${josa(h.name, '을')} 뿌리치고 빠져나왔다.`, { big: true }); }
+        else { G.log(`${josa(p.name, '이')} 몸을 비틀었지만 ${h.name}에게 더 세게 짓눌렸다.`, { big: true }); hurt(G, pid, 9, { by, cause: 'killed' }); checkEnd(G); }
+        return spend(G, 0.5);
+      }
+      return (G.err = '붙잡혀 있어 움직일 수 없다.');
+    }
+    p.subdued = null;
+  }
   if (p.sleep) return (G.err = '자는 중이다.');
   if (S.req && S.req.from === pid && ['usePartner', 'sexAsk'].includes(a.t)) return (G.err = '상대의 대응을 기다리는 중이다.');
 

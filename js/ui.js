@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215152435';
-import * as E from './engine.js?v=20261215152435';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, catOf, CAT_NAME } from './data.js?v=20261215152435';
-import * as MUS from './music.js?v=20261215152435';
-import { buildEndings } from './endings.js?v=20261215152435';
-import * as SND from './sound.js?v=20261215152435';
+import { Net } from './net.js?v=20261215152813';
+import * as E from './engine.js?v=20261215152813';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, catOf, CAT_NAME } from './data.js?v=20261215152813';
+import * as MUS from './music.js?v=20261215152813';
+import { buildEndings } from './endings.js?v=20261215152813';
+import * as SND from './sound.js?v=20261215152813';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -454,7 +454,11 @@ function notices() {
   const p = me(), S = U.S, out = [];
   if (!p.alive) out.push(`<div class="notice warn">당신은 죽었다. 대화는 1분에 한 번, 30자까지 남길 수 있다. 말은 끊겨서 띄엄띄엄 들린다.</div>`);
   else if (p.out) out.push(`<div class="notice">당신은 방을 나왔다. ${p.out.via === 'window' ? '하얀 공간을 걷고 있다.' : ''} 남은 사람을 지켜볼 수 있다.</div>`);
-  else if (E.heldBy(S, p)) out.push(`<div class="notice warn">붙잡혀 있다. ${esc(E.josa(nm(p.subdued.by), '이'))} 놓아줄 때까지 움직일 수 없다. 대화는 할 수 있다.</div>`);
+  else if (S.w.f.refused && S.w.f.refused.by === E.other(U.pid) && S.w.f.refused.day === S.day && E.active(pt()) && !pt().sleep && !S.scene && !E.heldBy(S, p)) {
+    const fa = { label: '억지로 한다', a: { t: 'phys', kind: 'force' }, warn: '신체 대항. 지면 내가 제압당한다' };
+    out.push(`<div class="notice">${esc(E.josa(nm(E.other(U.pid)), '이'))} 거절했다. <button class="mini warn" data-k="${hk('rv', () => doAct(fa))}">억지로 한다</button></div>`);
+  }
+  else if (E.heldBy(S, p)) out.push(`<div class="notice warn">붙잡혀 있다. ${esc(E.josa(nm(p.subdued.by), '이'))} 놓아줄 때까지 움직일 수 없다. 대화는 할 수 있다. ${p.subdued.tried ? '<span class="muted">(뿌리치기 실패)</span>' : `<button class="mini warn" data-k="${hk('rv', () => doAct({ label: '뿌리친다', a: { t: 'shakeOff' }, warn: '한 번만 시도할 수 있다. 신체 대항, 실패하면 체력이 깎인다' }))}">뿌리친다</button>`}</div>`);
   else {
     if (p.broken) out.push(`<div class="notice warn">정신이 무너졌다. 더 이상 행동을 고를 수 없다. 대화만 가능하다.</div>`);
     if (p.sleep) {
