@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215195545';
-import * as E from './engine.js?v=20261215195545';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, catOf, CAT_NAME } from './data.js?v=20261215195545';
-import * as MUS from './music.js?v=20261215195545';
-import { buildEndings } from './endings.js?v=20261215195545';
-import * as SND from './sound.js?v=20261215195545';
+import { Net } from './net.js?v=20261215200603';
+import * as E from './engine.js?v=20261215200603';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, catOf, CAT_NAME } from './data.js?v=20261215200603';
+import * as MUS from './music.js?v=20261215200603';
+import { buildEndings } from './endings.js?v=20261215200603';
+import * as SND from './sound.js?v=20261215200603';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -118,6 +118,7 @@ function renderJoin(code) {
 function onState(S) {
   if (!S) { $('#main').innerHTML = '<div class="screen"><div class="card">방이 사라졌다.</div></div>'; return; }
   const prev = U.S; U.S = S;
+  if (document.hidden && S.req && S.req.to === U.pid && (!prev || !prev.req || prev.req.id !== S.req.id)) bumpUnread();
   if (U.curRound !== (S.round || 0)) { // 다시 하기로 판이 바뀌면 대화 기록을 새로
     U.curRound = S.round || 0;
     U.logs = (U.allLogs || []).filter((l) => (l.rd || 0) === U.curRound);
@@ -127,6 +128,7 @@ function onState(S) {
   if (prev && prev.phase !== S.phase && S.phase === 'play') { U.tab = 'room'; U.stack = [{ v: 'map' }]; }
   render();
 }
+function bumpUnread() { U.unread = (U.unread || 0) + 1; document.title = `(${U.unread}) 0못방`; }
 function visible(l) { if (l.t === 'fx') return false; if (l.to && l.to !== U.pid) return false; return true; }
 function onLog(key, l) {
   if (U.keys.has(key)) return; U.keys.add(key);
@@ -140,6 +142,7 @@ function onLog(key, l) {
   (U.allLogs = U.allLogs || []).push(l);
   if (U.S && (l.rd || 0) !== (U.S.round || 0)) return; // 지난 판 기록은 숨긴다
   U.logs.push(l);
+  if (document.hidden && (l.ts || 0) > U.loadedAt && (l.t === 'chat' ? l.from !== U.pid : l.big || l.t === 'priv')) bumpUnread();
   if (U.S?.phase === 'end') { clearTimeout(U.tlT); U.tlT = setTimeout(() => { const el = $('#tl'); if (el) el.innerHTML = timelineHtml(); }, 200); }
   appendRp(l);
 }
@@ -236,7 +239,8 @@ function renderProfile() {
     renderStats(); renderRelBox(); renderTpl();
     $('#pPhoto').onchange = async (e) => {
       const f = e.target.files && e.target.files[0]; if (!f) return;
-      try { U.draft.avatar = await shrinkPhoto(f); TPL_F.forEach((k) => { const el = $('#' + k); if (el) U.draft[k] = el.value; }); U.mainKey = null; renderProfile(); } catch (err) { toast(err.message); }
+      e.target.value = '';
+      try { const out = await cropPhoto(f); if (!out) return; U.draft.avatar = out; TPL_F.forEach((k) => { const el = $('#' + k); if (el) U.draft[k] = el.value; }); U.mainKey = null; renderProfile(); } catch (err) { toast(err.message); }
     };
   });
 }
@@ -445,6 +449,38 @@ function shrinkPhoto(file) {
       URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.8));
     };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이미지를 읽을 수 없다.')); };
+    img.src = url;
+  });
+}
+// 사진 자르기: 원 안에 들어올 부분을 끌어서 맞추고, 아래 막대로 확대
+function cropPhoto(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이미지를 읽을 수 없다.')); };
+    img.onload = () => {
+      const box = document.createElement('div'); box.id = 'cropBox';
+      box.innerHTML = `<div class="in"><b>사진 자르기</b><canvas width="520" height="520"></canvas>
+        <input type="range" min="1" max="4" step="0.01" value="1"><div class="small muted">끌어서 위치를 맞추고, 막대로 확대한다.</div>
+        <div class="row"><button class="btn ghost" data-x="no">취소</button><button class="btn pri" data-x="ok">자르기</button></div></div>`;
+      document.body.appendChild(box);
+      const cv = box.querySelector('canvas'), cx = cv.getContext('2d'), rg = box.querySelector('input'), V = 520;
+      const base = V / Math.min(img.width, img.height); let z = 1, ox = 0, oy = 0; // ox,oy: 화면 중심에서 이미지 중심까지(캔버스 px)
+      const clamp = () => { const w = img.width * base * z, h = img.height * base * z; ox = Math.max(-(w - V) / 2, Math.min((w - V) / 2, ox)); oy = Math.max(-(h - V) / 2, Math.min((h - V) / 2, oy)); };
+      const draw = () => { clamp(); const w = img.width * base * z, h = img.height * base * z; cx.clearRect(0, 0, V, V); cx.drawImage(img, V / 2 - w / 2 + ox, V / 2 - h / 2 + oy, w, h); };
+      let drag = null;
+      cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, ox, oy }; cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener('pointermove', (e) => { if (!drag) return; const k = V / cv.clientWidth; ox = drag.ox + (e.clientX - drag.x) * k; oy = drag.oy + (e.clientY - drag.y) * k; draw(); });
+      cv.addEventListener('pointerup', () => { drag = null; });
+      rg.addEventListener('input', () => { z = +rg.value; draw(); });
+      const done = (v) => { box.remove(); URL.revokeObjectURL(url); res(v); };
+      box.querySelector('[data-x=no]').onclick = () => done(null);
+      box.querySelector('[data-x=ok]').onclick = () => {
+        const n = 96, o = document.createElement('canvas'); o.width = o.height = n;
+        o.getContext('2d').drawImage(cv, 0, 0, V, V, 0, 0, n, n);
+        done(o.toDataURL('image/jpeg', 0.82));
+      };
+      draw();
+    };
     img.src = url;
   });
 }
@@ -706,10 +742,14 @@ function openSelf() {
     sheetHtml(nm(U.pid), inner);
   });
 }
+function fsNow() { try { return localStorage.getItem('dr.fs') || 'm'; } catch { return 'm'; } }
+function setFs(k) { try { localStorage.setItem('dr.fs', k); } catch {} document.body.classList.remove('fs-s', 'fs-l'); if (k !== 'm') document.body.classList.add('fs-' + k); }
+setFs(fsNow());
 function openMenu() {
   openSheet(() => {
     resetH('sa');
     sheetHtml('메뉴', `<div class="stack">
+      <div><div class="small muted" style="margin-bottom:6px">글자 크기</div><div class="seg">${[['s', '작게'], ['m', '보통'], ['l', '크게']].map(([k, n]) => `<button type="button" class="mini${fsNow() === k ? ' on' : ''}" data-k="${hk('sh', () => { setFs(k); openMenu(); })}">${n}</button>`).join('')}</div></div>
       <button class="btn" data-k="${hk('sh', exportLog)}">로그 저장 (txt)</button>
       <button class="btn" data-k="${hk('sh', () => copy(linkFor(U.code)))}">초대 링크 복사 (재접속용)</button>
       <div class="small muted">방 코드 ${esc(U.code)} · ${U.pid === 'p1' ? '방장' : '참가자'}</div></div>`);
@@ -857,6 +897,12 @@ function setupRp() {
   inp.addEventListener('blur', () => { if (typingOn) { typingOn = false; U.net.setTyping(U.code, U.pid, false); } });
   setInterval(renderTyping, 1500);
   f.addEventListener('submit', (e) => { e.preventDefault(); sendChat(); });
+  // 기록 보기 필터 (대화만 / 전부)
+  const lf = $('#logFilter'), applyLf = () => { const on = localStorage.getItem('dr.chatOnly') === '1'; $('#rpLog').classList.toggle('chatOnly', on); lf.textContent = on ? '전부 보기' : '대화만 보기'; };
+  lf.onclick = () => { try { localStorage.setItem('dr.chatOnly', localStorage.getItem('dr.chatOnly') === '1' ? '0' : '1'); } catch {} applyLf(); scrollRp(); };
+  applyLf();
+  // 다른 탭·앱을 보고 있을 때 새 말·요청이 오면 탭 제목에 (n)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { U.unread = 0; document.title = '0못방'; } });
   inp.addEventListener('focus', () => setTimeout(scrollRp, 250));
   inp.addEventListener('blur', () => setTimeout(() => document.body.classList.remove('kb'), 150));
   $('#lieBtn').addEventListener('click', () => { U.confirm = { a: { label: '방금 한 말은 거짓말이었다', warn: '몸이 크게 다친다' }, fn: () => U.net.act(U.code, U.pid, { t: 'lie' }).then(errT) }; renderModal(); });
@@ -912,10 +958,14 @@ async function sendChat() {
   // 사랑한다고 말해야 하는 방
   if (!dead && U.S.room.type === 'love' && /사랑\s*(해|한다|합니다|하고\s*있|해요|했어|해\.|해!)/.test(text)) U.net.act(U.code, U.pid, { t: 'said', kind: 'love' });
 }
+// (…) 와 *…* / **…** 안은 행동 지문 → 기울임
+function fmtChat(t) {
+  return esc(t).replace(/\*\*([^*]+)\*\*|\*([^*]+)\*/g, (m, a, b) => `<i class="act">${a || b}</i>`).replace(/\(([^()]+)\)/g, '<i class="act">($1)</i>');
+}
 function rpHtml(l) {
   if (l.t === 'chat') {
     const mine = l.from === U.pid;
-    return `<div class="m ${mine ? 'me' : ''} ${l.dead ? 'dead' : ''}"><div class="who">${esc(U.S ? nm(l.from) : l.name)}</div>${esc(l.text)}</div>`;
+    return `<div class="m ${mine ? 'me' : ''} ${l.dead ? 'dead' : ''}"><div class="who">${esc(U.S ? nm(l.from) : l.name)}</div>${fmtChat(l.text)}</div>`;
   }
   if (l.t === 'day') return `<div class="day">${esc(l.text)}</div>`;
   if (l.t === 'end') return `<div class="day">${esc(l.text)}</div>`;
@@ -952,6 +1002,42 @@ function renderAbandoned() {
 }
 function goHome() { location.href = location.pathname + (LOCAL ? '?local=1' : '') + (DEV ? (LOCAL ? '&' : '?') + 'dev=1' : ''); }
 
+// ── 엔딩 카드: 방 테마 색으로 그린 이미지 한 장 (1080×1350) ──
+async function saveEndCard() {
+  const S = U.S, ends = buildEndings(S), cs = getComputedStyle(document.body), v = (k) => cs.getPropertyValue(k).trim();
+  const col = { bg: v('--bg'), floor: v('--floor'), ink: v('--ink'), mute: v('--mute'), acc: v('--acc'), accInk: v('--accInk'), ban: v('--ban'), banInk: v('--banInk'), you: v('--you') };
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const TF = "'OksuniSNostalgicHandwriting', 'ChosunKm', serif", HF = "'ChosunKm', 'ChosunSm', serif", BF = "'ChosunSm', 'ChosunKm', serif";
+  try { await Promise.all([document.fonts.load(`120px ${TF}`), document.fonts.load(`40px ${HF}`), document.fonts.load(`30px ${BF}`)]); } catch {}
+  const wrap = (t, maxW, font) => { x.font = font; const out = []; let line = ''; for (const ch of [...t]) { if (x.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; } else line += ch; } if (line) out.push(line); return out; };
+  // 바탕 + 띠
+  x.fillStyle = col.bg; x.fillRect(0, 0, W, H);
+  x.fillStyle = col.floor; x.fillRect(60, 60, W - 120, H - 120);
+  x.fillStyle = col.ban; x.fillRect(60, 60, W - 120, 300);
+  x.fillStyle = col.banInk; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = `150px ${TF}`; x.fillText('0못방', W / 2, 170);
+  const ban = wrap(`「${E.bannerFor(S, U.pid)}」`, W - 220, `40px ${HF}`);
+  ban.slice(0, 2).forEach((ln, i) => { x.font = `40px ${HF}`; x.fillText(ln, W / 2, 275 + i * 50 - (ban.length > 1 ? 25 : 0)); });
+  x.fillStyle = col.mute; x.font = `30px ${BF}`; x.fillText(`${S.day}일째 · ${S.opts.rel || ''} · ${E.ratingOf(S)}세 이용가`, W / 2, 410);
+  // 두 사람
+  const loadImg = (src) => new Promise((r) => { if (!src) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+  let y = 500;
+  for (const e of [ends.find((q) => q.pid === U.pid), ends.find((q) => q.pid !== U.pid)]) {
+    if (!e) continue;
+    const pp = S.p[e.pid], r = 70, cx0 = 190, cy0 = y + r;
+    x.save(); x.beginPath(); x.arc(cx0, cy0, r, 0, Math.PI * 2); x.closePath(); x.fillStyle = e.pid === U.pid ? col.acc : col.you; x.fill(); x.clip();
+    const im = await loadImg(U.av && U.av[e.pid]);
+    if (im) x.drawImage(im, cx0 - r, cy0 - r, r * 2, r * 2); else { x.fillStyle = col.accInk; x.font = `70px ${HF}`; x.fillText([...pp.name][0] || '?', cx0, cy0 + 4); }
+    x.restore();
+    x.textAlign = 'left'; x.fillStyle = col.ink; x.font = `46px ${HF}`; x.fillText(pp.name, 300, y + 40);
+    x.fillStyle = col.acc; x.font = `38px ${HF}`; x.fillText(e.title, 300, y + 100);
+    const tx = wrap(e.text, W - 400, `27px ${BF}`).slice(0, 4);
+    x.fillStyle = col.mute; x.font = `27px ${BF}`; tx.forEach((ln, i) => x.fillText(ln + (i === 3 ? '…' : ''), 300, y + 160 + i * 40));
+    y += 380; x.textAlign = 'center';
+  }
+  x.fillStyle = col.mute; x.font = `26px ${BF}`; x.textAlign = 'center'; x.fillText(location.host, W / 2, H - 100);
+  const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `0못방_엔딩_${U.code}.png`; a.click();
+}
 // ── 엔딩 ──
 function renderEnd() {
   setChrome(false); $('#modal').classList.remove('on'); closeSheet();
@@ -965,6 +1051,7 @@ function renderEnd() {
       ${block(mine, `${S.p[U.pid].name}의 결말`)}
       ${block(theirs, `${S.p[theirs.pid].name}의 결말`)}
       <div id="tl">${timelineHtml()}</div>
+      <button class="btn" data-k="${hk('main', saveEndCard)}">엔딩 카드 저장 (이미지)</button>
       <button class="btn" data-k="${hk('main', exportLog)}">로그 저장 (txt)</button>
       <button class="btn pri" data-k="${hk('main', () => U.net.act(U.code, U.pid, { t: 'restart' }).then(errT))}">다시 하기 (같은 두 사람)</button>
       <button class="btn ghost" data-k="${hk('main', goHome)}">처음으로</button>

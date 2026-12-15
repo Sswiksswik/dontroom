@@ -1,8 +1,8 @@
-/* 타이틀 '0못방' 전용 글꼴 (눈누: 그리운 폴리스 감성) */
+/* 타이틀 '0못방' 전용 글꼴 (눈누: 그리운 옥순이) */
 @font-face {
-  font-family: 'NostalgicPoliceVibe';
-  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/Griun_PolSensibility-Rg.woff2') format('woff2');
-  font-weight: normal;
+  font-family: 'OksuniSNostalgicHandwriting';
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2607161334@griun-oksooni-rg/griun-oksooni-rg/Griun_Oksooni-Rg.woff2') format('woff2');
+  font-weight: 400;
   font-display: swap;
 }
 /* 0못방 — 선 없이 색과 명암 대비로만. 모바일: 방 위 / 대화 아래, PC: 소지품 | 방 | 대화 */
@@ -71,7 +71,7 @@ main#main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; paddin
 }
 
 /* 공통 */
-h1.logo { font-family: 'NostalgicPoliceVibe', 'ChosunKm', serif; font-weight: normal; font-size: 54px; letter-spacing: -.02em; margin: 0; line-height: 1; }
+h1.logo { font-family: 'OksuniSNostalgicHandwriting', 'ChosunKm', serif; font-weight: 400; font-size: 54px; letter-spacing: -.02em; margin: 0; line-height: 1; }
 .sub { color: var(--mute); font-size: 13.5px; }
 .btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 48px; padding: 10px 14px; border-radius: var(--r); background: var(--soft); text-align: center; transition: transform .06s, background .15s, color .15s; }
 .btn:hover { background: var(--zoneHi); }
@@ -421,3 +421,20 @@ body[data-walk="7"] #app, body[data-walk="8"] #app, body[data-walk="9"] #app { f
 .warnBox summary::after { content: '⌄'; font-size: 14px; line-height: 1; transition: transform .2s; display: inline-block; }
 .warnBox[open] summary::after { transform: rotate(180deg); }
 .warnBox > div { margin-top: 6px; line-height: 1.7; }
+
+/* 대화 속 행동 지문: (…) 또는 *…* */
+.m i.act { font-style: italic; opacity: .72; }
+/* 기록 보기: 대화만 */
+#chatHead { display: flex; align-items: center; justify-content: space-between; }
+#logFilter { font-size: 12px; background: none; border: 0; color: var(--mute); cursor: pointer; padding: 2px 6px; }
+#rpLog.chatOnly > .n, #rpLog.chatOnly > .dice { display: none; }
+/* 글자 크기 */
+body.fs-s #rpLog, body.fs-s #sheet, body.fs-s #modal .box { zoom: .9; }
+body.fs-l #rpLog, body.fs-l #sheet, body.fs-l #modal .box { zoom: 1.15; }
+/* 사진 자르기 */
+#cropBox { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.6); display: grid; place-items: center; }
+#cropBox .in { background: var(--panel); padding: 16px; border-radius: 16px; display: flex; flex-direction: column; gap: 12px; align-items: center; width: min(320px, 90vw); }
+#cropBox canvas { width: 260px; height: 260px; border-radius: 50%; touch-action: none; cursor: grab; background: #000; }
+#cropBox input[type=range] { width: 100%; }
+#cropBox .row { display: flex; gap: 8px; width: 100%; }
+#cropBox .row .btn { flex: 1; }
