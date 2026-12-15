@@ -534,3 +534,29 @@ export const RATING_INFO = {
 };
 // 해당 수위까지의 주의 요소 전부 (낮은 수위 것 포함)
 export const ratingWarns = (r) => RATINGS.filter((x) => x <= r).flatMap((x) => RATING_INFO[x].warn);
+
+// ── 사랑해 방: 진짜 고백인지 가려내기 ──
+// 대사 안의 '사랑' 하나하나를 보고, 고백하는 꼴(사랑해/사랑한다/사랑하고 있어…)이면서
+// 부정·의문·비꼼·인용·명령 꼴(안 해, 할 줄 알았냐, 해?, 하라고, 해야, 해 줘…)이 아니면 인정한다.
+const LOVE_STEM = /^(?:싸|사)(?:랑|릉)\s*(?:해(?!\s*라|\s*야|\s*줘|\s*달|\s*주세|\s*봐|\s*보)|행|한다(?!고|는|니)|합니다|합니당|해요|했어|했다|했었|했는데|했던|하고\s*있|하게\s*됐|하게\s*되었|하나\s*봐|하는\s*것\s*같|하는\s*거\s*같|하는\s*거야|하는\s*걸|할게|하잖아|해\s*왔|해왔|한대도|한다니까|한다고(?!\s*(?:할|하|해|말해\s*(?:봐|줘|라|$|[.!?~])|말하라|말할\s*줄|말할\s*리)))/;
+const LOVE_NEG = /(?:지\s*않|지\s*마|안\s*해|안해|안\s*할|안할|안\s*한|못\s*해|못해|못\s*하|할\s*리|할리|할\s*줄|할줄|한\s*줄|할\s*수\s*없|할수없|겠냐|겠니|겠어\?|할까\s*보|긴\s*뭘|기는|하긴|하냐|하니\?|하지\?|해\s*\?|해요\s*\?|합니까|따위|같은\s*소리|은\s*무슨|는\s*무슨|무슨\s*사랑|개뿔|거짓|농담|장난|뻥|구라|웃기|헛소리|인\s*척|하는\s*척|한\s*척|연기|아니|싫|없어|없다|하라고|해\s*봐|해봐|하래|하길|해야|하면|한다면|했으면|할\s*까|할까|말할\s*줄|말해\s*봐|ㅋㅋㅋㅋ|ㅎㅎㅎㅎ)/;
+const LOVE_SURE = /(?:싶었|싶어|싶다|싶은|할게|해\s*줄게|했잖|하는\s*거야|말할게|진심|정말로|진짜로)/;
+export function isLoveConfession(text) {
+  let t = String(text || '').toLowerCase().replace(/\s+/g, ' ');
+  // "농담 아니야" 같은 건 오히려 진심 쪽
+  t = t.replace(/(?:농담|장난|거짓말|거짓|빈말|구라|뻥)\s*(?:이\s*)?(?:아니|아냐|안\s*해)/g, '진심');
+  // 영어
+  if (/(?:^|[^a-z])(?:i\s*)?love\s*(?:you|ya|u)(?:[^a-z]|$)/.test(t) && !/(?:don'?t|do\s*not|never|not)\s*love/.test(t) && !/love\s*(?:you|ya|u)\s*\?/.test(t)) return true;
+  if (/럽유|러브유/.test(t)) return true;
+  const re = /(?:싸|사)(?:랑|릉)/g; let m;
+  while ((m = re.exec(t))) {
+    const i = m.index, after = t.slice(i), before = t.slice(Math.max(0, i - 6), i);
+    if (!LOVE_STEM.test(after)) continue;
+    if (/(?:안|못|절대)\s*$/.test(before)) continue;            // 안 사랑해, 못 사랑해
+    const win = after.slice(2, 22);
+    const sure = LOVE_SURE.test(win), neg = LOVE_NEG.test(win);
+    const hardNeg = /(?:줄\s*알|할\s*리|무슨|개뿔|거짓|농담|장난|척|아니|하겠냐|웃기|헛소리)/.test(win);
+    if (!neg || (sure && !hardNeg)) return true;
+  }
+  return false;
+}

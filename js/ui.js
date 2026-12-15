@@ -1,10 +1,10 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261215200603';
-import * as E from './engine.js?v=20261215200603';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, catOf, CAT_NAME } from './data.js?v=20261215200603';
-import * as MUS from './music.js?v=20261215200603';
-import { buildEndings } from './endings.js?v=20261215200603';
-import * as SND from './sound.js?v=20261215200603';
+import { Net } from './net.js?v=20261215201645';
+import * as E from './engine.js?v=20261215201645';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261215201645';
+import * as MUS from './music.js?v=20261215201645';
+import { buildEndings } from './endings.js?v=20261215201645';
+import * as SND from './sound.js?v=20261215201645';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -956,7 +956,7 @@ async function sendChat() {
   U.net.setTyping(U.code, U.pid, false);
   await U.net.chat(U.code, { t: 'chat', from: U.pid, name: p.name, text: dead ? garble(text) : text, dead, rd: U.S.round || 0 });
   // 사랑한다고 말해야 하는 방
-  if (!dead && U.S.room.type === 'love' && /사랑\s*(해|한다|합니다|하고\s*있|해요|했어|해\.|해!)/.test(text)) U.net.act(U.code, U.pid, { t: 'said', kind: 'love' });
+  if (!dead && U.S.room.type === 'love' && isLoveConfession(text)) U.net.act(U.code, U.pid, { t: 'said', kind: 'love' });
 }
 // (…) 와 *…* / **…** 안은 행동 지문 → 기울임
 function fmtChat(t) {
