@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261216215227';
-import * as E from './engine.js?v=20261216215227';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216215227';
-import * as MUS from './music.js?v=20261216215227';
-import { buildEndings } from './endings.js?v=20261216215227';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261216215227';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261216215227';
-import { corridorSvg, corrDelta, COR } from './corridor.js?v=20261216215227';
-import * as SND from './sound.js?v=20261216215227';
+import { Net } from './net.js?v=20261216215544';
+import * as E from './engine.js?v=20261216215544';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216215544';
+import * as MUS from './music.js?v=20261216215544';
+import { buildEndings } from './endings.js?v=20261216215544';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261216215544';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261216215544';
+import { corridorSvg, corrDelta, COR } from './corridor.js?v=20261216215544';
+import * as SND from './sound.js?v=20261216215544';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -244,7 +244,7 @@ function renderProfile() {
           ${d.avatar ? `<button type="button" class="mini" data-k="${hk('main', () => { U.draft.avatar = null; U.mainKey = null; renderProfile(); })}">빼기</button>` : ''}</div></div>
         <div class="field"><label>이름</label><div class="inrow"><input id="pName" placeholder="예: 서윤" value="${esc(d.pName || '')}"><button type="button" class="mini dice" aria-label="무작위" title="무작위" data-k="${hk('main', randName)}">${DICE}</button></div></div>
 
-        <div class="row2">${rf('pAge', '나이', '20~100', 'number', 'min="20" max="100" inputmode="numeric"')}${rf('pJob', '직업', '예: 편의점 알바')}</div>
+        <div class="row2">${rf('pAge', '나이', '20~110', 'number', 'min="20" max="110" inputmode="numeric"')}${rf('pJob', '직업', '예: 편의점 파트타임 직원')}</div>
         <div class="row2">${rf('pH', '키 (cm)', '130~220', 'number', 'min="130" max="220" inputmode="decimal"')}${rf('pKg', '몸무게 (kg)', '30~200', 'number', 'min="30" max="200" inputmode="decimal"')}</div>
         ${rf('pOrigin', '원래 있던 곳', '예: 퇴근길 버스 맨 뒷자리')}
         <div class="field"><label>기타 (선택)</label><textarea id="pEtc" rows="2" placeholder="외모, 성격, 비밀…">${esc(d.pEtc || '')}</textarea></div>
@@ -313,7 +313,7 @@ const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
 function randField(id) {
   const el = $('#' + id); if (!el) return;
   let v = '';
-  if (id === 'pAge') { const r = Math.random(); v = r < 0.7 ? rnd(20, 39) : r < 0.92 ? rnd(40, 64) : rnd(65, 100); }
+  if (id === 'pAge') { const r = Math.random(); v = r < 0.7 ? rnd(20, 39) : r < 0.92 ? rnd(40, 64) : r < 0.995 ? rnd(65, 99) : rnd(100, 110); }
   else if (id === 'pJob') v = JOBS[Math.floor(Math.random() * JOBS.length)];
   else if (id === 'pOrigin') v = ORIGINS[Math.floor(Math.random() * ORIGINS.length)];
   else if (id === 'pH') v = Math.max(140, Math.min(205, Math.round(168 + gauss() * 22)));
@@ -329,7 +329,7 @@ async function submitProfile(el) {
   const d = { name: v('pName'), age: +v('pAge'), height: +v('pH'), kg: +v('pKg'), job: v('pJob'), origin: v('pOrigin'), etc: v('pEtc'), hpPt: U.prof.hp, mpPt: U.prof.mp, lkPt: U.prof.lk, want: wantNow() };
   if (!d.name) return toast('이름을 적어 주세요.');
   if (!d.age || d.age < 20) return toast('성인 캐릭터만 가능합니다. (20세 이상)');
-  if (d.age > 100) return toast('나이는 100세까지 적을 수 있습니다.');
+  if (d.age > 110) return toast('나이는 110세까지 적을 수 있습니다.');
   if (!d.height) d.height = 170;
   if (d.height < 130 || d.height > 220) return toast('키는 130~220cm 사이로 적어 주세요.');
   if (!d.kg || d.kg < 30 || d.kg > 200) return toast('몸무게는 30~200kg 사이로 적어 주세요.');
