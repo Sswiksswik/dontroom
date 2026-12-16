@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261216150316';
+} from './data.js?v=20261216151444';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -159,6 +159,14 @@ function addHp(p, v) { p.hp = clamp(Math.round(p.hp + v), 0, p.hpMax); }
 function pidOf(S, p) { return S.p.p1 === p ? 'p1' : 'p2'; }
 
 // ── 피해 / 사망 ────────────────────────────────────────────────────────
+// 바닥 흔적(핏자국): 피 나는 상처가 생긴 자리, 피 흘리며 걸은 길, 피 흘린 시신을 업고 간 길
+const TR_Z = ['bed', 'door', 'liv', 'bath', 'kit'];
+function trace(S, e) {
+  if (e.z && !TR_Z.includes(e.z)) return; if (e.from && (!TR_Z.includes(e.from) || !TR_Z.includes(e.to))) return;
+  const tr = S.w.tr || (S.w.tr = []);
+  if (e.k === 'pool' && tr.some((x) => x.k === 'pool' && x.z === e.z && (x.big || !e.big))) return;
+  tr.push(e); if (tr.length > 80) tr.shift();
+}
 function hurt(G, tgtPid, amt, o = {}) {
   const S = G.S, p = S.p[tgtPid]; if (!p || !p.alive) return;
   amt = Math.max(0, Math.round(amt));
@@ -170,7 +178,7 @@ function hurt(G, tgtPid, amt, o = {}) {
     G.dice(`${p.name} 죽음 버티기 (한 판에 한 번): 1d10=${r}${fmtB(b)} → ${r + b} · ${r + b >= 7 ? '성공' : '실패'} (7 이상)`);
     if (r + b >= 7) { p.hp = 1; G.log(`${josa(p.name, '이')} 쓰러지기 직전에 이를 악물고 버텼다.`, { big: true }); }
   }
-  if (o.bleed && p.alive) { p.bleed = (p.bleed || 0) + o.bleed; if (o.by && o.by !== tgtPid) p.bleedBy = o.by; }
+  if (o.bleed && p.alive) { trace(S, { k: 'pool', z: p.zone }); p.bleed = (p.bleed || 0) + o.bleed; if (o.by && o.by !== tgtPid) p.bleedBy = o.by; }
   if (o.by && o.by !== tgtPid && amt > 0) {
     S.w.f.hurt = S.w.f.hurt || {};
     S.w.f.hurt[`${o.by}>${tgtPid}`] = 1;
@@ -183,8 +191,10 @@ function hurt(G, tgtPid, amt, o = {}) {
 
 function die(G, pid, cause, by) {
   const S = G.S, p = S.p[pid]; if (!p || !p.alive) return;
+  const wasBleed = p.bleed > 0;
   p.alive = false; p.hp = 0; p.sleep = false; p.broken = false; p.bound = null; p.bleed = 0; p.doom = null;
   p.death = { cause: (by && by !== pid && cause === 'bleed') ? 'killed' : cause, by: by || null, day: S.day, zone: p.zone };
+  if (wasBleed || ['cut', 'killed', 'explode', 'surgery', 'blood', 'bleed'].includes(p.death.cause)) { p.death.bloody = 1; trace(S, { k: 'pool', z: p.zone, big: 1 }); }
   for (const iid of [...p.inv]) { const it = S.it[iid]; if (it && it.k === 'body' && S.p[it.ofPid]) { S.p[it.ofPid].death.zone = p.zone; S.p[it.ofPid].heldBy = null; p.inv.splice(p.inv.indexOf(iid), 1); delete S.it[iid]; } }
   S.w.f.dead = S.w.f.dead || {}; S.w.f.dead[pid] = { by: by || null };
   if (S.req && (S.req.to === pid || S.req.from === pid)) S.req = null;
@@ -1042,6 +1052,11 @@ function handle(G, pid, a) {
       else if (feet === 1) { hurt(G, pid, 1, { cause: 'bleed' }); G.priv(pid, '발 하나 없이 절뚝이며 걸었다.'); }
       else if (feet >= 2) { hurt(G, pid, 4, { cause: 'bleed' }); G.priv(pid, '발목으로 바닥을 디뎠다. 걸음마다 상처가 짓눌린다.'); }
       if (!p.alive) return;
+      { const from = p.zone;
+        if (p.bleed > 0) trace(S, { k: 'drop', from, to: a.z });
+        const body = p.inv.map((i) => S.it[i]).find((it) => it && it.k === 'body' && S.p[it.ofPid]?.death?.bloody);
+        const cc = p.carrying && S.p[p.carrying];
+        if (body) trace(S, { k: 'carry', from, to: a.z }); else if (cc && cc.bleed > 0) trace(S, { k: 'drop', from, to: a.z }); }
       p.zone = a.z;
       if (p.carrying) { const c = S.p[p.carrying]; if (active(c) && c.carriedBy === pid) c.zone = a.z; else p.carrying = null; }
       return;

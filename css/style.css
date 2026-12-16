@@ -626,3 +626,38 @@ body.out[data-th="mono"] #main .seg .mini.on { background: var(--acc); color: va
 body.out[data-th="mono"] #main .mini { background: #d3d5d7; border-radius: 9px; font-weight: 700; box-shadow: -1.5px -1.5px 4px var(--hi), 1.5px 2px 5px rgb(var(--sh) / .18); }
 body.out[data-th="mono"] #main .mini:active { box-shadow: inset 2px 2px 4px rgb(var(--sh) / .2), inset -2px -2px 4px var(--hi); }
 body.out[data-th="mono"] #main .mini.on { background: var(--acc); color: var(--accInk); box-shadow: none; }
+
+/* 방 밖: 아이소 복도 / 구멍 바닥 */
+.corrBox { position: relative; margin: 0 -12px; height: min(118vw, calc(var(--vvh) * .56)); overflow: hidden; border-radius: 0; background: #f6f6f4; touch-action: manipulation; }
+@media (min-width: 900px) { .corrBox { margin: 0; border-radius: 18px; height: calc(var(--vvh) - 200px); } }
+.corrBox.dark, .corrBox.pitb { background: #0a0a0a; }
+.corrBox svg.corr { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.corrBox svg.corr .cme { transition: transform .4s; }
+.cstep { position: absolute; left: 16px; top: 12px; font: 700 12px var(--mono); color: #8b8d90; letter-spacing: .06em; }
+.ccap { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 12px 14px; border-radius: 16px; font-size: 14px; line-height: 1.55; color: #1c1e21;
+  background: rgb(255 255 255 / .42); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); box-shadow: inset 0 1px 0 rgb(255 255 255 / .8), 0 6px 18px rgb(0 0 0 / .08); }
+.ccap:empty { display: none; }
+.ccap.dk { color: #e8e8e8; background: rgb(30 30 34 / .55); box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 6px 18px rgb(0 0 0 / .4); }
+.ccap .ag { margin: 8px -14px -12px; }
+.ccap.dk .ga:active { background: rgb(255 255 255 / .06); box-shadow: inset 0 2px 6px rgb(0 0 0 / .5); }
+.corrBox .echo { position: absolute; left: 10%; right: 10%; bottom: 20px; text-align: center; font-size: 13px; font-style: italic; color: #9a9a9a; }
+
+/* 방 뽑기: 카드 세 장이 섞인다 (오목 효과 없이 몸체 색만 조금씩 다르게) */
+.deck { position: relative; height: 170px; margin: 4px 0; }
+.deck .c { position: absolute; left: 50%; top: 50%; width: 92px; height: 130px; margin: -65px 0 0 -46px; border-radius: 12px; background: #b5b8bb; box-shadow: -4px -4px 10px rgb(255 255 255 / .45), 5px 6px 12px rgb(28 32 38 / .22); }
+.deck .c::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; font: 900 28px var(--f); opacity: .28; }
+.deck .c:nth-child(1) { background: #b1b4b7; } .deck .c:nth-child(2) { background: #babdc0; } .deck .c:nth-child(3) { background: #c0c2c5; }
+.deck.shuf .c:nth-child(1) { animation: shufA 1.1s ease-in-out infinite; }
+.deck.shuf .c:nth-child(2) { animation: shufB 1.1s ease-in-out infinite; }
+.deck.shuf .c:nth-child(3) { animation: shufC 1.1s ease-in-out infinite; }
+@keyframes shufA { 0%, 100% { transform: translate(-16px, 8px) rotate(-9deg); z-index: 1 } 50% { transform: translate(-70px, -4px) rotate(-16deg); z-index: 3 } }
+@keyframes shufB { 0%, 100% { transform: translate(14px, 6px) rotate(7deg); z-index: 2 } 50% { transform: translate(66px, 2px) rotate(14deg); z-index: 1 } }
+@keyframes shufC { 0%, 100% { transform: translate(0, -4px); z-index: 3 } 50% { transform: translate(0, -18px) rotate(-3deg); z-index: 2 } }
+@media (prefers-reduced-motion: reduce) { .deck.shuf .c { animation: none !important; } }
+
+/* 엔딩: 평면도를 크게 깔고 그 위에 유리 카드 */
+.endHero { position: sticky; top: 0; z-index: 0; margin: 0 -12px; pointer-events: none; }
+.endHero svg.iso { display: block; width: 100%; height: auto; max-height: 62vh; }
+.endWrap { position: relative; z-index: 1; margin-top: -18vw; }
+.endWrap .ending, .endWrap .timeline, .endWrap > .card { padding: 16px; border-radius: 18px; background: rgb(255 255 255 / .34); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / .85), inset 0 0 0 1px rgb(255 255 255 / .3), 0 10px 26px rgb(var(--sh, 10 12 14) / .14); }
+body.out[data-th="mono"] .endWrap .ending { background: rgb(255 255 255 / .3); }

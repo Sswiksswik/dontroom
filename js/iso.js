@@ -23,6 +23,37 @@ const hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 export const mix = (a, b, t) => '#' + hx(a).map((v, i) => Math.round(v + (hx(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// 핏자국: 15세 이하 = 테마 색 웅덩이 + 시신을 업고 간 길에 듬성듬성 / 19세 = 붉은 웅덩이, 크기 다른 방울, 업고 간 길의 둥근 자국
+function rng(seed) { let z = (seed * 9301 + 49297) % 233280 || 7; return () => ((z = (z * 9301 + 49297) % 233280) / 233280); }
+function traceSvg(tr, rating, t) {
+  const red = rating >= 19, col = red ? '#7a1418' : mix(t.acc, t.neu, 0.35), op = red ? 0.78 : 0.42;
+  const dot = (x, y, r, o = 1) => { const [cx, cy] = P(x, y, 0.05); return `<ellipse cx="${cx}" cy="${cy}" rx="${(r * 1.2247).toFixed(2)}" ry="${(r * 0.7071).toFixed(2)}" fill="${col}" fill-opacity="${(op * o).toFixed(2)}"/>`; };
+  const route = (a, b) => (a === 'liv' || b === 'liv' ? [ISO_SPOT[a], ISO_SPOT[b]] : [ISO_SPOT[a], ISO_SPOT.liv, ISO_SPOT[b]]);
+  let s = '';
+  tr.forEach((e, i) => {
+    const r = rng(i + 3);
+    if (e.k === 'pool') {
+      const [x, y] = ISO_SPOT[e.z]; const R = e.big ? 4.2 : 2.6, ox = (r() - 0.5) * 6, oy = (r() - 0.5) * 6 + 3;
+      s += dot(x + ox, y + oy, R) + dot(x + ox + R * 0.7, y + oy - R * 0.3, R * 0.55) + dot(x + ox - R * 0.6, y + oy + R * 0.4, R * 0.45);
+      if (red) for (let k = 0; k < 4; k++) s += dot(x + ox + (r() - 0.5) * R * 3.4, y + oy + (r() - 0.5) * R * 3.4, 0.25 + r() * 0.5, 0.9);
+      return;
+    }
+    if (e.k === 'drop' && !red) return;
+    const pts = route(e.from, e.to); if (pts.some((q) => !q)) return;
+    const carry = e.k === 'carry';
+    const [g0, g1] = carry ? (red ? [9, 18] : [14, 24]) : [7, 16];
+    for (let j = 0; j < pts.length - 1; j++) {
+      const [x0, y0] = pts[j], [x1, y1] = pts[j + 1], L = Math.hypot(x1 - x0, y1 - y0);
+      for (let d = 2 + r() * g0; d < L - 2; d += g0 + r() * (g1 - g0)) {
+        const k = d / L, jx = (r() - 0.5) * 3, jy = (r() - 0.5) * 3;
+        const rr = carry ? (red ? 0.7 + r() * 1.5 : 0.8 + r() * 0.9) : 0.3 + r() * 0.9;
+        s += dot(x0 + (x1 - x0) * k + jx, y0 + (y1 - y0) * k + jy, rr, 0.7 + r() * 0.3);
+      }
+    }
+  });
+  return `<g pointer-events="none">${s}</g>`;
+}
+
 let uid = 0;
 // o: { th, here, open, zoneKey(z) → data-k, winKey → data-k, markers: [{ z, kind: 'me'|'you'|'dead', ch, src }], marks: svg(바닥 흔적), doorSub }
 export function isoPlan(o) {
@@ -38,6 +69,7 @@ export function isoPlan(o) {
     s += pl(ZP[z].split(' ').map((q) => q.split(',').map(Number)).map(([x, y]) => P(x, y)), f, `class="zp" data-k="${o.zoneKey(z)}"`);
   }
   s += o.marks || '';
+  if (o.traces && o.traces.length) s += traceSvg(o.traces, o.rating || 15, t);
   let back = box(1.7, 1.7, 96.6, WT, WH, t.neu) + box(1.7, 1.7, WT, 86.6, WH, t.neu);
   const it = [];
   for (const g of SEG) it.push([g[0] + g[1] + g[2] + g[3], wallBox(g[0], g[1], g[2], g[3], WH, t.neu)]);

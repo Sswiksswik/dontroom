@@ -1,12 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261216150316';
-import * as E from './engine.js?v=20261216150316';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216150316';
-import * as MUS from './music.js?v=20261216150316';
-import { buildEndings } from './endings.js?v=20261216150316';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261216150316';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261216150316';
-import * as SND from './sound.js?v=20261216150316';
+import { Net } from './net.js?v=20261216151444';
+import * as E from './engine.js?v=20261216151444';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216151444';
+import * as MUS from './music.js?v=20261216151444';
+import { buildEndings } from './endings.js?v=20261216151444';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261216151444';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261216151444';
+import { corridorSvg, corrDelta, COR } from './corridor.js?v=20261216151444';
+import * as SND from './sound.js?v=20261216151444';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -381,7 +382,7 @@ function spinNames() {
 }
 function preRoll() {
   if (U.mainKey === 'pre:roll') return; U.mainKey = 'pre:roll'; resetH('main');
-  $('#main').innerHTML = `<div class="screen"><div class="sub center">0을 정하는 중</div><div class="rollBan spin" id="rb"></div><div class="die" id="rd">?</div><div class="small muted center">이번 판: ${E.ratingOf(U.S)}세 이용가</div></div>`;
+  $('#main').innerHTML = `<div class="screen"><div class="sub center">0을 정하는 중</div><div class="deck shuf"><span class="c"></span><span class="c"></span><span class="c"></span></div><div class="rollBan spin" id="rb"></div><div class="die" id="rd">?</div><div class="small muted center">이번 판: ${E.ratingOf(U.S)}세 이용가</div></div>`;
   SND.play('roll');
   const pool = ROOM_KEYS.filter((k) => (ROOM_RATING[k] || 12) <= E.ratingOf(U.S)).map((k) => (ROOMS[k].b || '서로 다른 것을 읽는 방').replace('{n}', '?'));
   let t = 0, delay = 60;
@@ -566,44 +567,43 @@ function renderScene() {
     <button class="btn ghost" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'sceneEnd' }).then(errT))}">바로 결과 보기</button>
   </div>`;
 }
+// 창문 너머: 아이소 하얀 복도. 누른 곳으로 걸어간다(무언가 생기면 멈춘다)
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function walkSteps(t, k) {
+  if (U.walking) return; U.walking = 1;
+  try {
+    for (let i = 0; i < k; i++) {
+      const r = await U.net.act(U.code, U.pid, { t }); errT(r);
+      if (r && r.err) break;
+      const p = me(); if (!p || p.away !== 'window') break;
+      if (U.S.w.pits && U.S.w.pits[p.walk || 0]) break;
+      if (i < k - 1) await sleep(420);
+    }
+  } finally { U.walking = 0; }
+}
 function renderWalk(p) {
-  const n = p.walk || 0;
-  const winW = Math.max(4, 30 - n * 2.6), winH = winW * 1.25;
-  const txt = WALK[n] || '';
-  const go = (t) => hk('rv', () => U.net.act(U.code, U.pid, { t }).then(errT));
-  return `<div class="walk">
-    <div class="walkMap">
-      <svg viewBox="0 0 100 90" class="walkSvg">
-        <rect x="0" y="0" width="100" height="90" class="wbg"/>
-        <rect x="${50 - winW / 2}" y="${48 - winH / 2}" width="${winW}" height="${winH}" class="wwin"/>
-      </svg>
-      ${pitSvg(n)}
-      <button class="wUp" data-k="${go('walkOn')}"><span class="ar">↑</span><small>나아간다</small></button>
-      <div class="wTxt">${esc(txt)}</div>
-      <div class="walkN">${n} / 10</div>
-      <button class="wBack" data-k="${go('walkBack')}">↓ 뒤로 간다</button>
-    </div>
-  </div>`;
+  const n = p.walk || 0, W = COR.W;
+  const side = U.S.w.pits && U.S.w.pits[n];
+  const meX = 16 + n * 7.4;
+  const fade = n <= 1 ? 0 : n >= 7 ? 1 : (n - 1) / 6;
+  const keys = {
+    floor: hk('rv', (el, e) => {
+      const svg = el.closest('svg'); if (!svg || !e) return;
+      const d = corrDelta(svg, e);
+      if (d.fwd > 5) walkSteps('walkOn', n >= 9 ? 1 : Math.max(1, Math.min(3, 9 - n, Math.round(d.fwd / 7.4))));
+      else if (d.fwd < -5) walkSteps('walkBack', Math.max(1, Math.min(3, n + 1, Math.round(-d.fwd / 7.4))));
+    }),
+    door: hk('rv', () => walkSteps('walkBack', n + 1)),
+    pit: hk('rv', () => doAct({ label: '구멍 안으로 들어간다', a: { t: 'pitIn' }, warn: '떨어집니다. 크게 다치고 피가 멈추지 않습니다' })),
+  };
+  const svg = corridorSvg({ kind: 'win', th: U.S.room?.th, me: [meX, W / 2], fade, fogFrom: Math.max(40, 110 - n * 10), fogOp: 0.7 + Math.min(0.2, n * 0.03), pit: side ? { x: meX + 22, y: side === 'l' ? W * 0.28 : W * 0.72 } : null, av: { src: U.av?.[U.pid], ch: nm(U.pid)[0] }, keys });
+  return `<div class="corrBox">${svg}<span class="cstep">${n} / 10</span><div class="ccap">${esc(WALK[n] || '')}</div></div>`;
 }
-// 걷는 길 옆 구멍 (15세 이상, 특정 걸음에서만). 우물처럼 안으로 파인 입체.
-function pitSvg(n) {
-  const side = U.S.w.pits && U.S.w.pits[n]; if (!side) return '';
-  const x = side === 'l' ? 17 : 83, y = 57;
-  const k = hk('rv', () => doAct({ label: '구멍 안으로 들어간다', a: { t: 'pitIn' }, warn: '떨어집니다. 크게 다치고 피가 멈추지 않습니다' }));
-  return `<svg viewBox="0 0 100 90" class="pitSvg" aria-hidden="true"><defs><radialGradient id="pitG" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="#000"/><stop offset=".7" stop-color="#111"/><stop offset="1" stop-color="#2a2a2a"/></radialGradient><linearGradient id="pitW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a9a9a"/><stop offset="1" stop-color="#1a1a1a"/></linearGradient></defs>
-    <ellipse cx="${x}" cy="${y + 1.2}" rx="12.5" ry="6.2" fill="rgba(0,0,0,.08)"/>
-    <ellipse cx="${x}" cy="${y}" rx="11" ry="5.4" fill="#e9e9e9"/>
-    <ellipse cx="${x}" cy="${y}" rx="9.2" ry="4.4" fill="url(#pitG)"/>
-    <path d="M${x - 9.2},${y} A9.2,4.4 0 0 1 ${x + 9.2},${y} L${x + 8.4},${y + 2.2} A8.4,3.4 0 0 0 ${x - 8.4},${y + 2.2} Z" fill="url(#pitW)" opacity=".9"/>
-  </svg><button class="pitBtn ${side}" data-k="${k}" aria-label="구멍"></button>`;
-}
+// 구멍 바닥: 까만 화면, 위쪽에 하얀 구멍, 어두운 유리 판
 function renderPit(p) {
   const look = hk('rv', () => U.net.act(U.code, U.pid, { t: 'pitLook' }).then(errT));
-  return `<div class="walk pit"><div class="walkMap">
-    <svg viewBox="0 0 100 90" class="walkSvg"><rect width="100" height="90" fill="#0b0b0b"/><ellipse cx="50" cy="16" rx="9" ry="3.6" fill="#f4f4f4"/><ellipse cx="50" cy="16" rx="13" ry="5.4" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3"/></svg>
-    <div class="wTxt">구멍 바닥이다. 위로 하얀 구멍이 작게 보인다.${p.bleed ? ' 피가 멈추지 않는다.' : ''}</div>
-    <button class="wBack" data-k="${look}">위를 올려다본다</button>
-  </div></div>`;
+  return `<div class="corrBox pitb"><svg class="corr" viewBox="0 0 362 300" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="hl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#e8e8e8"/><stop offset="1" stop-color="#e8e8e8" stop-opacity="0"/></radialGradient></defs><rect x="-200" y="-200" width="800" height="700" fill="#070707"/><ellipse cx="181" cy="70" rx="44" ry="17" fill="url(#hl)"/><ellipse cx="181" cy="70" rx="80" ry="34" fill="none" stroke="rgb(255 255 255/.05)" stroke-width="10"/></svg>
+    <div class="ccap dk">구멍 바닥이다. 위로 하얀 구멍이 작게 보인다.${p.bleed ? ' 피가 멈추지 않는다.' : ''}<div class="ag c1"><button class="ga" data-k="${look}"><span class="lbl">위를 올려다본다</span></button></div></div></div>`;
 }
 function partnerEcho() {
   // 방에 남은 사람의 말이 띄엄띄엄 들린다
@@ -614,26 +614,24 @@ function partnerEcho() {
   const words = l.split(/\s+/); const keep = words.map((w) => (Math.random() < 0.45 ? w : '…'));
   return `<div class="echo">${esc(keep.join(' '))}</div>`;
 }
+// 부서진 문 너머: 같은 하얀 복도가 앞에서부터 까맣게 먹혀 온다. 누른 쪽으로 한 걸음
 function renderVoid(p) {
-  const v = p.void || { dark: 0, moves: 0 };
-  const dirs = { up: [0, 1], down: [0, -1], left: [1, 0], right: [-1, 0] };
-  const back = dirs[v.last] || [0, 1];
-  const r = v.dark * 95; // 검은 것: 지나온 쪽에서 쫓아온다
-  const cx = 50 + back[0] * (70 - v.dark * 40), cy = 45 + back[1] * (65 - v.dark * 40);
-  const go = (dir) => hk('rv', () => U.net.act(U.code, U.pid, { t: 'voidMove', dir }).then(errT));
-  return `<div class="void">
-    <div class="voidMap">
-      <svg viewBox="0 0 100 90" class="voidSvg"><rect x="0" y="0" width="100" height="90" fill="#fbfbfb"/>
-        ${v.dark > 0 ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#000"/>` : ''}
-        <circle cx="50" cy="45" r="2" fill="#121416"/></svg>
-      <button class="va up" data-k="${go('up')}">↑</button>
-      <button class="va down" data-k="${go('down')}">↓</button>
-      <button class="va left" data-k="${go('left')}">←</button>
-      <button class="va right" data-k="${go('right')}">→</button>
-      ${partnerEcho()}
-      ${v.canBack ? `<button class="vBack" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'voidBack' }).then(errT))}">돌아간다</button>` : ''}
-    </div>
-  </div>`;
+  const v = p.void || { x: 0, y: 0, dark: 0, moves: 0 }, W = COR.W;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const go = (dir) => { if (U.walking) return; U.walking = 1; U.net.act(U.code, U.pid, { t: 'voidMove', dir }).then(errT).finally(() => { U.walking = 0; }); };
+  const keys = {
+    floor: hk('rv', (el, e) => {
+      const svg = el.closest('svg'); if (!svg || !e) return;
+      const d = corrDelta(svg, e);
+      if (Math.abs(d.fwd) >= Math.abs(d.side)) { if (Math.abs(d.fwd) > 4) go(d.fwd > 0 ? 'up' : 'down'); }
+      else if (Math.abs(d.side) > 3) go(d.side > 0 ? 'right' : 'left');
+    }),
+    door: hk('rv', () => U.net.act(U.code, U.pid, { t: 'voidBack' }).then(errT)),
+    pit: '',
+  };
+  const meX = clamp(30 - (v.y || 0) * 6, 14, 120), meY = W / 2 + clamp(v.x || 0, -3, 3) * 4;
+  const svg = corridorSvg({ kind: 'door', th: U.S.room?.th, me: [meX, meY], fade: 0, fogFrom: Math.max(4, 110 - 204 * (v.dark || 0)), fogOp: 0.95, pit: null, av: { src: U.av?.[U.pid], ch: nm(U.pid)[0] }, keys });
+  return `<div class="corrBox dark">${svg}${partnerEcho()}</div>`;
 }
 function renderView() {
   resetH('rv');
@@ -667,7 +665,7 @@ function renderMap() {
   if (!bo) for (const x of E.PIDS) { const pp = S.p[x]; if (pp && !pp.alive && pp.death?.zone) mk.push({ z: pp.death.zone, kind: 'dead', ch: '✕' }); }
   const zoneKey = (z) => hk('rv', () => goZone(z));
   const doorSub = S.w.open ? '열림' : S.room.type === 'weight' ? '체중계' : '';
-  const svg = isoPlan({ th: S.room?.th || 'mono', here, open: !!S.w.open, zoneKey, winKey: hk('rv', goWindow), markers: mk, doorSub });
+  const svg = isoPlan({ th: S.room?.th || 'mono', here, open: !!S.w.open, zoneKey, winKey: hk('rv', goWindow), markers: mk, doorSub, traces: bo ? [] : S.w.tr, rating: E.ratingOf(S) });
   // 정전: 내 자리만 희미하게
   let bx = 50, by = 50;
   if (here && ISO_SPOT[here]) { const [x, y] = isoP(...ISO_SPOT[here]); bx = ((x + 82) / 172 * 100).toFixed(1); by = ((y - 6 + 16) / 112 * 100).toFixed(1); }
@@ -1113,7 +1111,10 @@ function renderEnd() {
     const S = U.S; const ends = buildEndings(S);
     const mine = ends.find((e) => e.pid === U.pid), theirs = ends.find((e) => e.pid !== U.pid);
     const block = (e, label) => `<div class="card ending"><div class="who">${esc(label)}</div><div class="et">${esc(e.title)}</div><div class="tx">${esc(e.text)}</div></div>`;
-    $('#main').innerHTML = `<div class="screen" style="justify-content:flex-start">
+    const mk = [];
+    for (const x of E.PIDS) { const pp = S.p[x]; if (!pp) continue; if (!pp.alive && pp.death?.zone) mk.push({ z: pp.death.zone, kind: 'dead', ch: '✕' }); else if (pp.alive && !pp.out && pp.zone) mk.push({ z: pp.zone, kind: x === U.pid ? 'me' : 'you', ch: (pp.name || '?')[0], src: U.av?.[x] }); }
+    const hero = isoPlan({ th: S.room?.th || 'mono', here: null, open: !!S.w.open, zoneKey: () => '', winKey: '', markers: mk, traces: S.w.tr, rating: E.ratingOf(S) });
+    $('#main').innerHTML = `<div class="endHero">${hero}</div><div class="screen endWrap" style="justify-content:flex-start">
       <div class="sub center">「${esc(E.bannerFor(S, U.pid))}」</div>
       ${diffReveal(S)}
       ${block(mine, `${S.p[U.pid].name}의 결말`)}
