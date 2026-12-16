@@ -1,6 +1,6 @@
 // 엔딩 문장 조립
-import { DEATH_TXT, ENDING_TITLE } from './data.js?v=20261217000856';
-import { PIDS, other, josa } from './engine.js?v=20261217000856';
+import { DEATH_TXT, ENDING_TITLE } from './data.js?v=20261217001444';
+import { PIDS, other, josa } from './engine.js?v=20261217001444';
 
 const ida = (w) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이었' : '였'); };
 
@@ -63,7 +63,7 @@ function one(S, pid) {
       if (oSurvived) lines.push(p.forgetPartner ? '내 옆에는 모르는 누군가가 서 있다.' : `이제 내 곁에는 ${oName} 뿐이다.`);
       else lines.push('이제 완전히 혼자다.');
     } else {
-      lines.push('작은 방 안에서 당신의 삶은 끝났다. 이제 무엇도 느껴지지 않는다.');
+      lines.push(p.death && p.death.cause === 'fall' ? '아무것도 보이지 않는 곳에서 당신의 삶은 끝났다.' : '작은 방 안에서 당신의 삶은 끝났다. 이제 무엇도 느껴지지 않는다.');
     }
   }
   extras(S, p, lines);
