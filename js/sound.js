@@ -68,6 +68,22 @@ export function play(name) {
     case 'ui': tone({ f: 880, dur: 0.03, peak: 0.03, type: 'triangle' }); break;
     case 'fall': noise({ dur: 1.6, peak: 0.05, type: 'bandpass', f: 400, q: 0.7, fEnd: 1400 }); noise({ dur: 0.22, peak: 0.32, f: 120, q: 1, delay: 1.9 }); tone({ f: 62, fEnd: 34, dur: 0.3, peak: 0.22, delay: 1.9 }); break;
     case 'thudFar': noise({ dur: 0.18, peak: 0.14, f: 110, q: 1 }); tone({ f: 55, fEnd: 35, dur: 0.22, peak: 0.08 }); break;
+    case 'thud': noise({ dur: 0.22, peak: 0.45, f: 120, q: 1 }); tone({ f: 90, fEnd: 32, dur: 0.4, peak: 0.5 }); break;
     case 'roll': for (let i = 0; i < 14; i++) noise({ dur: 0.025, peak: 0.2, type: 'bandpass', f: 3000, q: 5, delay: i * 0.12 * (1 + i * 0.06) }); break;
   }
+}
+
+// 문 너머: 작게 깔리는 치지지직 (0~1)
+let crk = null;
+export function crackle(lv) {
+  if (!ctx) return;
+  if (!crk && lv > 0) {
+    const n = ctx.sampleRate * 2, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < 0.04 ? 1 : 0.12);
+    const src = ctx.createBufferSource(); src.buffer = b; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 0.7;
+    const g = ctx.createGain(); g.gain.value = 0; src.connect(f); f.connect(g); g.connect(master); src.start();
+    crk = { g, src };
+  }
+  if (crk) crk.g.gain.setTargetAtTime(enabled ? lv * 0.05 : 0, ctx.currentTime, 0.4);
 }

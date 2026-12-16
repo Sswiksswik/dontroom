@@ -721,3 +721,29 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 #rpIn, input, textarea { word-break: normal; }
 .mini.dice { display: grid; place-items: center; padding: 0 9px; min-width: 38px; }
 .rateMust { display: block; margin-top: 6px; color: var(--warn); font-family: var(--fh); font-weight: normal; -webkit-text-stroke: 0; }
+
+/* 부서진 문 너머: 피에 젖는 종이, 먹 얼룩, 아찔함, 쓰러짐 */
+.corrBox .vworld { position: absolute; inset: 0; transform-origin: 50% 55%; }
+.corrBox .vworld svg.corr.vg { pointer-events: none; mix-blend-mode: screen; opacity: .5; }
+.corrBox .vworld svg.corr.vg.r { filter: url(#vR); animation: vgr 3.1s ease-in-out infinite; }
+.corrBox .vworld svg.corr.vg.c { filter: url(#vC); animation: vgc 3.7s ease-in-out infinite; }
+@keyframes vgr { 0%, 100% { transform: translate(-5px, 1px) } 50% { transform: translate(-11px, -2px) } }
+@keyframes vgc { 0%, 100% { transform: translate(5px, -1px) } 50% { transform: translate(10px, 3px) } }
+.corrBox canvas.st-blood, .corrBox canvas.st-ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: blur(.6px); }
+.corrBox canvas.st-blood { mix-blend-mode: multiply; }
+.corrBox.vlv3 .vworld { animation: vvert 7s ease-in-out infinite; }
+.corrBox.vlv4 .vworld, .corrBox.vlv5 .vworld { animation: vvert 4s ease-in-out infinite; }
+.corrBox.vlv4 .vworld svg.corr.vg, .corrBox.vlv5 .vworld svg.corr.vg { opacity: .7; }
+@keyframes vvert { 0%, 100% { transform: rotate(-1.5deg) scale(1.03); filter: blur(0) } 25% { transform: rotate(2.5deg) scale(1.08); filter: blur(.6px) } 50% { transform: rotate(-3deg) scale(1.05); filter: blur(1.4px) } 75% { transform: rotate(1deg) scale(1.1); filter: blur(.3px) } }
+.corrBox .tvband { opacity: 0; }
+.corrBox.vlv2 .tvband { opacity: .5; } .corrBox.vlv3 .tvband, .corrBox.vlv4 .tvband, .corrBox.vlv5 .tvband { opacity: .9; }
+.corrBox .vfoe { position: absolute; left: 50%; top: 30%; width: 34%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgb(150 0 0 / .95) 0, rgb(90 0 0 / .7) 40%, transparent 70%); filter: blur(2px); animation: vfoe 1.2s ease-in-out infinite; }
+@keyframes vfoe { 0%, 100% { transform: translate(-50%, -50%) scale(1) } 50% { transform: translate(-50%, -50%) scale(1.12) } }
+.corrBox .vstuck { position: absolute; left: 0; right: 0; top: 42%; text-align: center; color: #fff; font-family: var(--fh); -webkit-text-stroke: 0; opacity: 0; pointer-events: none; }
+.corrBox .vstuck.on { animation: vshk .5s, vfade 1.6s forwards; }
+@keyframes vshk { 0%, 100% { translate: 0 } 20% { translate: -6px } 40% { translate: 6px } 60% { translate: -4px } 80% { translate: 3px } }
+@keyframes vfade { 0%, 70% { opacity: 1 } 100% { opacity: 0 } }
+.corrBox .ccap .vbtn .ag { margin: 8px -14px -12px; }
+.corrBox.down .vworld { animation: none !important; transition: transform 1.1s cubic-bezier(.55, 0, .9, .45), filter 1.1s; transform: rotate(-78deg) translate(-40px, 60%) scale(1.25); filter: blur(3px) brightness(.4); }
+body[data-fx="low"] .corrBox .vworld { animation: none !important; } body[data-fx="low"] .corrBox .vworld svg.corr.vg { display: none; }
+body[data-fx="off"] .corrBox .vworld { animation: none !important; } body[data-fx="off"] .corrBox .vworld svg.corr.vg, body[data-fx="off"] .corrBox canvas.st-blood { display: none; }

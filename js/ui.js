@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217001444';
-import * as E from './engine.js?v=20261217001444';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217001444';
-import * as MUS from './music.js?v=20261217001444';
-import { buildEndings } from './endings.js?v=20261217001444';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217001444';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217001444';
-import { corridorSvg, corrDelta, COR } from './corridor.js?v=20261217001444';
-import * as SND from './sound.js?v=20261217001444';
+import { Net } from './net.js?v=20261217085337';
+import * as E from './engine.js?v=20261217085337';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217085337';
+import * as MUS from './music.js?v=20261217085337';
+import { buildEndings } from './endings.js?v=20261217085337';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217085337';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217085337';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217085337';
+import * as SND from './sound.js?v=20261217085337';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -151,7 +151,7 @@ function visible(l) { if (l.t === 'fx') return false; if (l.to && l.to !== U.pid
 function onLog(key, l) {
   if (U.keys.has(key)) return; U.keys.add(key);
   if (l.t === 'fx') {
-    if ((l.ts || 0) > U.loadedAt - 1500 && !(l.to && l.to !== U.pid)) playFx(l.fx);
+    if ((l.ts || 0) > U.loadedAt - 1500 && !(l.to && l.to !== U.pid)) playFx(l.fx, l);
     // 그날 긴박한 일이 있었으면 음악이 빨라진다
     if (['gun', 'explode', 'cut', 'stab', 'hit', 'scream', 'death', 'fire'].includes(l.fx) && U.S && (l.ts || 0) >= (U.S.dayStart || 0)) U.tenseDay = U.S.day;
     return;
@@ -450,7 +450,7 @@ function moodFx() {
   let g1 = Math.min(0.85, 0.18 + (d - 1) * 0.074), g2 = d >= 8 ? [0.25, 0.42, 0.6][d - 8] : 0;
   // 부서진 문 너머: 검은 것이 다가올수록 TV 노이즈가 끼어든다
   const pv = me(), inVoid = S.phase === 'play' && pv && E.active(pv) && pv.away === 'void';
-  if (inVoid) { const v = pv.void || {}, t = Math.min(1, (v.dark || 0) * 1.4 + (v.moves || 0) * 0.03); g1 = g1 + (1 - g1) * t; g2 = Math.max(g2, Math.min(0.9, t * 1.1)); }
+  if (inVoid) { const v = pv.void || {}; let t = 0; if (v.rescue) { const ov = S.p[E.other(U.pid)]?.void; t = ov && v.s >= Math.max(1, ov.s - 3) ? 0.75 : 0.15; } else t = v.caught ? 1 : v.bk == null ? 0 : Math.max(0.15, Math.min(1, 1 - (v.s - v.bk) / 6)); g1 = g1 + (1 - g1) * t * 0.8; g2 = Math.max(g2, Math.min(0.85, t)); }
   B.classList.toggle('vnoise', !!inVoid && fx !== 'off');
   B.style.setProperty('--grain', (g1 * k).toFixed(3));
   B.style.setProperty('--grain2', (g2 * k).toFixed(3));
@@ -554,7 +554,7 @@ function renderStatus() {
   const p = me(), o = pt(), S = U.S;
   const bars = (x) => `<div class="bar"><i style="width:${Math.max(0, x.hp / x.hpMax * 100)}%"></i></div><div class="bar mp"><i style="width:${Math.max(0, x.mp / x.mpMax * 100)}%"></i></div>`;
   const nums = (x) => `<div class="bnum">체${x.hp} · 멘${x.mp}</div>`;
-  const inPit = E.active(p) && p.away === 'pit';
+  const inPit = E.active(p) && (p.away === 'pit' || !!(p.void && p.void.caught));
   $('#status').innerHTML = `
     <div class="chip" data-k="${hk('st', openSelf)}">${avHtml(U.pid, nm(U.pid))}<div class="info"><div class="nm">${esc(nm(U.pid))} <span class="tags">${statusTags(p)}</span></div>${bars(p)}${nums(p)}</div></div>
     ${inPit ? '<div class="chip o blk" aria-hidden="true"></div>' : `<div class="chip o" data-k="${hk('st', openPartner)}">${avHtml(E.other(U.pid), nm(E.other(U.pid)))}<div class="info"><div class="nm">${esc(nm(E.other(U.pid)))} <span class="tags">${E.active(o) && o.away === 'pit' ? '' : statusTags(o)}</span></div>
@@ -645,25 +645,101 @@ function partnerEcho() {
   const words = l.split(/\s+/); const keep = words.map((w) => (Math.random() < 0.45 ? w : '…'));
   return `<div class="echo">${esc(keep.join(' '))}</div>`;
 }
-// 부서진 문 너머: 같은 하얀 복도가 앞에서부터 까맣게 먹혀 온다. 누른 쪽으로 한 걸음
+// ── 부서진 문 너머 ──
+// 얼룩: 피 = 종이가 가장자리부터 피에 젖어 들듯(번진 경계가 더 진함), 먹 = 군데군데 진하고 군데군데 비침
+const SW = 240, SH = 352;
+let FIELDS = null;
+function fbm(seed) {
+  const rnd = (i) => { const x = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, h = (a, b) => rnd(a * 57 + b * 131), u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v; };
+  const f = new Float32Array(SW * SH); let mn = 9, mx = -9;
+  for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) { let a = 0, amp = 1, fr = 1 / 57, t = 0; for (let o = 0; o < 5; o++) { a += vn(x * fr + o * 17, y * fr + o * 29) * amp; t += amp; amp *= 0.5; fr *= 2; } a /= t; f[y * SW + x] = a; mn = Math.min(mn, a); mx = Math.max(mx, a); }
+  for (let i = 0; i < f.length; i++) f[i] = (f[i] - mn) / (mx - mn);
+  return f;
+}
+function paintStain(cv, kind, cov) {
+  if (!cv) return;
+  if (!FIELDS) { const fib = new Float32Array(SW * SH); for (let i = 0; i < fib.length; i++) fib[i] = Math.random(); FIELDS = { blood: fbm(3), ink: fbm(11), fib }; }
+  const bl = kind === 'blood', F = FIELDS[kind], FB = FIELDS.fib, x = cv.getContext('2d'), im = x.createImageData(SW, SH), d = im.data;
+  const T = bl ? 1.15 - cov * 0.8 : 1 - cov * 0.9;
+  for (let y = 0; y < SH; y++) for (let xx = 0; xx < SW; xx++) {
+    const i = y * SW + xx; let v = F[i];
+    if (bl) { const dx = (xx / SW - 0.5) * 2, dy = (y / SH - 0.45) * 2, e = Math.min(1, Math.sqrt(dx * dx * 0.9 + dy * dy * 0.8)); v = v * 0.55 + e * 0.6 + (FB[i] - 0.5) * 0.012; }
+    else v += (FB[i] - 0.5) * 0.03;
+    const k = v - T; let A = 0, r = 0, g = 0, b = 0;
+    if (k > 0) { if (bl) { const rim = k < 0.018; A = rim ? 0.9 : Math.min(0.88, 0.42 + k * 2.4); r = rim ? 72 : 122 - Math.min(40, k * 90); g = rim ? 2 : 14; b = rim ? 6 : 18; } else A = k < 0.04 ? 0.35 : k < 0.1 ? 0.6 : 0.92; }
+    d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = A * 255;
+  }
+  x.putImageData(im, 0, 0);
+}
+// 방 밖 화면은 방 칸 안에 꼭 맞게 (설명 판이 스크롤 아래로 숨지 않게)
+function fitCorr() {
+  const box = document.querySelector('#roomView .corrBox'), pane = $('#roomPane'); if (!box || !pane) return;
+  const top = box.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop;
+  const pb = parseFloat(getComputedStyle(pane).paddingBottom) || 0;
+  box.style.height = Math.max(260, pane.clientHeight - top - pb) + 'px';
+}
+function paintVoid() {
+  const box = document.querySelector('#roomView .corrBox[data-blood]'); if (!box) { SND.crackle(0); return; }
+  const fx = fxNow(), b = +box.dataset.blood, k = +box.dataset.ink;
+  paintStain(box.querySelector('canvas.st-blood'), 'blood', fx === 'off' ? 0 : b);
+  paintStain(box.querySelector('canvas.st-ink'), 'ink', k);
+  SND.crackle(fx === 'off' ? 0 : +box.dataset.crk);
+}
+const VX = (s) => 22 + s * 6; // 걸음 → 복도 좌표
+function blackBehind(bx) { // 문 쪽부터 바닥과 벽을 먹어 들어오는 검은 면
+  if (bx <= 0) return '';
+  const { W, H } = COR, S2 = (x, y, z = 0) => cP(x, y, z).map((v) => v.toFixed(1)).join(','), e = Math.max(0, bx - 10);
+  const P = (a) => `<polygon points="${a.join(' ')}" fill="#000"/>`, PG = (a) => `<polygon points="${a.join(' ')}" fill="url(#vbk)"/>`;
+  const [gx1, gy1] = cP(e, W / 2), [gx2, gy2] = cP(bx, W / 2);
+  return `<defs><linearGradient id="vbk" gradientUnits="userSpaceOnUse" x1="${gx1}" y1="${gy1}" x2="${gx2}" y2="${gy2}"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs><g filter="url(#vInk)" pointer-events="none">${P([S2(-5, -5), S2(e, -5), S2(e, W + 5), S2(-5, W + 5)])}${P([S2(-5, 0), S2(e, 0), S2(e, 0, H + 5), S2(-5, 0, H + 5)])}${P([S2(0, -5), S2(0, W + 5), S2(0, W + 5, H + 5), S2(0, -5, H + 5)])}${PG([S2(e, -5), S2(bx, -5), S2(bx, W + 5), S2(e, W + 5)])}${PG([S2(e, 0), S2(bx, 0), S2(bx, 0, H + 5), S2(e, 0, H + 5)])}</g>`;
+}
+function blackAhead(fx) { // 상대가 있는 앞쪽이 검다 (구하러 간 사람에게)
+  const { W, H } = COR, S2 = (x, y, z = 0) => cP(x, y, z).map((v) => v.toFixed(1)).join(',');
+  return `<g filter="url(#vInk)" pointer-events="none"><polygon points="${[S2(fx, -5), S2(260, -5), S2(260, W + 5), S2(fx, W + 5)].join(' ')}" fill="#000"/><polygon points="${[S2(fx, 0), S2(260, 0), S2(260, 0, H + 5), S2(fx, 0, H + 5)].join(' ')}" fill="#000"/></g>`;
+}
+function fallenSvg(s, ch) { const [x, y] = cP(VX(s) + 2, 23); return `<g pointer-events="none"><ellipse cx="${x}" cy="${y + 1}" rx="15" ry="5" fill="rgb(0 0 0/.2)"/><ellipse cx="${x}" cy="${y - 3}" rx="11" ry="6.5" fill="#6c737a" stroke="#fff" stroke-width="1.4" transform="rotate(-18 ${x} ${y - 3})"/><text x="${x}" y="${y}" font-size="8" fill="#fff" text-anchor="middle" font-family="JoseonBoldGothic,sans-serif">${esc(ch)}</text></g>`; }
+const VOID_DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="vInk" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="5"/><feDisplacementMap in="SourceGraphic" scale="38"/></filter><filter id="vR"><feColorMatrix values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter><filter id="vC"><feColorMatrix values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter></svg>';
+function voidBox(svg, lv, extra = '') { // lv: 0 평소, 2 피, 3 아찔, 4 더 아찔, 5 굳음
+  const ghost = lv >= 3 ? svg.replace('<svg class="corr"', '<svg class="corr vg r"') + svg.replace('<svg class="corr"', '<svg class="corr vg c"') : '';
+  return `${VOID_DEFS}<div class="vworld">${svg}${ghost}</div>`;
+}
+function voidActs(acts) { return acts.length ? `<div class="vbtn">${actGrid(acts)}</div>` : ''; }
 function renderVoid(p) {
-  const v = p.void || { x: 0, y: 0, dark: 0, moves: 0 }, W = COR.W;
-  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const S = U.S, v = p.void || { s: 0 }, q = E.other(U.pid), o = S.p[q], W = COR.W;
+  const ov = o && E.active(o) && o.away === 'void' ? o.void : null;
+  const tap = (fn) => hk('rv', (el, e) => { const svg = el.closest('svg'); if (!svg || !e) return; const d = corrDelta(svg, e); if (Math.abs(d.fwd) > 4) fn(d.fwd > 0 ? 'fwd' : 'back'); });
   const go = (dir) => { if (U.walking) return; U.walking = 1; U.net.act(U.code, U.pid, { t: 'voidMove', dir }).then(errT).finally(() => { U.walking = 0; }); };
-  const keys = {
-    floor: hk('rv', (el, e) => {
-      const svg = el.closest('svg'); if (!svg || !e) return;
-      const d = corrDelta(svg, e);
-      if (Math.abs(d.fwd) >= Math.abs(d.side)) { if (Math.abs(d.fwd) > 4) go(d.fwd > 0 ? 'up' : 'down'); }
-      else if (Math.abs(d.side) > 3) go(d.side > 0 ? 'right' : 'left');
-    }),
-    door: hk('rv', () => U.net.act(U.code, U.pid, { t: 'voidBack' }).then(errT)),
-    pit: '',
-  };
-  const meX = clamp(30 - (v.y || 0) * 6, 14, 120), meY = W / 2 + clamp(v.x || 0, -3, 3) * 4;
-  const svg = corridorSvg({ kind: 'door', th: U.S.room?.th, me: [meX, meY], fade: 0, fogFrom: Math.max(4, 110 - 204 * (v.dark || 0)), fogOp: 0.95, pit: null, av: { src: U.av?.[U.pid], ch: nm(U.pid)[0] }, keys });
-  const vd = Math.min(1, (v.dark || 0) * 1.4 + (v.moves || 0) * 0.03).toFixed(2);
-  return `<div class="corrBox dark" style="--vd:${vd}">${svg}<i class="tvband"></i>${partnerEcho()}</div>`;
+  const stuck = () => { const s = $('#vStuck'); if (s) { s.classList.remove('on'); void s.offsetWidth; s.classList.add('on'); } };
+  let lv = 0, blood = 0, ink = 0, crk = 0, svg = '', cap = '', acts = [], extra = '';
+  const keys = { floor: '', pit: '', door: hk('rv', () => go('back')) };
+  if (!v.rescue) {
+    // 삼켜지는 사람
+    const d = v.bk == null ? 99 : v.s - v.bk;
+    if (v.caught) { lv = 5; blood = 0.8; ink = v.faint ? 0.85 : 0.62; crk = 1; }
+    else if (d <= 1) { lv = 4; blood = 0.72; crk = 0.8; } else if (d <= 3) { lv = 3; blood = 0.55; crk = 0.6; } else if (d <= 4) { lv = 2; blood = 0.35; crk = 0.4; } else if (v.bk != null) crk = 0.2;
+    keys.floor = v.caught ? hk('rv', stuck) : tap(go);
+    svg = corridorSvg({ kind: 'door', th: S.room?.th, me: [Math.min(VX(v.s), 140), W / 2], fade: 0, fogFrom: 110, fogOp: 0.95, pit: null, av: { src: U.av?.[U.pid], ch: nm(U.pid)[0] }, keys });
+    if (v.bk != null && !v.caught) svg = svg.replace('</svg>', blackBehind(VX(v.bk)) + '</svg>');
+    if (v.caught && v.mad && !v.faint) { // 다가온 상대는 붉은 것으로 보인다
+      extra = '<div class="vfoe"></div>';
+      acts = [{ label: '공격한다', a: { t: 'voidAtk' }, warn: true }, { label: '도망간다', a: { t: 'voidFlee' } }];
+      cap = '붉은 것이 다가왔다. 나를 찾고 있다.';
+    } else cap = v.faint ? '아무것도 느껴지지 않는다.' : v.caught ? '검은색이 전부 번졌다. 움직일 수 없다.' : v.bk == null ? (v.s < 6 ? '하얗다. 뒤를 보면 부서진 문이 아직 보인다.' : '하얗다.') : ['', '', '눈앞이 젖어 든다. 붉은 것이 번진다.', '시야 가장자리가 검게 물든다. 땅이 기운다.', '뒤가 어둡다. 걸을수록 더 가까워진다.'][Math.min(4, Math.max(2, 6 - d))] || '뒤가 어둡다. 걸을수록 더 가까워진다.';
+  } else {
+    // 구하러 간 사람
+    const zone = ov ? Math.max(1, ov.s - 3) : 99, inB = v.s >= zone;
+    if (inB) { blood = 0.45; ink = 0.55; lv = 2; crk = 0.6; } else if (ov) crk = 0.2;
+    keys.floor = tap(go);
+    svg = corridorSvg({ kind: 'door', th: S.room?.th, me: [VX(v.s), W / 2], fade: 0, fogFrom: 110, fogOp: 0.95, pit: null, av: { src: U.av?.[U.pid], ch: nm(U.pid)[0] }, keys });
+    if (ov && !inB) svg = svg.replace('</svg>', blackAhead(VX(zone)) + '</svg>');
+    if (ov && !p.carrying) svg = svg.replace('</svg>', fallenSvg(ov.s, nm(q)[0]) + '</svg>');
+    const at = ov && v.s >= ov.s;
+    if (at && !ov.faint) acts = [{ label: `${E.josa(nm(q), '을')} 제압한다`, a: { t: 'voidAtk' }, warn: true }];
+    if (at && ov.faint && !p.carrying) acts = [{ label: `${E.josa(nm(q), '을')} 업는다`, a: { t: 'voidCarry' } }];
+    cap = p.carrying ? `${E.josa(nm(q), '을')} 업었다. 문 쪽으로 돌아간다.` : !ov ? '하얗다. 아무도 없다.' : at ? (ov.faint ? `${E.josa(nm(q), '이')} 쓰러져 있다. 숨은 쉰다.` : `${E.josa(nm(q), '이')} 날뛴다. 나를 알아보지 못한다.`) : inB ? '검은 곳으로 들어왔다. 머리가 울린다.' : `하얗다. 앞쪽이 검다. ${E.josa(nm(q), '은')} 저 안에 있다.`;
+  }
+  return `<div class="corrBox dark vlv${lv}" data-blood="${blood}" data-ink="${ink}" data-crk="${crk}">${voidBox(svg, lv)}<canvas class="st-blood" width="${SW}" height="${SH}"></canvas><canvas class="st-ink" width="${SW}" height="${SH}"></canvas>${extra}<i class="tvband"></i><div class="vstuck" id="vStuck">몸이 움직이지 않는다.</div>${cap ? `<div class="ccap dk">${esc(cap)}${voidActs(acts)}</div>` : ''}</div>`;
 }
 function renderView() {
   resetH('rv');
@@ -672,9 +748,10 @@ function renderView() {
   MUS.setDegrade(E.active(p) && p.away === 'window' ? (p.walk || 0) / 10 : E.active(p) && p.away === 'void' ? (p.void?.dark || 0) * 0.6 : 0);
   document.body.classList.toggle('in-scene', !!S.scene); document.body.classList.toggle('in-dark', !!(S.scene && S.scene.dark));
   if (S.scene) { $('#roomView').innerHTML = renderScene(); return; }
-  if (E.active(p) && p.away === 'window') { $('#roomView').innerHTML = notices() + renderWalk(p); return; }
-  if (E.active(p) && p.away === 'void') { $('#roomView').innerHTML = notices() + renderVoid(p); return; }
-  if (E.active(p) && p.away === 'pit' && !(U.tab === 'inv' && narrow())) { $('#roomView').innerHTML = notices() + renderPit(p); return; }
+  if (E.active(p) && p.away === 'window') { $('#roomView').innerHTML = notices() + renderWalk(p); fitCorr(); return; }
+  if (E.active(p) && p.away === 'void') { $('#roomView').innerHTML = notices() + renderVoid(p); fitCorr(); paintVoid(); return; }
+  SND.crackle(0);
+  if (E.active(p) && p.away === 'pit' && !(U.tab === 'inv' && narrow())) { $('#roomView').innerHTML = notices() + renderPit(p); fitCorr(); return; }
   if (U.tab === 'inv' && narrow()) { $('#roomView').innerHTML = notices() + invHtml('rv'); return; }
   let html = notices() + renderMap();
   $('#roomView').innerHTML = html;
@@ -1052,7 +1129,8 @@ async function sendChat() {
   U.net.setTyping(U.code, U.pid, false);
   const oo = U.S.p[E.other(U.pid)];
   const pit = E.active(p) && p.away === 'pit' ? 'from' : (oo && E.active(oo) && oo.away === 'pit' ? 'to' : undefined); // 우물 속 ↔ 위: 말이 끊겨 들린다
-  await U.net.chat(U.code, { t: 'chat', from: U.pid, name: p.name, text: dead ? garble(text) : text, dead, rd: U.S.round || 0, ...(pit ? { pit } : {}) });
+  const vd = E.active(p) && p.void && p.void.caught ? 1 : undefined; // 검은 것에 삼켜진 사람의 말은 끊겨 나간다
+  await U.net.chat(U.code, { t: 'chat', from: U.pid, name: p.name, text: dead ? garble(text) : text, dead, rd: U.S.round || 0, ...(pit ? { pit } : {}), ...(vd ? { vd } : {}) });
   // 사랑한다고 말해야 하는 방
   if (!dead && U.S.room.type === 'love' && isLoveConfession(text)) U.net.act(U.code, U.pid, { t: 'said', kind: 'love' });
 }
@@ -1063,8 +1141,9 @@ function fmtChat(t) {
 function rpHtml(l) {
   if (l.t === 'chat') {
     const mine = l.from === U.pid;
-    const txt = l.pit && !mine ? garbleS(l.text, (l.ts || 0) + l.text.length, l.pit === 'from' ? 0.22 : 0.45) : l.text;
-    return `<div class="m ${mine ? 'me' : ''} ${l.dead || (l.pit && !mine) ? 'dead' : ''}"><div class="who">${esc(U.S ? nm(l.from) : l.name)}</div>${fmtChat(txt)}</div>`;
+    const meV = U.S && me()?.void, iCaught = meV && meV.caught && !mine;
+    const txt = l.pit && !mine ? garbleS(l.text, (l.ts || 0) + l.text.length, l.pit === 'from' ? 0.22 : 0.45) : (l.vd && !mine) || iCaught ? garbleS(l.text, (l.ts || 0) + l.text.length, 0.25) : l.text;
+    return `<div class="m ${mine ? 'me' : ''} ${l.dead || (l.pit && !mine) || (l.vd && !mine) || iCaught ? 'dead' : ''}"><div class="who">${esc(iCaught ? '???' : U.S ? nm(l.from) : l.name)}</div>${fmtChat(txt)}</div>`;
   }
   { const p = U.S && me(); if (p && E.active(p) && p.away === 'pit' && (l.ts || 0) > (p.pitAt || 0) && ['act', 'sys', 'dice'].includes(l.t)) return ''; } // 우물 속: 목소리만
   if (l.t === 'day') return `<div class="day">${esc(l.text)}</div>`;
@@ -1186,8 +1265,18 @@ function timelineHtml() {
 }
 
 // ── 연출 ──
-function playFx(name) {
+// 문 너머: 쓰러질 때 화면이 옆으로 기울며 떨어지고 털썩(소리만), 도망칠 때 체력이 1씩 빠르게 빠진다
+function voidFx(name, l) {
+  if (name === 'fallDown') { const b = $('#roomView .corrBox'); if (b) b.classList.add('down'); }
+  if (name === 'drain' && l.from != null) {
+    const bar = $('#status .chip:not(.o) .bar:not(.mp) i'), num = $('#status .chip:not(.o) .nums'); let v = l.from;
+    clearInterval(voidFx.t); voidFx.t = setInterval(() => { v -= 1; const p = me(); if (bar && p) bar.style.width = (100 * v / (p.hpMax || 100)) + '%'; if (num) num.dataset.hpLive = v; if (v <= l.hp) clearInterval(voidFx.t); }, 60);
+  }
+}
+
+function playFx(name, l = {}) {
   SND.play(name);
+  voidFx(name, l);
   const fx = $('#fx');
   if (['hit', 'stab', 'cut', 'gun', 'explode'].includes(name)) { const a = $('#app'); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake'); }
   if (['gun', 'explode'].includes(name)) { const f = document.createElement('div'); f.className = 'flash on'; fx.appendChild(f); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); setTimeout(() => f.remove(), 1600); }

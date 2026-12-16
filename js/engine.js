@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261217001444';
+} from './data.js?v=20261217085337';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -143,6 +143,7 @@ function addMp(G, p, v, key) {
   if (v > 0 && key && !once(p, key)) return 0;
   const before = p.mp;
   p.mp = clamp(Math.round(p.mp + v), 0, p.mpMax);
+  if (p.void && p.void.caught && !p.void.mad && p.mp < 1) { p.mp = 1; return p.mp - before; }
   if (p.mp <= 0 && before > 0 && p.alive) {
     if (!p.did.mindRoll) {
       p.did.mindRoll = 1;
@@ -170,6 +171,7 @@ function trace(S, e) {
 function hurt(G, tgtPid, amt, o = {}) {
   const S = G.S, p = S.p[tgtPid]; if (!p || !p.alive) return;
   amt = Math.max(0, Math.round(amt));
+  if (p.away === 'void' && !voidHopeless(S, tgtPid) && amt >= p.hp) amt = Math.max(0, p.hp - 1);
   if (amt > 0 && p.sleep && !(o.cause === 'starve') && !p.calmed) { p.sleep = false; p.sedated = 0; p.wakeAt = null; G.log(`${josa(p.name, '이')} 고통에 잠에서 깼다.`); }
   p.hp = Math.max(0, p.hp - amt);
   if (p.hp <= 0 && !p.deathRolled) {
@@ -238,14 +240,15 @@ function minuteEffects(G) {
   for (const pid of PIDS) {
     const p = S.p[pid]; if (!active(p)) continue;
     if (p.bleed > 0) { S.w.f.bledAny = 1; checkCond(G); }
-    if (p.bleed > 0) hurt(G, pid, p.bleed * C.BLEED_PER, { cause: 'bleed', by: p.bleedBy || null });
+    if (p.bleed > 0 && !(p.bleedGrace && M < p.bleedGrace)) hurt(G, pid, p.bleed * C.BLEED_PER, { cause: 'bleed', by: p.bleedBy || null });
+    if (p.alive && p.away === 'void' && p.void) voidMinute(G, pid, M);
     if (p.alive && p.carrying && S.p[p.carrying] && S.p[p.carrying].carriedBy === pid) hurt(G, pid, 1, { cause: 'exhaust' });
     else if (p.alive && p.inv.some((i) => S.it[i]?.k === 'body')) hurt(G, pid, 1, { cause: 'exhaust' });
     if (p.alive && p.doom && M >= p.doom.at) die(G, pid, p.doom.cause, p.doom.by);
     if (p.alive && p.sleep && p.wakeAt && M >= p.wakeAt && !p.calmed) { p.sleep = false; p.wakeAt = null; p.sedated = 0; G.log(`${josa(p.name, '이')} 약 기운에서 깨어났다. 머리가 무겁다.`); }
   }
   // 멘탈 붕괴: 3분마다 날뜀. 둘 다 무너졌으면 한 번씩 날뛰고 다음 날 멘탈 1로 깸
-  const brokenNow = PIDS.filter((pid) => active(S.p[pid]) && S.p[pid].broken && !S.p[pid].calmed);
+  const brokenNow = PIDS.filter((pid) => active(S.p[pid]) && S.p[pid].broken && !S.p[pid].calmed && !S.p[pid].away);
   const actNow = PIDS.filter((pid) => active(S.p[pid]));
   if (brokenNow.length >= 1 && brokenNow.length === actNow.length) {
     for (const pid of brokenNow) rampage(G, pid);
@@ -701,14 +704,15 @@ function objectView_(S, pid, z, o) {
     case 'doorobj': {
       v.title = '문';
       v.desc = w.open ? '문이 열려 있다. 틈 너머가 밝다.' : (DOOR_TXT[Math.min(day, 3)]);
-      if (w.doorBroken && !w.open) v.desc = w.doorUsed ? '부서진 문짝 너머는 다시 벽이다. 아까 그건 뭐였을까.' : '문이 부서졌다. 너머는 캄캄하다. 바닥이 보이지 않는다.';
+      if (w.doorBroken && !w.open) v.desc = '문이 부서졌다. 너머는 캄캄하다. 바닥이 보이지 않는다.';
+      else if (w.doorUsed && !w.open) { const vq = voidVictim(S); v.desc = vq && vq !== pid ? `문짝이 있던 자리가 다시 매끈한 벽이 됐다. 저 너머에 ${josa(S.p[vq].name, '이')} 있다.` : '부서졌던 자리가 다시 벽이 됐다. 아까 그건 뭐였을까.'; }
       if (R.type === 'weight') {
         v.desc = '문이 두 개다. 앞문과 뒷문. 체중계 위의 숫자가 맞아야 앞문이 열린다.';
         if (weightOk(S, pid)) v.acts.push(A('앞문으로 나간다', { t: 'exitDoor' }, 0, { warn: '나가면 돌아올 수 없습니다' }));
       } else if (w.open) v.acts.push(A('문 밖으로 나간다', { t: 'exitDoor' }, 0, { warn: '나가면 돌아올 수 없습니다' }));
       if (!w.open && !w.doorBroken) {
         v.acts.push(A('손잡이 돌리기', { t: 'door', kind: 'handle' }, 0.3), A('두드리기', { t: 'door', kind: 'knock' }, 0.5), A('귀 대보기', { t: 'door', kind: 'listen' }, 0.5));
-        if (day >= 3) v.acts.push(A('부수기', { t: 'doorBreak' }, 2, { warn: true }));
+        if (day >= 3 || w.doorUsed) v.acts.push(A('부수기', { t: 'doorBreak' }, 2, { warn: true }));
       }
       break;
     }
@@ -1360,32 +1364,139 @@ function awayAct(G, pid, a) {
     if (a.t === 'pitLook') { G.priv(pid, pick(['위로 하얀 구멍이 작게 보인다. 손이 닿지 않는다.', '벽이 미끄럽다. 손톱이 들어가지 않는다.', '바닥이 따뜻하게 젖어 간다.', '위에서 바람 한 점 내려오지 않는다.'])); return spend(G, 1); }
     return (G.err = '구멍 바닥이다. 올라갈 수 없다.');
   }
-  if (p.away === 'void') {
-    const v = p.void || (p.void = { x: 0, y: 0, moves: 0, dark: 0, back: 0 });
-    if (a.t === 'voidMove') {
-      const d = VOID_DIRS[a.dir]; if (!d) return;
-      v.x += d[0]; v.y += d[1]; v.moves++; v.last = a.dir;
-      const dist = Math.abs(v.x) + Math.abs(v.y);
-      if (v.moves >= 4) { v.dark = Math.min(0.5, Math.max(v.dark, (v.moves - 3) / 8)); addMp(G, p, -3); }
-      if (dist >= 7) v.canBack = 1;
-      G.priv(pid, v.moves < 4 ? pick(['하얗다. 끝이 없다.', '어디로 가도 똑같다.', '발자국이 남지 않는다.', '아주 멀리서 형광등 소리가 난다.']) : v.dark < 0.5 ? pick(['뒤에서 무언가가 따라온다. 크다.', '검은 것이 조금 더 가까워졌다.', '돌아보면 안 될 것 같다.']) : '검은 것이 시야의 절반을 덮었다.');
-      return spend(G, 0.5);
+  if (p.away === 'void') return voidAct(G, pid, a);
+}
+// ── 부서진 문 너머 ──────────────────────────────────────────────────
+// 한 방향으로 뻗은 하얀 복도. 걸음(s)은 문에서부터 센다.
+// 문이 안 보이는 곳(DOOR_GONE)부터 뒤에서 검은 것(bk)이 나타나, 한 걸음마다 두 걸음씩 다가온다.
+// 검은 것이 따라잡으면 몸이 굳는다: 멘탈 1에서 버티고 체력이 2분마다 1씩 빠진다.
+// 남은 사람이 문을 다시 부수고 들어와 닿으면, 굳은 사람은 멘탈 0으로 떨어져 날뛴다(상대를 붉은 것으로 본다).
+// 구하러 온 사람은 공격해서 이겨야(몰래 +1) 상대를 기절시켜 업고 문으로 돌아올 수 있다.
+const VD = { DOOR_GONE: 6, GAP: 6, ZONE: 3, FAINT: 43 };
+function voidVictim(S) { return PIDS.find((q) => { const pp = S.p[q]; return active(pp) && pp.away === 'void' && pp.void && !pp.void.rescue; }); }
+function voidHopeless(S, pid) { // 구하러 올 사람이 없으면 버티지 못한다
+  const p = S.p[pid]; if (!p.void || p.void.rescue) return false;
+  const o = S.p[other(pid)]; return !active(o);
+}
+function voidMinute(G, pid, M) {
+  const S = G.S, p = S.p[pid], v = p.void;
+  if (v.rescue) return;
+  if (v.caught && voidHopeless(S, pid)) { G.priv(pid, '아무도 오지 않았다.'); return die(G, pid, 'void'); }
+  if (v.caught && !v.faint && !v.mad && M % 2 === 0) hurt(G, pid, 1, { cause: 'void' });
+  if (v.bk != null && !v.caught && M % 3 === 0) { v.bk += 1; voidCatch(G, pid); }
+}
+function voidCatch(G, pid) {
+  const S = G.S, p = S.p[pid], v = p.void;
+  if (v.caught || v.bk == null || v.bk < v.s) return;
+  v.caught = 1; p.mp = 1;
+  G.fx('voidCaught', { to: pid });
+  G.priv(pid, '검은색이 전부 번졌다. 움직일 수 없다.', { warn: true });
+  G.log(`${p.name}의 몸이 굳었다.`, { big: true });
+}
+function voidReturn(G, pid) { // 문으로 돌아온다 (업힌 사람도 같이)
+  const S = G.S, p = S.p[pid], M = (S.day - 1) * DAY_MIN + S.tickMin;
+  const back = (pp) => { pp.away = null; pp.void = null; pp.zone = 'door'; pp.bleedGrace = M + 1; };
+  const c = p.carrying && S.p[p.carrying];
+  unCarry(S, pid); back(p);
+  if (c) {
+    back(c);
+    c.mp = 0; breakMind(G, c);
+    G.log(`${josa(p.name, '이')} ${josa(c.name, '을')} 업고 부서진 문으로 돌아왔다.`, { big: true });
+  } else G.log(`${josa(p.name, '이')} 부서진 문으로 돌아왔다.`, { big: true });
+  S.w.doorBroken = 0; S.w.doorHits = 0; S.w.doorPick = 0; // 문은 다시 닫힌다
+  G.fx('door');
+}
+function voidAct(G, pid, a) {
+  const S = G.S, p = S.p[pid];
+  const v = p.void || (p.void = { s: 0 });
+  if (v.rescue) return rescueAct(G, pid, a);
+  if (v.caught) {
+    if (!v.mad) return (G.err = '몸이 움직이지 않는다.');
+    if (v.faint) return (G.err = '아무것도 느껴지지 않는다.');
+    const q = other(pid), r = S.p[q];
+    if (a.t === 'voidAtk') { // 붉은 것을 공격한다
+      const ok = voidDice(G, pid, q, 0, '공격');
+      if (ok) { hurt(G, q, 12, { by: pid, cause: 'killed' }); G.log(`${josa(p.name, '이')} 짐승처럼 달려들었다. ${josa(r.name, '이')} 크게 다쳤다.`, { big: true }); G.fx('hit'); }
+      else { hurt(G, pid, 6, { by: q, cause: 'killed' }); G.log(`${josa(p.name, '이')} 달려들다 나동그라졌다.`); }
+      return spend(G, 1);
     }
-    if (a.t === 'voidBack') {
-      if (!v.canBack) return (G.err = '돌아갈 길이 보이지 않는다.');
-      v.back++; v.dark = Math.min(1, v.dark + 0.125); addMp(G, p, -5);
-      if (v.dark >= 1) {
-        p.away = null; p.void = null; p.zone = 'bath';
-        addMp(G, p, -50);
-        G.priv(pid, '완전히 검어졌다. 그리고 —  화장실 타일 위에서 눈을 떴다. 몸이 덜덜 떨린다.', { warn: true });
-        G.log(`화장실에서 ${josa(p.name, '이')} 쓰러진 채 발견됐다.`, { big: true });
-        return spend(G, 1);
-      }
-      G.priv(pid, '돌아간다. 검은 것이 따라와 시야를 조금 더 덮는다.');
-      return spend(G, 0.5);
+    if (a.t === 'voidFlee') { // 도망친다: 몸에서 무언가가 빠르게 빠져나가고, 버틸 만큼만 남으면 기절
+      const from = p.hp;
+      if (p.hp > VD.FAINT) p.hp = VD.FAINT;
+      v.faint = 1;
+      G.fx('drain', { to: pid, from, hp: p.hp });
+      G.priv(pid, '도망친다. 몸에서 무언가가 빠르게 새어 나간다.', { warn: true });
+      G.log(`${josa(p.name, '이')} 비명을 지르며 달아나다 쓰러졌다.`, { big: true });
+      G.fx('thud', { to: q }); G.fx('fallDown', { to: pid });
+      return spend(G, 1);
     }
-    return (G.err = '여기서는 할 수 없다.');
+    return (G.err = '공격하거나 도망칠 수밖에 없다.');
   }
+  if (a.t === 'voidMove' || a.t === 'voidBack') {
+    const fwd = a.t === 'voidMove' && (a.dir === 'up' || a.dir === 'fwd');
+    if (!fwd) {
+      if (v.s <= 0) { voidReturn(G, pid); return spend(G, 0.5); }
+      if (v.bk != null) return (G.err = '돌아갈 곳이 보이지 않는다. 뒤가 검다.');
+      v.s -= 1; G.priv(pid, '돌아간다. 부서진 문이 보인다.');
+      return spend(G, 0.5);
+    }
+    v.s += 1;
+    if (v.bk == null && v.s >= VD.DOOR_GONE) { v.bk = v.s - VD.GAP; G.priv(pid, '뒤를 돌아봤다. 문이 보이지 않는다. 멀리서 검은 것이 번져 온다.', { warn: true }); }
+    else if (v.bk != null) { v.bk += 2; addMp(G, p, -6); G.priv(pid, pick(['검은 것이 가까워졌다. 한 걸음에 두 걸음씩.', '눈앞이 젖어 든다.', '땅이 기운다.', '뒤에서 아무 소리도 나지 않는다. 그게 더 무섭다.'])); }
+    else G.priv(pid, pick(['하얗다. 끝이 없다.', '발자국이 남지 않는다.', '아주 멀리서 형광등 소리가 난다.']));
+    voidCatch(G, pid);
+    return spend(G, 0.5);
+  }
+  return (G.err = '여기서는 할 수 없다.');
+}
+// 주사위: 1d10 + 행운. 구하러 온 사람은 몰래 +1 (화면에는 안 보임)
+function voidDice(G, a, b, hidden, label) {
+  const S = G.S, pa = S.p[a], pb = S.p[b];
+  const ra = d10(), rb = d10(), ma = lb(pa), mb = lb(pb);
+  const ha = S.p[a].void?.rescue ? 1 : 0, hb = S.p[b].void?.rescue ? 1 : 0;
+  G.dice(`${label} — ${pa.name} ${ra}${fmtB(ma)}=${ra + ma} vs ${pb.name} ${rb}${fmtB(mb)}=${rb + mb}`);
+  G.fx('dice');
+  return ra + ma + ha > rb + mb + hb || (ra + ma + ha === rb + mb + hb && ha > hb);
+}
+function rescueAct(G, pid, a) {
+  const S = G.S, p = S.p[pid], v = p.void, q = other(pid), t = S.p[q];
+  const tv = active(t) && t.away === 'void' && t.void && !t.void.rescue ? t.void : null;
+  const zone = tv ? Math.max(1, tv.s - VD.ZONE) : 99;
+  if (a.t === 'voidMove' || a.t === 'voidBack') {
+    const fwd = a.t === 'voidMove' && (a.dir === 'up' || a.dir === 'fwd');
+    if (!fwd) {
+      if (v.s <= 0) { voidReturn(G, pid); return spend(G, 0.5); }
+      v.s -= 1; G.priv(pid, p.carrying ? '업고 돌아간다. 등이 무겁다.' : '돌아간다.');
+      return spend(G, 0.5);
+    }
+    if (p.carrying) return (G.err = '업은 채로는 돌아가야 한다.');
+    if (tv && v.s >= tv.s) return (G.err = '더 갈 곳이 없다.');
+    v.s += 1;
+    if (tv && v.s >= zone) { addMp(G, p, -6); G.priv(pid, v.s === zone ? '검은 곳으로 들어왔다. 머리가 울린다.' : '검은 얼룩이 시야를 덮는다.'); }
+    else G.priv(pid, tv ? `하얗다. 앞쪽이 검다. ${josa(t.name, '은')} 저 안에 있다.` : '하얗다. 아무도 없다.');
+    if (tv && v.s >= tv.s && tv.caught && !tv.mad) { // 닿았다: 굳어 있던 사람이 날뛰기 시작한다
+      tv.mad = 1; t.mp = 0;
+      G.fx('voidMad', { to: q });
+      G.log(`${josa(t.name, '이')} 날뛰기 시작했다.`, { big: true });
+      G.priv(q, '붉은 것이 다가왔다. 나를 찾고 있다.', { warn: true });
+    }
+    return spend(G, 0.5);
+  }
+  if (!tv || v.s < tv.s) return (G.err = '여기서는 할 수 없다.');
+  if (a.t === 'voidAtk') {
+    if (tv.faint) return (G.err = '이미 쓰러져 있다.');
+    const ok = voidDice(G, pid, q, 1, '제압');
+    if (ok) { tv.faint = 1; hurt(G, q, 8, { by: pid, cause: 'killed' }); G.log(`${josa(p.name, '이')} ${josa(t.name, '을')} 쓰러뜨렸다. ${josa(t.name, '은')} 정신을 잃었다.`, { big: true }); G.fx('thud', { to: pid }); G.fx('fallDown', { to: q }); }
+    else { hurt(G, pid, 10, { by: q, cause: 'killed' }); G.log(`${josa(t.name, '이')} ${josa(p.name, '을')} 밀쳐 냈다.`, { big: true }); G.fx('hit'); }
+    return spend(G, 1);
+  }
+  if (a.t === 'voidCarry') {
+    if (!tv.faint) return (G.err = '날뛰는 사람은 업을 수 없다. 먼저 제압해야 한다.');
+    p.carrying = q; t.carriedBy = pid;
+    G.log(`${josa(p.name, '이')} ${josa(t.name, '을')} 업었다.`, { big: true });
+    return spend(G, 1);
+  }
+  return (G.err = '여기서는 할 수 없다.');
 }
 const SOFT_ROOMS = ['kiss', 'sex', 'truth', 'love', 'memory'];
 const START_WEAPONS = ['knife', 'fknife', 'awl', 'icepick', 'scissors', 'hammer', 'bat', 'pipe', 'wrench'];
@@ -2148,12 +2259,20 @@ function winBreak(G, pid) {
   return spend(G, 2);
 }
 function doorBreak(G, pid) {
-  const S = G.S, p = S.p[pid]; if (S.day < 3 || S.w.doorBroken) return;
+  const S = G.S, p = S.p[pid]; if ((S.day < 3 && !S.w.doorUsed) || S.w.doorBroken) return;
   const { pw, bare } = breakPower(S, p);
   S.w.doorHits = Math.round(((S.w.doorHits || 0) + pw) * 10) / 10;
   if (bare) hurt(G, pid, 5, { cause: 'self' });
   G.fx('knock');
   const need = 6, r = S.w.doorHits / need;
+  if (r >= 1 && voidVictim(S) && voidVictim(S) !== pid) { // 상대가 너머에 있다: 따라 들어간다
+    const vic = S.p[voidVictim(S)];
+    unCarry(S, pid); p.onScale = false;
+    p.away = 'void'; p.zone = 'away'; p.void = { s: 0, rescue: 1 };
+    S.w.doorBroken = 0; S.w.doorHits = 0;
+    G.log(`문이 다시 부서졌다. ${josa(p.name, '이')} ${josa(vic.name, '을')} 찾아 문 너머로 들어갔다.`, { big: true }); G.fx('door');
+    return spend(G, 2);
+  }
   if (r >= 1) { S.w.doorBroken = 1; S.w.doorPick = 1; G.log('문이 부서졌다. 너머는 캄캄하다. 바닥이 보이지 않는다.', { big: true }); }
   else G.log(`${josa(p.name, '이')} 문을 ${bare ? '맨손으로' : ''} 내리쳤다. ${r < 0.35 ? '문틀에 금이 하나 더 갔다.' : r < 0.7 ? '문틀 전체가 흔들린다.' : '경첩 하나가 튀어나왔다. 거의 다 됐다.'}`.replace('  ', ' '));
   return spend(G, 2);
@@ -2171,7 +2290,8 @@ function doorFirst(G, pid, a) {
     p.zone = 'bath';
     hurt(G, who, 35, { cause: 'bleed' }); if (p.alive) { p.bleed += 1; addMp(G, p, -14); }
   } else {
-    p.away = 'void'; p.zone = 'away'; p.void = { x: 0, y: 0, moves: 0, dark: 0, back: 0 };
+    p.away = 'void'; p.zone = 'away'; p.void = { s: 0 };
+    S.w.doorBroken = 0; S.w.doorHits = 0; // 문은 닫히고, 다시 부술 수 있다
     G.log('문이 쾅 닫혔다. 문틀만 남은 벽이 다시 매끈해졌다.', { big: true }); G.fx('door');
     G.priv(who, '하얗다. 위도 아래도, 앞도 뒤도 하얗다. 어디로든 갈 수 있다.');
   }
