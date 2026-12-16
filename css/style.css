@@ -715,3 +715,8 @@ body.out[data-th="mono"] {
 /* 가는고딕이 흐려 보여서: 본문 글씨에 아주 얇은 외곽선을 둘러 진하게. 굵은고딕·손글씨는 그대로 */
 body { -webkit-text-stroke: .28px currentColor; }
 b, strong, h1, h2, h3, .ban, .nm, .ga, .gmini, .btn, .mini, #paneTabs button, #rpSend, .gpanel .gh b, .invTitle, .slot, .chip .nm, .chip .tags, .coldJoin .cj-t, .ctog, .codeBig b, .rollBan, .et, .who, .tlD, .cstep, .ccap .ga, #hdr .ico:last-child, .pw .tx, .fan span, input, textarea, select, code, .code { -webkit-text-stroke: 0; }
+
+/* 한국어 줄바꿈: 낱말 중간에서 끊지 않고 띄어쓰기에서 끊는다 (싱크대 아래 / 수납장) */
+body { word-break: keep-all; overflow-wrap: anywhere; }
+#rpIn, input, textarea { word-break: normal; }
+.mini.dice { display: grid; place-items: center; padding: 0 9px; min-width: 38px; }

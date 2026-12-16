@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261216180706';
+} from './data.js?v=20261216213845';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -594,7 +594,7 @@ export const ZONES = {
   kit: { n: '부엌' }, bed: { n: '침실' }, bath: { n: '화장실' }, liv: { n: '거실' }, door: { n: '현관' },
 };
 
-function hasK(S, p, pred) { return p.inv.find((i) => pred(K[S.it[i]?.k] || {}, S.it[i], i)); }
+function hasK(S, p, pred) { return p.inv.find((i) => S.it[i] && pred(K[S.it[i].k] || {}, S.it[i], i)); }
 function invFull(p) { return p.inv.length >= INV_MAX; }
 
 export function zoneObjects(S, pid, z) {
@@ -1642,6 +1642,8 @@ function respond(G, pid, a) {
     if (a.ans !== 'accept') { G.log(`${josa(t.name, '이')} 거절했다.`); S.w.f.refused = { by: pid, day: S.day }; if (S.room.type === 'betray' && S.room.opt === 'loved' && from === S.room.A && pid !== S.room.A) { S.w.f.rejected = 1; checkCond(G); } return; }
     return doSex(G, from, pid);
   }
+  // 요청한 뒤에 그 물건을 넘기거나 써 버렸으면 요청은 없던 일이 된다
+  if ((r.kind === 'help' || r.kind === 'harm') && r.iid && !f.inv.includes(r.iid)) { G.priv(pid, '상대가 내밀던 물건이 이제 없다.'); return; }
   if (r.kind === 'help') {
     if (a.ans !== 'accept') { G.log(`${josa(t.name, '이')} 고개를 저었다.`); if (S.room.type === 'betray' && S.room.opt === 'loved' && from === S.room.A) { S.w.f.rejected = 1; checkCond(G); } return; }
     return applyHelp(G, from, pid, r.iid);
@@ -1704,7 +1706,7 @@ function applyHelp(G, from, to, iid) {
   if (['food', 'raw', 'drink', 'candy'].includes(k.t) || it.k === 'candy' || it.k === 'meat' || it.k === 'pain') {
     G.log(`${josa(f.name, '이')} ${t.name}에게` + ` ${josa(itemName(S, iid), '을')} 먹여줬다.`);
     if (it.k === 'pain') { it.uses--; addHp(t, 9); addMp(G, t, 5, 'pain'); if (it.uses <= 0) removeItem(S, f, iid); }
-    else { eatEffects(G, to, iid, true); if (it.k !== 'meat') { const j = f.inv.indexOf(iid); if (j >= 0) f.inv.splice(j, 1); delete S.it[iid]; } }
+    else { eatEffects(G, to, iid, true); if (it.k !== 'meat') { for (const pp of [f, t]) { const j = pp.inv.indexOf(iid); if (j >= 0) pp.inv.splice(j, 1); } delete S.it[iid]; } }
   } else if (['lipbalm', 'perfume'].includes(it.k)) {
     G.log(`${josa(f.name, '이')} ${t.name}에게` + ` ${it.k === 'lipbalm' ? '립밤을 발라줬다' : '향수를 뿌려줬다'}.`);
     addMp(G, t, k.mp, 'misc_' + it.k); it.uses = (it.uses ?? k.uses) - 1; if (it.uses <= 0) removeItem(S, f, iid);

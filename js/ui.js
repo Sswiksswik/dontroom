@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261216180706';
-import * as E from './engine.js?v=20261216180706';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216180706';
-import * as MUS from './music.js?v=20261216180706';
-import { buildEndings } from './endings.js?v=20261216180706';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261216180706';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261216180706';
-import { corridorSvg, corrDelta, COR } from './corridor.js?v=20261216180706';
-import * as SND from './sound.js?v=20261216180706';
+import { Net } from './net.js?v=20261216213845';
+import * as E from './engine.js?v=20261216213845';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216213845';
+import * as MUS from './music.js?v=20261216213845';
+import { buildEndings } from './endings.js?v=20261216213845';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261216213845';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261216213845';
+import { corridorSvg, corrDelta, COR } from './corridor.js?v=20261216213845';
+import * as SND from './sound.js?v=20261216213845';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -230,6 +230,8 @@ function renderProfile() {
   mainOnce('profile', () => {
     const d = U.draft;
     const f = (id, label, ph, type = 'text', extra = '') => `<div class="field"><label>${label}</label><input id="${id}" type="${type}" placeholder="${ph}" value="${esc(d[id] || '')}" ${extra}></div>`;
+    // 무작위 버튼이 붙은 칸 (주사위 모양)
+    const rf = (id, label, ph, type = 'text', extra = '') => `<div class="field"><label>${label}</label><div class="inrow"><input id="${id}" type="${type}" placeholder="${ph}" value="${esc(d[id] || '')}" ${extra}><button type="button" class="mini dice" aria-label="무작위" title="무작위" data-k="${hk('main', () => randField(id))}">${DICE}</button></div></div>`;
     $('#main').innerHTML = `<div class="screen" style="justify-content:flex-start">
       <div><div class="vtitle">캐릭터</div><div class="sub">방에 갇힐 사람. 상대도 이걸 보게 됩니다.</div></div>
       <div class="card stack" id="tplBox"></div>
@@ -238,11 +240,11 @@ function renderProfile() {
           <div class="photoRow"><div id="pPhotoPrev">${d.avatar ? `<div class="av big img"><img src="${d.avatar}" alt=""></div>` : `<div class="av big">${esc((d.pName || '?')[0])}</div>`}</div>
           <label class="mini" style="cursor:pointer">사진 고르기<input id="pPhoto" type="file" accept="image/*" hidden></label>
           ${d.avatar ? `<button type="button" class="mini" data-k="${hk('main', () => { U.draft.avatar = null; U.mainKey = null; renderProfile(); })}">빼기</button>` : ''}</div></div>
-        <div class="field"><label>이름</label><div class="inrow"><input id="pName" placeholder="예: 서윤" value="${esc(d.pName || '')}"><button type="button" class="mini" data-k="${hk('main', randName)}">무작위</button></div></div>
+        <div class="field"><label>이름</label><div class="inrow"><input id="pName" placeholder="예: 서윤" value="${esc(d.pName || '')}"><button type="button" class="mini dice" aria-label="무작위" title="무작위" data-k="${hk('main', randName)}">${DICE}</button></div></div>
 
-        <div class="row2">${f('pAge', '나이 (성인)', '20 이상', 'number', 'min="20" max="99" inputmode="numeric"')}${f('pJob', '직업', '예: 편의점 알바')}</div>
-        <div class="row2">${f('pH', '키 (cm)', '170', 'number', 'inputmode="decimal"')}${f('pKg', '몸무게 (kg)', '60', 'number', 'inputmode="decimal"')}</div>
-        ${f('pOrigin', '원래 있던 곳', '예: 퇴근길 버스 맨 뒷자리')}
+        <div class="row2">${rf('pAge', '나이', '20~100', 'number', 'min="20" max="100" inputmode="numeric"')}${rf('pJob', '직업', '예: 편의점 알바')}</div>
+        <div class="row2">${rf('pH', '키 (cm)', '130~220', 'number', 'min="130" max="220" inputmode="decimal"')}${rf('pKg', '몸무게 (kg)', '30~200', 'number', 'min="30" max="200" inputmode="decimal"')}</div>
+        ${rf('pOrigin', '원래 있던 곳', '예: 퇴근길 버스 맨 뒷자리')}
         <div class="field"><label>기타 (선택)</label><textarea id="pEtc" rows="2" placeholder="외모, 성격, 비밀…">${esc(d.pEtc || '')}</textarea></div>
       </div>
       <div class="card stack" id="relBox"></div>
@@ -303,6 +305,19 @@ function renderStats() {
     ${row('hp', '체력', `최대 체력 ${P.hp * 20}`)}${row('mp', '멘탈', `최대 멘탈 ${P.mp * 20}`)}${row('lk', '행운', `다이스 보정 ${lb >= 0 ? '+' : ''}${lb}`)}
     <div class="small muted" style="margin-top:6px">합계 20 · 각 3~10</div>`;
 }
+const DICE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>';
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; // 대략 -1~1, 가운데가 많음
+function randField(id) {
+  const el = $('#' + id); if (!el) return;
+  let v = '';
+  if (id === 'pAge') { const r = Math.random(); v = r < 0.7 ? rnd(20, 39) : r < 0.92 ? rnd(40, 64) : rnd(65, 100); }
+  else if (id === 'pJob') v = JOBS[Math.floor(Math.random() * JOBS.length)];
+  else if (id === 'pOrigin') v = ORIGINS[Math.floor(Math.random() * ORIGINS.length)];
+  else if (id === 'pH') v = Math.max(140, Math.min(205, Math.round(168 + gauss() * 22)));
+  else if (id === 'pKg') { const h = (+$('#pH').value || 168) / 100; const bmi = 21.5 + gauss() * 7; v = Math.max(35, Math.min(160, Math.round(bmi * h * h))); }
+  el.value = v; U.draft[id] = String(v);
+}
 function randName() {
   const n = (Math.random() < 0.55 ? SURNAMES[Math.floor(Math.random() * SURNAMES.length)] : '') + NAMES[Math.floor(Math.random() * NAMES.length)];
   $('#pName').value = n; U.draft.pName = n;
@@ -311,9 +326,11 @@ async function submitProfile(el) {
   const v = (id) => ($('#' + id).value || '').trim();
   const d = { name: v('pName'), age: +v('pAge'), height: +v('pH'), kg: +v('pKg'), job: v('pJob'), origin: v('pOrigin'), etc: v('pEtc'), hpPt: U.prof.hp, mpPt: U.prof.mp, lkPt: U.prof.lk, want: wantNow() };
   if (!d.name) return toast('이름을 적어 주세요.');
-  if (!d.age || d.age < 20) return toast('성인 캐릭터만 가능하다. (20세 이상)');
-  if (!d.kg || d.kg < 30 || d.kg > 250) return toast('몸무게를 확인해라. (30~250kg)');
+  if (!d.age || d.age < 20) return toast('성인 캐릭터만 가능합니다. (20세 이상)');
+  if (d.age > 100) return toast('나이는 100세까지 적을 수 있습니다.');
   if (!d.height) d.height = 170;
+  if (d.height < 130 || d.height > 220) return toast('키는 130~220cm 사이로 적어 주세요.');
+  if (!d.kg || d.kg < 30 || d.kg > 200) return toast('몸무게는 30~200kg 사이로 적어 주세요.');
   if (!d.origin) return toast('원래 있던 곳을 적어 주세요. 엔딩에 쓰입니다.');
   if (U.prof.hp + U.prof.mp + U.prof.lk !== 20) return toast('포인트 20을 전부 나눠 주세요.');
   el.disabled = true;
