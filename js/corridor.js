@@ -1,7 +1,7 @@
 // 방 밖 아이소메트릭 하얀 복도: 벽은 선 없이 면의 밝기 차이로만
 // 창문 쪽 = 깨진 창에서 시작, 걸을수록 명암이 희미해지다 나와 하얀 바탕만 남고 우물이 나온다
 // 문 쪽 = 부서진 문짝, 앞에서부터 어둠이 먹혀 온다
-import { ISO_PAL } from './iso.js?v=20261216152847';
+import { ISO_PAL } from './iso.js?v=20261216152912';
 
 export const COR = { L: 150, W: 34, H: 44, sc: 2.1, cx: 66, cy: 290 };
 const { L, W, H, sc, cx, cy } = COR;
@@ -42,7 +42,7 @@ export function corridorSvg(o) {
   // 나: 평면도와 같은 동그라미 (사진 또는 첫 글자)
   const [mx, my] = cP(o.me[0], o.me[1]), mc = t.me;
   const face = o.av?.src ? `<clipPath id="cme${id}"><circle cx="${mx}" cy="${my - 17}" r="10"/></clipPath><image href="${esc(o.av.src)}" x="${mx - 10}" y="${my - 27}" width="20" height="20" clip-path="url(#cme${id})" preserveAspectRatio="xMidYMid slice"/>`
-    : `<text x="${mx}" y="${my - 13}" font-size="11" font-weight="800" fill="#fff" text-anchor="middle" font-family="Pretendard,sans-serif">${esc(o.av?.ch || '')}</text>`;
+    : `<text x="${mx}" y="${my - 13}" font-size="11" font-weight="800" fill="#fff" text-anchor="middle" font-family="JoseonBoldGothic,sans-serif">${esc(o.av?.ch || '')}</text>`;
   g += `<g class="cme" style="pointer-events:none"><ellipse cx="${mx}" cy="${my + 2}" rx="8" ry="3.6" fill="rgb(0 0 0/.18)"/><line x1="${mx}" y1="${my}" x2="${mx}" y2="${my - 8}" stroke="${mc}" stroke-width="1.6"/><circle cx="${mx}" cy="${my - 17}" r="10" fill="${mc}" stroke="#fff" stroke-width="1.6"/>${face}</g>`;
   // 카메라: 나를 가운데 조금 왼쪽 위에 둔다
   const vw = 300, vh = 250, vx = Math.round(mx - vw * 0.42), vy = Math.round(my - vh * 0.55);

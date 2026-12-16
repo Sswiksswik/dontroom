@@ -5,6 +5,9 @@
   font-weight: 400;
   font-display: swap;
 }
+/* 본문 글꼴: 조선가는고딕 / 굵은 글씨: 조선굵은고딕 (눈누) */
+@font-face { font-family: 'JoseonBoldGothic'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/ChosunKg.woff') format('woff'); font-weight: normal; font-display: swap; }
+@font-face { font-family: 'JoseonGaneGothic'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/ChosunSg.woff') format('woff'); font-weight: normal; font-display: swap; }
 /* 0못방 — 선 없이 색과 명암 대비로만. 모바일: 방 위 / 대화 아래, PC: 소지품 | 방 | 대화 */
 @font-face { font-family: 'ChosunKm'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/ChosunKm.woff') format('woff'); font-display: swap; }
 @font-face { font-family: 'ChosunSm'; src: url('../fonts/ChosunSm.ttf') format('truetype'); font-display: swap; }
@@ -452,7 +455,7 @@ body.fs-l #rpLog, body.fs-l #sheet, body.fs-l #modal .box { zoom: 1.15; }
 
 /* ═══════════ 새 디자인 · 방 안 (12/16) ═══════════
    평면도·띠·이름칸은 바탕과 같은 색(뉴모피즘), 물건 창은 유리 판 + 짧은 눌린 세로 홈, 말풍선은 색 단계 */
-:root { --f: 'Pretendard', 'Apple SD Gothic Neo', system-ui, sans-serif; --fh: 'Pretendard', 'Apple SD Gothic Neo', system-ui, sans-serif;
+:root { --f: 'JoseonGaneGothic', 'Apple SD Gothic Neo', system-ui, sans-serif; --fh: 'JoseonBoldGothic', 'JoseonGaneGothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
   --bg: #e4e7ea; --ink: #0a0c0e; --acc: #0a0c0e; --accInk: #fff; --me: #0a0c0e; --you: #6c737a; --t1: #d5d9dd; --t2: #dde1e4; --t3: #c4c9ce; --sh: 10 12 14; --mute: #6b7279; --hi: rgb(255 255 255 / .85); }
 body[data-th="love"] { --bg: #efdde3; --ink: #2a1720; --acc: #8c3451; --me: #8c3451; --you: #b27387; --t1: #e6c4cf; --t2: #eacdd6; --t3: #d6a9b8; --sh: 42 23 32; --mute: #8d6b77; }
 body[data-th="home"] { --bg: #ece2d4; --ink: #2a2119; --acc: #6e4a2b; --me: #6e4a2b; --you: #a7866a; --t1: #dfcbb2; --t2: #e4d3bd; --t3: #cdb495; --sh: 42 33 25; --mute: #85735f; }
@@ -692,3 +695,7 @@ body.vnoise::before { animation-duration: .18s; }
 @keyframes tvroll { from { background-position: 0 0, 0 -100% } to { background-position: 0 0, 0 160% } }
 body[data-fx="low"] .corrBox .tvband { animation: none; }
 body[data-fx="off"] .corrBox .tvband { display: none; }
+
+/* 조선고딕은 굵기가 하나뿐이라, 굵은 글씨는 굵은고딕으로 바꿔 쓴다 (가짜 굵게 방지) */
+b, strong, h1, h2, h3, .ban, .nm, .ga, .gmini, .btn, .mini, #paneTabs button, #rpSend, .gpanel .gh b, .invTitle, .slot, .chip .nm, .chip .tags, .coldJoin .cj-t, .ctog, .codeBig b, .rollBan, .et, .who, .tlD, .cstep, .ccap .ga, #hdr .ico:last-child { font-family: var(--fh); font-weight: normal; }
+.slot small, .ga small, .ctog small { font-family: var(--f); font-weight: normal; }
