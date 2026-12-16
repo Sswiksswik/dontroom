@@ -283,3 +283,4 @@ GitHub Pages(정적) + Firebase Realtime Database(실시간 중계). 각자 기�
 - (12/16) 링크 이름 변경: https://cantroom.gimkimgim10.workers.dev (Cloudflare Worker 이름 cantroom). Firebase 프로젝트 이름은 dontroom 그대로(플레이어에게 안 보임).
 - (12/16) 타이틀 'XX' 낱말은 실제 12세 방에서만: 키스하지 / 배신하지 / 다 먹지 / 바치지 (시안의 고백·포옹·기도 등은 예시였음).
 - (12/16) 타이틀 'XX' 자리: 낱말을 바꾸지 않고 번진 글씨처럼 흐릿하게(읽히지 않게) 고정.
+- (12/16) 들어가기 전 화면(로비·캐릭터·수위·방 뽑기) 배경: 코드로 만든 까끌까끌한 회벽 질감(SVG 필터, 굴곡 낮게). 타이틀은 원래 회색 벽 그대로.
