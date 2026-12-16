@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261216215544';
-import * as E from './engine.js?v=20261216215544';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216215544';
-import * as MUS from './music.js?v=20261216215544';
-import { buildEndings } from './endings.js?v=20261216215544';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261216215544';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261216215544';
-import { corridorSvg, corrDelta, COR } from './corridor.js?v=20261216215544';
-import * as SND from './sound.js?v=20261216215544';
+import { Net } from './net.js?v=20261217000856';
+import * as E from './engine.js?v=20261217000856';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217000856';
+import * as MUS from './music.js?v=20261217000856';
+import { buildEndings } from './endings.js?v=20261217000856';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217000856';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217000856';
+import { corridorSvg, corrDelta, COR } from './corridor.js?v=20261217000856';
+import * as SND from './sound.js?v=20261217000856';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -1107,7 +1107,7 @@ async function saveEndCard() {
   const S = U.S, ends = buildEndings(S), cs = getComputedStyle(document.body), v = (k) => cs.getPropertyValue(k).trim();
   const col = { bg: v('--bg'), floor: v('--floor'), ink: v('--ink'), mute: v('--mute'), acc: v('--acc'), accInk: v('--accInk'), ban: v('--ban'), banInk: v('--banInk'), you: v('--you') };
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  const TF = "'OksuniSNostalgicHandwriting', 'ChosunKm', serif", HF = "'ChosunKm', 'ChosunSm', serif", BF = "'ChosunSm', 'ChosunKm', serif";
+  const TF = "'OksuniSNostalgicHandwriting', 'JoseonBoldGothic', sans-serif", HF = "'JoseonBoldGothic', 'JoseonGaneGothic', sans-serif", BF = "'JoseonGaneGothic', 'JoseonBoldGothic', sans-serif";
   try { await Promise.all([document.fonts.load(`120px ${TF}`), document.fonts.load(`40px ${HF}`), document.fonts.load(`30px ${BF}`)]); } catch {}
   const wrap = (t, maxW, font) => { x.font = font; const out = []; let line = ''; for (const ch of [...t]) { if (x.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; } else line += ch; } if (line) out.push(line); return out; };
   // 바탕 + 띠
