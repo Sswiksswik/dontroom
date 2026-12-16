@@ -682,3 +682,13 @@ body[data-fx="off"] #play::before { display: none; }
 body[data-fx="off"] svg.iso .mk.armed > * { animation: none; }
 body[data-fx="off"] .cold .lamp { animation: none; }
 body[data-fx="off"] #app.shake, body[data-fx="low"] #app.shake { animation: none !important; }
+
+/* 부서진 문 너머: 붉은색 대신 TV 노이즈가 끼어든다 (검은 것이 가까울수록 짙게, 빠르게) */
+body.vnoise::after { animation-duration: .22s; }
+body.vnoise::before { animation-duration: .18s; }
+.corrBox .tvband { position: absolute; inset: 0; pointer-events: none; opacity: calc(var(--vd, 0) * .9); mix-blend-mode: screen;
+  background: repeating-linear-gradient(0deg, rgb(255 255 255 / .07) 0 1px, transparent 1px 3px), linear-gradient(180deg, transparent 0, rgb(255 255 255 / .16) 45%, rgb(255 255 255 / .05) 52%, transparent 60%);
+  background-size: 100% 3px, 100% 260%; animation: tvroll 2.6s linear infinite; }
+@keyframes tvroll { from { background-position: 0 0, 0 -100% } to { background-position: 0 0, 0 160% } }
+body[data-fx="low"] .corrBox .tvband { animation: none; }
+body[data-fx="off"] .corrBox .tvband { display: none; }

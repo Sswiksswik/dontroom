@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261216152132';
-import * as E from './engine.js?v=20261216152132';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216152132';
-import * as MUS from './music.js?v=20261216152132';
-import { buildEndings } from './endings.js?v=20261216152132';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261216152132';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261216152132';
-import { corridorSvg, corrDelta, COR } from './corridor.js?v=20261216152132';
-import * as SND from './sound.js?v=20261216152132';
+import { Net } from './net.js?v=20261216152847';
+import * as E from './engine.js?v=20261216152847';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216152847';
+import * as MUS from './music.js?v=20261216152847';
+import { buildEndings } from './endings.js?v=20261216152847';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261216152847';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261216152847';
+import { corridorSvg, corrDelta, COR } from './corridor.js?v=20261216152847';
+import * as SND from './sound.js?v=20261216152847';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -433,8 +433,13 @@ function moodFx() {
   const S = U.S; if (!S) return;
   const fx = fxNow(), k = fx === 'off' ? 0 : fx === 'low' ? 0.5 : 1, B = document.body;
   const d = Math.min(10, S.day || 1);
-  B.style.setProperty('--grain', (Math.min(0.85, 0.18 + (d - 1) * 0.074) * k).toFixed(3));
-  B.style.setProperty('--grain2', (d >= 8 ? [0.25, 0.42, 0.6][d - 8] : 0) * k);
+  let g1 = Math.min(0.85, 0.18 + (d - 1) * 0.074), g2 = d >= 8 ? [0.25, 0.42, 0.6][d - 8] : 0;
+  // 부서진 문 너머: 검은 것이 다가올수록 TV 노이즈가 끼어든다
+  const pv = me(), inVoid = S.phase === 'play' && pv && E.active(pv) && pv.away === 'void';
+  if (inVoid) { const v = pv.void || {}, t = Math.min(1, (v.dark || 0) * 1.4 + (v.moves || 0) * 0.03); g1 = g1 + (1 - g1) * t; g2 = Math.max(g2, Math.min(0.9, t * 1.1)); }
+  B.classList.toggle('vnoise', !!inVoid && fx !== 'off');
+  B.style.setProperty('--grain', (g1 * k).toFixed(3));
+  B.style.setProperty('--grain2', (g2 * k).toFixed(3));
   const play = S.phase === 'play', gm = E.gameMinute(S, U.net.now());
   B.classList.toggle('eve', play && fx !== 'off' && gm >= DAY_MIN * 0.75);
   // 위험 연출: 체력이 바닥이면 화면 가장자리가 맥박처럼 어두워지고, 멘탈이 바닥이면 화면이 가끔 어긋나고, 죽으면 색이 빠진다
@@ -643,7 +648,8 @@ function renderVoid(p) {
   };
   const meX = clamp(30 - (v.y || 0) * 6, 14, 120), meY = W / 2 + clamp(v.x || 0, -3, 3) * 4;
   const svg = corridorSvg({ kind: 'door', th: U.S.room?.th, me: [meX, meY], fade: 0, fogFrom: Math.max(4, 110 - 204 * (v.dark || 0)), fogOp: 0.95, pit: null, av: { src: U.av?.[U.pid], ch: nm(U.pid)[0] }, keys });
-  return `<div class="corrBox dark">${svg}${partnerEcho()}</div>`;
+  const vd = Math.min(1, (v.dark || 0) * 1.4 + (v.moves || 0) * 0.03).toFixed(2);
+  return `<div class="corrBox dark" style="--vd:${vd}">${svg}<i class="tvband"></i>${partnerEcho()}</div>`;
 }
 function renderView() {
   resetH('rv');
