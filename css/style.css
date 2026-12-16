@@ -701,4 +701,4 @@ b, strong, h1, h2, h3, .ban, .nm, .ga, .gmini, .btn, .mini, #paneTabs button, #r
 .slot small, .ga small, .ctog small { font-family: var(--f); font-weight: normal; }
 .xt { display: inline-block; transition: opacity .25s; } .xt.out { opacity: 0; }
 /* 'XX' 자리: 물에 번진 글씨처럼 흐릿하게, 바뀌지 않음 */
-.pw .tx .xx { color: #4e1d1a; filter: blur(4.6px); opacity: .72; min-width: 0; margin-right: -.1em; }
+.pw .tx .xx { color: #4e1d1a; filter: blur(8px); opacity: .62; min-width: 0; margin-right: -.05em; }
