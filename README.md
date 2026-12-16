@@ -1,8 +1,8 @@
-# 0못방 (dontroom)
+# 0못방 (cantroom)
 
 "0 하지 않으면 나갈 수 없는 방" — 2인 RP 웹게임. 친구끼리 각자 기기에서 링크/코드로 접속해 플레이한다.
 
-- 플레이: `https://dontroom.gimkimgim10.workers.dev/` (예비: `https://sswiksswik.github.io/dontroom/`)
+- 플레이: `https://cantroom.gimkimgim10.workers.dev/` (예비: `https://sswiksswik.github.io/dontroom/`)
 - 기획서: [DESIGN.md](DESIGN.md) · 진행 상황: [PROGRESS.md](PROGRESS.md)
 
 ## 구조

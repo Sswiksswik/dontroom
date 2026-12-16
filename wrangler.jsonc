@@ -1,6 +1,6 @@
 {
   // Cloudflare Workers 정적 배포 설정 (빌드 없음, 저장소 파일을 그대로 서빙)
-  "name": "dontroom",
+  "name": "cantroom",
   "compatibility_date": "2025-12-01",
   "assets": { "directory": "./", "not_found_handling": "single-page-application" }
 }

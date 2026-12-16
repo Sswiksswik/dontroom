@@ -1,4 +1,4 @@
-# 0못방 (dontroom) — 기획서
+# 0못방 (cantroom) — 기획서
 
 "0 하지 않으면 나갈 수 없는 방". 2인 RP 위주 웹게임. 친구끼리 쓰는 용도(수위 제한 없음, 성인 캐릭터만).
 GitHub Pages(정적) + Firebase Realtime Database(실시간 중계). 각자 기기에서 링크/코드로 접속.
@@ -280,3 +280,4 @@ GitHub Pages(정적) + Firebase Realtime Database(실시간 중계). 각자 기�
 - (12/16 적용) 메뉴 '화면 효과' 켜기/줄이기/끄기 (동작 줄이기 기기는 기본 줄이기). 줄이기 = 노이즈 절반, 깜빡임·떨림·흔들림 없음. 끄기 = 노이즈·가장자리·저녁빛 없음. 창밖 걷기의 붉은 덮개는 없앰(하얀 복도가 흐려지는 것으로 대신).
 - (12/16 적용) 부서진 문 너머: 검은 것이 다가올수록 화면 전체 TV 노이즈가 짙어지고 빨라짐 + 복도에 TV 주사선과 흐르는 띠. 붉은 덮개는 쓰지 않음.
 - (12/16) 글꼴: 본문 조선가는고딕(JoseonGaneGothic), 굵은 글씨 조선굵은고딕(JoseonBoldGothic). 타이틀 종이 손글씨는 그리운 옥순이.
+- (12/16) 링크 이름 변경: https://cantroom.gimkimgim10.workers.dev (Cloudflare Worker 이름 cantroom). Firebase 프로젝트 이름은 dontroom 그대로(플레이어에게 안 보임).
