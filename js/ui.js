@@ -1,10 +1,11 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261216031030';
-import * as E from './engine.js?v=20261216031030';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216031030';
-import * as MUS from './music.js?v=20261216031030';
-import { buildEndings } from './endings.js?v=20261216031030';
-import * as SND from './sound.js?v=20261216031030';
+import { Net } from './net.js?v=20261216145610';
+import * as E from './engine.js?v=20261216145610';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216145610';
+import * as MUS from './music.js?v=20261216145610';
+import { buildEndings } from './endings.js?v=20261216145610';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261216145610';
+import * as SND from './sound.js?v=20261216145610';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -395,9 +396,19 @@ function preN() {
 // ── 플레이 ──
 function renderPlay() {
   setChrome(true); U.mainKey = '';
+  moodFx();
   renderHeader(); renderStatus(); renderPaneTabs(); renderView(); renderInv(); renderRpExtras();
   renderModal();
   if (U.sheet) U.sheet();
+}
+// 날이 지날수록 TV 노이즈가 짙어지고(DAY1 → DAY10), 하루의 끝 무렵엔 색이 가라앉는다
+function moodFx() {
+  const S = U.S; if (!S) return;
+  const d = Math.min(10, S.day || 1);
+  document.body.style.setProperty('--grain', Math.min(0.85, 0.18 + (d - 1) * 0.074).toFixed(3));
+  document.body.style.setProperty('--grain2', d >= 8 ? [0.25, 0.42, 0.6][d - 8] : 0);
+  const gm = E.gameMinute(S, U.net.now());
+  document.body.classList.toggle('eve', S.phase === 'play' && gm >= DAY_MIN * 0.75);
 }
 function renderPaneTabs() {
   resetH('pt');
@@ -613,24 +624,9 @@ function renderView() {
   if (E.active(p) && p.away === 'void') { $('#roomView').innerHTML = notices() + renderVoid(p); return; }
   if (E.active(p) && p.away === 'pit' && !(U.tab === 'inv' && narrow())) { $('#roomView').innerHTML = notices() + renderPit(p); return; }
   if (U.tab === 'inv' && narrow()) { $('#roomView').innerHTML = notices() + invHtml('rv'); return; }
-  const top = U.stack[U.stack.length - 1];
-  let html = notices();
-  if (top.v === 'map') html += renderMap();
-  else {
-    html += `<div class="crumb"><button class="back" data-k="${hk('rv', () => { U.stack.pop(); renderView(); })}">← 뒤로</button><span class="path">${esc(crumbPath())}</span></div>`;
-    if (top.v === 'zone') {
-      const objs = E.zoneObjects(S, U.pid, top.z);
-      html += `<div class="vtitle">${E.ZONES[top.z].n}</div><div class="list">${objs.map((x) => `<div class="li" data-k="${hk('rv', () => { U.stack.push({ v: 'obj', z: top.z, o: x.o, n: x.n }); renderView(); })}"><span class="nm">${esc(x.n)}</span><span class="go">›</span></div>`).join('')}</div>`;
-      if (top.z === 'bath') html += actButtons(E.objectView(S, U.pid, 'bath', 'bathroom').acts);
-      if (top.z === 'door') html += actButtons(E.objectView(S, U.pid, 'door', 'doorobj').acts.filter((a) => a.a.t === 'exitDoor'));
-    } else if (top.v === 'obj') {
-      const v = E.objectView(S, U.pid, top.z, top.o);
-      html += `<div class="vtitle">${esc(v.title)}</div><div class="vdesc">${esc(v.desc)}</div>`;
-      if (v.items.length) html += `<div class="list">${v.items.map((it) => `<div class="li item"><i class="cdot c-${hCat((K[S.it[it.iid]?.k] || {}).t)}"></i><span class="nm">${esc(hallu() ? hName(it.iid) : it.name)}</span>${it.act ? `<button class="mini" ${it.act.disabled ? 'disabled' : ''} data-k="${hk('rv', () => doAct(it.act))}">${esc(it.act.label)}</button>` : ''}</div>`).join('')}</div>`;
-      html += actButtons(v.acts);
-    }
-  }
+  let html = notices() + renderMap();
   $('#roomView').innerHTML = html;
+  const gp = $('#roomView .gpanel'); if (gp && U.panelKey !== JSON.stringify(U.stack)) { U.panelKey = JSON.stringify(U.stack); requestAnimationFrame(() => gp.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); } if (!gp) U.panelKey = '';
   const rl = $('#reqLeft'); if (rl) updateReqLeft();
 }
 function crumbPath() { return ['방', ...U.stack.slice(1).map((s) => s.v === 'zone' ? E.ZONES[s.z].n : s.n)].join(' › '); }
@@ -638,42 +634,47 @@ function actButtons(acts, ns = 'rv') {
   if (!acts.length) return '';
   return `<div class="stack">${acts.map((a) => `<button class="btn act ${a.warn ? 'warn' : ''}" ${a.disabled ? 'disabled' : ''} data-k="${hk(ns, () => doAct(a))}"><span class="lbl">${esc(a.label)}${a.note || a.disabled ? `<small>${esc(a.disabled || a.note)}</small>` : ''}</span>${a.cost ? `<span class="cost">${a.cost < 1 ? '' : a.cost + '분'}</span>` : ''}</button>`).join('')}</div>`;
 }
+// 방 안: 아이소메트릭 평면도 + 그 위에 뜨는 유리 판(방 → 물건 → 행동)
 function renderMap() {
   const S = U.S, p = me(), q = E.other(U.pid), o = pt();
-  // 평면도 (viewBox 100 x 90). 거실이 가운데를 감싸고 각 방으로 이어진다.
-  const Z = {
-    bed:  { pts: '3,3 49,3 49,31 3,31', lx: 26, ly: 17, n: '침실' },
-    door: { pts: '73,3 97,3 97,17 73,17', lx: 85, ly: 10, n: '현관' },
-    liv:  { pts: '3,31 49,31 49,3 73,3 73,17 97,17 97,65 57,65 57,87 39,87 39,59 3,59', lx: 74, ly: 42, n: '거실' },
-    bath: { pts: '3,59 39,59 39,87 3,87', lx: 21, ly: 73, n: '화장실' },
-    kit:  { pts: '57,65 97,65 97,87 57,87', lx: 77, ly: 76, n: '부엌' },
-  };
   const here = E.active(p) ? p.zone : null;
-  const poly = (z) => {
-    const d = Z[z]; const open = z === 'door' && S.w.open;
-    return `<polygon class="zp ${here === z ? 'here' : ''} ${open ? 'open' : ''}" points="${d.pts}" data-k="${hk('rv', () => goZone(z))}"/>`;
-  };
-  const label = (z) => { const d = Z[z]; const sub = z === 'door' ? (S.w.open ? '열림' : S.room.type === 'weight' ? '체중계' : '') : ''; return `<text class="zl ${z === 'door' && S.w.open ? 'open' : ''}" x="${d.lx}" y="${d.ly}">${d.n}</text>${sub ? `<text class="zs" x="${d.lx}" y="${d.ly + 4.2}">${sub}</text>` : ''}`; };
-  const dots = (z) => {
-    const d = Z[z]; const out = []; let i = 0;
-    const put = (cls, ch, pid) => {
-      const x = d.lx - 4 + i * 5.2, y = d.ly + (z === 'door' ? 5.2 : 7), src = pid && U.av && U.av[pid];
-      if (src && /^data:image\//.test(src)) out.push(`<g class="pd ${cls}"><clipPath id="cp-${z}-${i}"><circle cx="${x}" cy="${y}" r="2.3"/></clipPath><circle cx="${x}" cy="${y}" r="2.3"/><image href="${src}" x="${x - 2.3}" y="${y - 2.3}" width="4.6" height="4.6" clip-path="url(#cp-${z}-${i})" preserveAspectRatio="xMidYMid slice"/></g>`);
-      else out.push(`<g class="pd ${cls}"><circle cx="${x}" cy="${y}" r="2.3"/><text x="${x}" y="${y + 0.9}">${esc(ch)}</text></g>`);
-      i++;
-    };
-    if (E.active(p) && p.zone === z) put('me', nm(U.pid)[0], U.pid);
-    if (o && E.active(o) && o.zone === z) put('you', nm(q)[0], q);
-    for (const x of E.PIDS) { const pp = S.p[x]; if (pp && !pp.alive && pp.death?.zone === z) put('dead', '✕'); }
-    return out.join('');
-  };
-  // 벽(굵은 선)과 문 틈
-  const walls = `
-    <rect class="wall" x="3" y="3" width="94" height="84"/>
-    <path class="iw" d="M3,31 H18 M28,31 H49 M49,3 V23 M73,3 V17 H80 M88,17 H97 M3,59 H39 V64 M39,74 V87 M57,65 V87 M57,65 H70 M80,65 H97"/>
-    <rect class="win" x="96" y="30" width="2" height="22" rx="1" data-k="${hk('rv', goWindow)}"/>`;
-  const zs = ['liv', 'bed', 'bath', 'kit', 'door'];
-  return `<svg class="plan" viewBox="0 0 100 90" preserveAspectRatio="xMidYMid meet">${zs.map(poly).join('')}${walls}${zs.map(label).join('')}${zs.map(dots).join('')}</svg>`;
+  const bo = document.body.classList.contains('blackout');
+  const mk = [];
+  if (E.active(p) && p.zone) mk.push({ z: p.zone, kind: 'me', ch: nm(U.pid)[0], src: U.av?.[U.pid] });
+  if (o && E.active(o) && o.zone && !bo) mk.push({ z: o.zone, kind: 'you', ch: nm(q)[0], src: U.av?.[q] });
+  if (!bo) for (const x of E.PIDS) { const pp = S.p[x]; if (pp && !pp.alive && pp.death?.zone) mk.push({ z: pp.death.zone, kind: 'dead', ch: '✕' }); }
+  const zoneKey = (z) => hk('rv', () => goZone(z));
+  const doorSub = S.w.open ? '열림' : S.room.type === 'weight' ? '체중계' : '';
+  const svg = isoPlan({ th: S.room?.th || 'mono', here, open: !!S.w.open, zoneKey, winKey: hk('rv', goWindow), markers: mk, doorSub });
+  // 정전: 내 자리만 희미하게
+  let bx = 50, by = 50;
+  if (here && ISO_SPOT[here]) { const [x, y] = isoP(...ISO_SPOT[here]); bx = ((x + 82) / 172 * 100).toFixed(1); by = ((y - 6 + 16) / 112 * 100).toFixed(1); }
+  return `<div class="mapbox" style="--bx:${bx}%;--by:${by}%">${svg}</div>${renderPanel()}`;
+}
+// 유리 판: 버튼은 따로 떼지 않고 같은 판 안에서 짧은 눌린 세로 홈으로만 나눈다
+function actGrid(acts, ns = 'rv') {
+  if (!acts.length) return '';
+  const L = Math.max(...acts.map((a) => (a.label || '').length + (a.note || a.disabled ? 4 : 0)));
+  const cols = Math.min(acts.length, L <= 6 ? 3 : L <= 11 ? 2 : 1);
+  return `<div class="ag c${cols}">${acts.map((a) => `<button class="ga ${a.warn ? 'warn' : ''} ${a.pri ? 'pri' : ''}" ${a.disabled ? 'disabled' : ''} data-k="${hk(ns, () => doAct(a))}"><span class="lbl">${esc(a.label)}</span>${a.note || a.disabled ? `<small>${esc(a.disabled || a.note)}</small>` : ''}${a.cost >= 1 ? `<em>${a.cost}분</em>` : ''}</button>`).join('')}</div>`;
+}
+function renderPanel() {
+  const S = U.S, top = U.stack[U.stack.length - 1];
+  if (!top || top.v === 'map') return '';
+  const back = `<button class="gback" data-k="${hk('rv', () => { U.stack.pop(); renderView(); })}" aria-label="뒤로">←</button>`;
+  const close = `<button class="gx" data-k="${hk('rv', () => { U.stack = [{ v: 'map' }]; renderView(); })}" aria-label="닫기">✕</button>`;
+  if (top.v === 'zone') {
+    const objs = E.zoneObjects(S, U.pid, top.z);
+    const acts = objs.map((x) => ({ label: x.n, a: { t: '__open' }, _o: x }));
+    let extra = [];
+    if (top.z === 'bath') extra = E.objectView(S, U.pid, 'bath', 'bathroom').acts;
+    if (top.z === 'door') extra = E.objectView(S, U.pid, 'door', 'doorobj').acts.filter((a) => a.a.t === 'exitDoor');
+    const objGrid = `<div class="ag c${Math.min(3, objs.length || 1)}">${objs.map((x) => `<button class="ga" data-k="${hk('rv', () => { U.stack.push({ v: 'obj', z: top.z, o: x.o, n: x.n }); renderView(); })}"><span class="lbl">${esc(x.n)}</span></button>`).join('')}</div>`;
+    return `<div class="gpanel"><div class="gh"><b>${E.ZONES[top.z].n}</b>${close}</div>${objs.length ? objGrid : ''}${extra.length ? actGrid(extra) : ''}</div>`;
+  }
+  const v = E.objectView(S, U.pid, top.z, top.o);
+  const items = v.items.length ? `<div class="gitems">${v.items.map((it) => `<div class="gi"><i class="cdot c-${hCat((K[S.it[it.iid]?.k] || {}).t)}"></i><span class="nm">${esc(hallu() ? hName(it.iid) : it.name)}</span>${it.act ? `<button class="gmini" ${it.act.disabled ? 'disabled' : ''} data-k="${hk('rv', () => doAct(it.act))}">${esc(it.act.label)}</button>` : ''}</div>`).join('')}</div>` : '';
+  return `<div class="gpanel"><div class="gh">${back}<b>${E.ZONES[top.z].n} · ${esc(v.title)}</b>${close}</div>${v.desc ? `<div class="gd">${esc(v.desc)}</div>` : ''}${items}${actGrid(v.acts)}</div>`;
 }
 function goWindow() {
   const p = me();
@@ -684,7 +685,8 @@ function goWindow() {
 function goZone(z) {
   const p = me();
   if (E.canAct(U.S, U.pid) && p.zone !== z) U.net.act(U.code, U.pid, { t: 'move', z }).then(errT);
-  U.stack = [{ v: 'map' }, { v: 'zone', z }];
+  const top = U.stack[U.stack.length - 1];
+  U.stack = top && top.v === 'zone' && top.z === z && p.zone === z ? [{ v: 'map' }] : [{ v: 'map' }, { v: 'zone', z }];
   renderView();
 }
 const hallu = () => { const p = me(); return p && p.alive && p.mpMax && p.mp / p.mpMax < 0.25; };
@@ -696,18 +698,23 @@ function hName(iid) {
   return Math.random() < 0.6 && pool.length ? E.itemName(S, pool[Math.floor(Math.random() * pool.length)], U.pid) : real;
 }
 const hCat = (t) => (hallu() ? HCATS[Math.floor(Math.random() * HCATS.length)] : catOf(t));
+const CAT_ICON = {
+  food: '<path d="M5 11a7 5 0 0 1 14 0v7H5z"/><path d="M9 11v3M12 10v4M15 11v3"/>',
+  med: '<rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-30 12 12)"/><path d="M10 11h.01M14 13h.01M12 12h.01"/>',
+  weapon: '<path d="M4 20l9-9M13 11l6-6c1 3-1 6-4 8z"/>',
+  tool: '<circle cx="7" cy="12" r="3.5"/><path d="M10.5 12H20M17 12v3M20 12v2"/>',
+  odd: '<circle cx="12" cy="12" r="7"/><path d="M10 10a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.6M12 16h.01"/>',
+};
 function invHtml(ns) {
   const S = U.S, p = me();
   const slots = [];
   for (let i = 0; i < INV_MAX; i++) {
     const iid = p.inv[i];
     if (!iid) { slots.push('<div class="slot empty"></div>'); continue; }
-    const k = K[S.it[iid]?.k] || {};
-    slots.push(`<div class="slot c-${hCat(k.t)}" data-k="${hk(ns, () => openItem(iid))}">${esc(hName(iid))}</div>`);
+    const c = hCat((K[S.it[iid]?.k] || {}).t);
+    slots.push(`<button class="slot c-${c}" data-k="${hk(ns, () => openItem(iid))}"><svg viewBox="0 0 24 24">${CAT_ICON[c] || CAT_ICON.odd}</svg><span class="sn">${esc(hName(iid))}</span><small>${esc(CAT_NAME[c] || '')}</small></button>`);
   }
-  return `<div class="invTitle">소지품 <small>${p.inv.length}/${INV_MAX} · ${p.kg}kg</small></div><div class="inv">${slots.join('')}</div>
-    <div class="legend">${Object.entries(CAT_NAME).filter(([c]) => c !== 'odd').map(([c, n]) => `<span><i class="c-${c}"></i>${n}</span>`).join('')}</div>
-    <div class="small muted" style="margin-top:6px">누르면 지금 있는 곳(${E.ZONES[p.zone]?.n || ''}) 기준으로 할 수 있는 것이 뜹니다.</div>`;
+  return `<div class="invTitle">소지품 <small>${p.inv.length}/${INV_MAX} · ${p.kg}kg</small></div><div class="inv">${slots.join('')}</div>`;
 }
 function renderInv() { resetH('iv'); $('#invView').innerHTML = invHtml('iv'); }
 const narrow = () => window.innerWidth < 900;
@@ -1128,7 +1135,7 @@ function playFx(name) {
   if (['hit', 'stab', 'cut', 'gun', 'explode'].includes(name)) { const a = $('#app'); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake'); }
   if (['gun', 'explode'].includes(name)) { const f = document.createElement('div'); f.className = 'flash on'; fx.appendChild(f); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); setTimeout(() => f.remove(), 1600); }
   if (name === 'dark') { /* 장면 화면이 어두워짐 — renderView 에서 처리 */ }
-  if (name === 'lights') { document.body.classList.add('lightsoff'); setTimeout(() => document.body.classList.remove('lightsoff'), 6000); }
+  if (name === 'lights') { document.body.classList.add('blackout'); if (U.S?.phase === 'play') renderView(); clearTimeout(playFx.bo); playFx.bo = setTimeout(() => { document.body.classList.remove('blackout'); if (U.S?.phase === 'play') renderView(); }, 8000); }
   if (name === 'fall') { const d = document.createElement('div'); d.className = 'fallbk'; fx.appendChild(d); setTimeout(() => d.classList.add('off'), 2600); setTimeout(() => d.remove(), 3600); }
   if (name === 'death') { const d = document.createElement('div'); d.className = 'dark on'; fx.appendChild(d); setTimeout(() => d.classList.remove('on'), 900); setTimeout(() => d.remove(), 2400); }
   if (name === 'day') { const d = document.createElement('div'); d.className = 'dayc'; d.textContent = `DAY ${U.S?.day || ''}`; fx.appendChild(d); requestAnimationFrame(() => d.classList.add('on')); setTimeout(() => d.classList.remove('on'), 1600); setTimeout(() => d.remove(), 2600); }
@@ -1162,7 +1169,7 @@ function loop() {
   const S = U.S; if (!S) return;
   watchOffline(S);
   if (S.phase === 'play') {
-    updateTimer(); updateReqLeft();
+    updateTimer(); updateReqLeft(); moodFx();
     SND.hum(SND.soundOn());
     MUS.setIntensity((!!S.scene && !['sex', 'csex'].includes(S.scene.kind)) || U.tenseDay === S.day || E.PIDS.some((x) => E.active(S.p[x]) && S.p[x].broken));
     const now = U.net.now(); const gm = E.gameMinute(S, now);
