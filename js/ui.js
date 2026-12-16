@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261216151444';
-import * as E from './engine.js?v=20261216151444';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216151444';
-import * as MUS from './music.js?v=20261216151444';
-import { buildEndings } from './endings.js?v=20261216151444';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261216151444';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261216151444';
-import { corridorSvg, corrDelta, COR } from './corridor.js?v=20261216151444';
-import * as SND from './sound.js?v=20261216151444';
+import { Net } from './net.js?v=20261216152132';
+import * as E from './engine.js?v=20261216152132';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216152132';
+import * as MUS from './music.js?v=20261216152132';
+import { buildEndings } from './endings.js?v=20261216152132';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261216152132';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261216152132';
+import { corridorSvg, corrDelta, COR } from './corridor.js?v=20261216152132';
+import * as SND from './sound.js?v=20261216152132';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -425,13 +425,25 @@ function renderPlay() {
   if (U.sheet) U.sheet();
 }
 // 날이 지날수록 TV 노이즈가 짙어지고(DAY1 → DAY10), 하루의 끝 무렵엔 색이 가라앉는다
+// 화면 효과: 켜기 / 줄이기 / 끄기 (동작 줄이기를 켠 기기는 기본이 '줄이기')
+function fxNow() { try { const v = localStorage.getItem('dr.fx'); if (['on', 'low', 'off'].includes(v)) return v; } catch {} return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'low' : 'on'; }
+function setFx(v) { try { localStorage.setItem('dr.fx', v); } catch {} document.body.dataset.fx = v; moodFx(); }
+document.body.dataset.fx = fxNow();
 function moodFx() {
   const S = U.S; if (!S) return;
+  const fx = fxNow(), k = fx === 'off' ? 0 : fx === 'low' ? 0.5 : 1, B = document.body;
   const d = Math.min(10, S.day || 1);
-  document.body.style.setProperty('--grain', Math.min(0.85, 0.18 + (d - 1) * 0.074).toFixed(3));
-  document.body.style.setProperty('--grain2', d >= 8 ? [0.25, 0.42, 0.6][d - 8] : 0);
-  const gm = E.gameMinute(S, U.net.now());
-  document.body.classList.toggle('eve', S.phase === 'play' && gm >= DAY_MIN * 0.75);
+  B.style.setProperty('--grain', (Math.min(0.85, 0.18 + (d - 1) * 0.074) * k).toFixed(3));
+  B.style.setProperty('--grain2', (d >= 8 ? [0.25, 0.42, 0.6][d - 8] : 0) * k);
+  const play = S.phase === 'play', gm = E.gameMinute(S, U.net.now());
+  B.classList.toggle('eve', play && fx !== 'off' && gm >= DAY_MIN * 0.75);
+  // 위험 연출: 체력이 바닥이면 화면 가장자리가 맥박처럼 어두워지고, 멘탈이 바닥이면 화면이 가끔 어긋나고, 죽으면 색이 빠진다
+  const p = me(); B.dataset.rt = E.ratingOf(S);
+  const hpR = p && p.alive ? p.hp / (p.hpMax || 1) : 1, mpR = p && p.alive ? p.mp / (p.mpMax || 1) : 1;
+  B.classList.toggle('lowhp', play && fx !== 'off' && hpR <= 0.3);
+  B.classList.toggle('lowhp2', play && fx !== 'off' && hpR <= 0.15);
+  B.classList.toggle('dead', play && !!p && !p.alive);
+  if (play && fx === 'on' && mpR <= 0.25 && !B.classList.contains('glitch') && Math.random() < 0.1 + (0.25 - mpR) * 0.4) { B.classList.add('glitch'); setTimeout(() => B.classList.remove('glitch'), 160 + Math.random() * 160); }
 }
 function renderPaneTabs() {
   resetH('pt');
@@ -669,7 +681,8 @@ function renderMap() {
   // 정전: 내 자리만 희미하게
   let bx = 50, by = 50;
   if (here && ISO_SPOT[here]) { const [x, y] = isoP(...ISO_SPOT[here]); bx = ((x + 82) / 172 * 100).toFixed(1); by = ((y - 6 + 16) / 112 * 100).toFixed(1); }
-  return `<div class="mapbox" style="--bx:${bx}%;--by:${by}%">${svg}</div>${renderPanel()}`;
+  const armed = o && E.active(o) && E.active(p) && o.zone === p.zone && o.inv.some((i) => ['blade', 'blunt', 'gun', 'bomb'].includes((K[S.it[i]?.k] || {}).t));
+  return `<div class="mapbox" style="--bx:${bx}%;--by:${by}%">${armed ? svg.replace('class="mk you"', 'class="mk you armed"') : svg}</div>${renderPanel()}`;
 }
 // 유리 판: 버튼은 따로 떼지 않고 같은 판 안에서 짧은 눌린 세로 홈으로만 나눈다
 function actGrid(acts, ns = 'rv') {
@@ -800,6 +813,7 @@ function openMenu() {
     resetH('sa');
     sheetHtml('메뉴', `<div class="stack">
       <div><div class="small muted" style="margin-bottom:6px">글자 크기</div><div class="seg">${[['s', '작게'], ['m', '보통'], ['l', '크게']].map(([k, n]) => `<button type="button" class="mini${fsNow() === k ? ' on' : ''}" data-k="${hk('sh', () => { setFs(k); openMenu(); })}">${n}</button>`).join('')}</div></div>
+      <div><div class="small muted" style="margin-bottom:6px">화면 효과 <span style="opacity:.75">· 노이즈, 깜빡임, 흔들림, 가장자리 어두워짐</span></div><div class="seg">${[['on', '켜기'], ['low', '줄이기'], ['off', '끄기']].map(([k, n]) => `<button type="button" class="mini${fxNow() === k ? ' on' : ''}" data-k="${hk('sh', () => { setFx(k); openMenu(); })}">${n}</button>`).join('')}</div></div>
       <button class="btn" data-k="${hk('sh', exportLog)}">로그 저장 (txt)</button>
       <button class="btn" data-k="${hk('sh', () => copy(linkFor(U.code)))}">초대 링크 복사 (재접속용)</button>
       <div class="small muted">방 코드 ${esc(U.code)} · ${U.pid === 'p1' ? '방장' : '참가자'}</div></div>`);
@@ -814,7 +828,7 @@ function openCook() {
     const S = U.S, v = E.objectView(S, U.pid, 'kit', 'stove');
     const items = (v.ingr || []).filter((x) => me().inv.includes(x.iid));
     for (const i of [...sel]) if (!items.some((x) => x.iid === i)) sel.delete(i);
-    const rows = items.map((x) => `<button class="btn act ${sel.has(x.iid) ? 'pri' : ''}" data-k="${hk('sh', () => { if (sel.has(x.iid)) sel.delete(x.iid); else if (sel.size < 3) sel.add(x.iid); else toast('재료는 3개까지.'); U.sheet(); })}"><span class="lbl">${esc(x.name)}</span>${sel.has(x.iid) ? '<span class="cost">✓</span>' : ''}</button>`).join('');
+    const rows = items.map((x) => `<button class="btn act ${sel.has(x.iid) ? 'pri' : ''}" data-k="${hk('sh', () => { if (sel.has(x.iid)) sel.delete(x.iid); else if (sel.size < 3) sel.add(x.iid); else toast('재료는 3개까지 고를 수 있습니다.'); U.sheet(); })}"><span class="lbl">${esc(x.name)}</span>${sel.has(x.iid) ? '<span class="cost">✓</span>' : ''}</button>`).join('');
     sheetHtml('요리하기', `<div class="vdesc small">재료를 1~3개 고르세요. 어울리는 조합이면 이름 있는 요리가 됩니다.</div><div class="stack">${rows}</div>
       <div style="height:10px"></div><button class="btn pri" ${sel.size ? '' : 'disabled'} data-k="${hk('sh', () => { closeSheet(); U.net.act(U.code, U.pid, { t: 'cook', iids: [...sel] }).then(errT); })}">${sel.size}개로 요리한다 · 3분</button>`);
   });

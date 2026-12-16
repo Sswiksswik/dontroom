@@ -661,3 +661,24 @@ body.out[data-th="mono"] #main .mini.on { background: var(--acc); color: var(--a
 .endWrap { position: relative; z-index: 1; margin-top: -18vw; }
 .endWrap .ending, .endWrap .timeline, .endWrap > .card { padding: 16px; border-radius: 18px; background: rgb(255 255 255 / .34); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / .85), inset 0 0 0 1px rgb(255 255 255 / .3), 0 10px 26px rgb(var(--sh, 10 12 14) / .14); }
 body.out[data-th="mono"] .endWrap .ending { background: rgb(255 255 255 / .3); }
+
+/* 위험 연출 (화면 효과 설정을 따른다) */
+body[data-walk] #app::after { opacity: 0 !important; } /* 창밖 걷기는 이제 하얀 복도가 흐려지는 것으로 보여 준다 */
+#play::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 40; opacity: 0; transition: opacity 1.2s; background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 50%, rgb(20 20 24 / .55) 100%); }
+body[data-rt="15"] #play::before, body[data-rt="19"] #play::before { background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 50%, rgb(96 6 10 / .5) 100%); }
+body.lowhp #play::before { opacity: .75; animation: beat 1.6s ease-in-out infinite; }
+body.lowhp2 #play::before { opacity: 1; animation-duration: .95s; }
+@keyframes beat { 0%, 100% { opacity: .55 } 14% { opacity: 1 } 28% { opacity: .65 } 42% { opacity: .95 } }
+body.glitch #hdr .ban, body.glitch .mapbox, body.glitch #status { transform: translate(2px, -1px) skewX(-2deg); text-shadow: -2px 0 rgb(255 0 60 / .55), 2px 0 rgb(0 190 255 / .55); }
+body.glitch .mapbox svg { filter: drop-shadow(-2px 0 rgb(255 0 60 / .35)) drop-shadow(2px 0 rgb(0 190 255 / .35)); }
+body.dead #app { filter: grayscale(.92) contrast(.94); transition: filter 3s; }
+html:has(body.dead), body.dead { background-color: #dcdcdc; }
+svg.iso .mk.armed > circle, svg.iso .mk.armed > text, svg.iso .mk.armed > image { animation: trem .14s steps(2) infinite; transform-box: fill-box; }
+@keyframes trem { 0% { transform: translate(.22px, 0) } 100% { transform: translate(-.22px, .1px) } }
+body[data-fx="low"] #play::before { animation: none !important; }
+body[data-fx="low"] svg.iso .mk.armed > * { animation: none; }
+body[data-fx="off"]::after, body[data-fx="off"]::before { display: none; }
+body[data-fx="off"] #play::before { display: none; }
+body[data-fx="off"] svg.iso .mk.armed > * { animation: none; }
+body[data-fx="off"] .cold .lamp { animation: none; }
+body[data-fx="off"] #app.shake, body[data-fx="low"] #app.shake { animation: none !important; }
