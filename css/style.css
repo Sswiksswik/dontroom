@@ -720,3 +720,4 @@ b, strong, h1, h2, h3, .ban, .nm, .ga, .gmini, .btn, .mini, #paneTabs button, #r
 body { word-break: keep-all; overflow-wrap: anywhere; }
 #rpIn, input, textarea { word-break: normal; }
 .mini.dice { display: grid; place-items: center; padding: 0 9px; min-width: 38px; }
+.rateMust { display: block; margin-top: 6px; color: var(--warn); font-family: var(--fh); font-weight: normal; -webkit-text-stroke: 0; }

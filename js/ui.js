@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261216213845';
-import * as E from './engine.js?v=20261216213845';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216213845';
-import * as MUS from './music.js?v=20261216213845';
-import { buildEndings } from './endings.js?v=20261216213845';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261216213845';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261216213845';
-import { corridorSvg, corrDelta, COR } from './corridor.js?v=20261216213845';
-import * as SND from './sound.js?v=20261216213845';
+import { Net } from './net.js?v=20261216214333';
+import * as E from './engine.js?v=20261216214333';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216214333';
+import * as MUS from './music.js?v=20261216214333';
+import { buildEndings } from './endings.js?v=20261216214333';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261216214333';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261216214333';
+import { corridorSvg, corrDelta, COR } from './corridor.js?v=20261216214333';
+import * as SND from './sound.js?v=20261216214333';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -212,7 +212,9 @@ async function share(t) { if (navigator.share) { try { await navigator.share({ t
 
 // ── 프로필 ──
 function wantNow() { if (RATINGS.includes(+U.draft.want)) return +U.draft.want; try { const w = +localStorage.getItem('dr.want'); if (RATINGS.includes(w)) return w; } catch {} return 19; }
-function setWant(r) { U.draft.want = r; try { localStorage.setItem('dr.want', r); } catch {} document.querySelectorAll('#wantSeg button').forEach((b) => b.classList.toggle('on', +b.dataset.r === r)); const t = $('#rateTxt'); if (t) t.textContent = RATING_INFO[r].txt; const w = $('#rateWarn'); if (w) w.textContent = ratingWarns(r).join(' · '); }
+// 수위 설명 + (15·19) 한 명이 반드시 죽는 방 주의
+const rateHtml = (r) => esc(RATING_INFO[r].txt) + (RATING_INFO[r].must ? `<b class="rateMust">${esc(RATING_INFO[r].must)}</b>` : '');
+function setWant(r) { U.draft.want = r; try { localStorage.setItem('dr.want', r); } catch {} document.querySelectorAll('#wantSeg button').forEach((b) => b.classList.toggle('on', +b.dataset.r === r)); const t = $('#rateTxt'); if (t) t.innerHTML = rateHtml(r); const w = $('#rateWarn'); if (w) w.textContent = ratingWarns(r).join(' · '); }
 function renderRelBox() {
   const box = $('#relBox'); if (!box) return;
   resetH('rel');
@@ -250,7 +252,7 @@ function renderProfile() {
       <div class="card stack" id="relBox"></div>
       <div class="card stack"><b>원하는 수위</b>
         <div class="seg" id="wantSeg">${RATINGS.map((r) => `<button type="button" class="mini${wantNow() === r ? ' on' : ''}" data-r="${r}" data-k="${hk('main', () => setWant(r))}">${r}세</button>`).join('')}</div>
-        <div class="rateTxt" id="rateTxt">${esc(RATING_INFO[wantNow()].txt)}</div>
+        <div class="rateTxt" id="rateTxt">${rateHtml(wantNow())}</div>
         <div class="small muted">두 사람이 고른 것 중 더 낮은 쪽으로 정해집니다. 누가 무엇을 골랐는지는 서로 보이지 않습니다.</div>
         <details class="warnBox"><summary>모든 주의 요소</summary><div id="rateWarn">${esc(ratingWarns(wantNow()).join(' · '))}</div></details></div>
       <div class="card" id="statBox"></div>
@@ -619,10 +621,10 @@ function renderWalk(p) {
     floor: hk('rv', (el, e) => {
       const svg = el.closest('svg'); if (!svg || !e) return;
       const d = corrDelta(svg, e);
-      if (d.fwd > 5) walkSteps('walkOn', n >= 9 ? 1 : Math.max(1, Math.min(3, 9 - n, Math.round(d.fwd / 7.4))));
-      else if (d.fwd < -5) walkSteps('walkBack', Math.max(1, Math.min(3, n + 1, Math.round(-d.fwd / 7.4))));
+      if (d.fwd > 5) walkSteps('walkOn', 1); // 한 번 누르면 한 걸음
+      else if (d.fwd < -5) walkSteps('walkBack', 1);
     }),
-    door: hk('rv', () => walkSteps('walkBack', n + 1)),
+    door: hk('rv', () => walkSteps('walkBack', 1)),
     pit: hk('rv', () => doAct({ label: '구멍 안으로 들어간다', a: { t: 'pitIn' }, warn: '떨어집니다. 크게 다치고 피가 멈추지 않습니다' })),
   };
   const svg = corridorSvg({ kind: 'win', th: U.S.room?.th, me: [meX, W / 2], fade, fogFrom: Math.max(40, 110 - n * 10), fogOp: 0.7 + Math.min(0.2, n * 0.03), pit: side ? { x: meX + 22, y: side === 'l' ? W * 0.28 : W * 0.72 } : null, av: { src: U.av?.[U.pid], ch: nm(U.pid)[0] }, keys });
