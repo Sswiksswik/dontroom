@@ -1,6 +1,7 @@
 // 타이틀: 회색 벽에 테이프로 붙인 눅눅한 회색 종이. 아래 두 귀퉁이를 누르면 옆에서 아래 가운데까지 부채꼴로 찢긴다.
 const PW = 242, PH = 420, FR = 112;
-export const XX_WORDS = ['키스', '고백', '포옹', '거짓말', '약속', '싸움', '기도', '이별'];
+// 실제 방 이름에서 가져온 낱말 (타이틀은 수위를 고르기 전이라 12세 방만)
+export const XX_WORDS = [['키스', '하'], ['배신', '하'], ['다 먹', ''], ['바치', '']]; // [붉은 낱말, 뒤에 붙는 글자]
 
 function mkRng(seed) { let z = (seed % 2147483646) + 1; return () => ((z = (z * 16807) % 2147483647) / 2147483647); }
 // 찢긴 선: 큰 물결(천천히 휘는 결) + 잔결(섬유 보풀)
@@ -31,7 +32,7 @@ function geom(seed) {
 export function titlePaper(seed, keys) {
   const g = geom(seed);
   return `<div class="pw"><span class="tape"></span>
-  <div class="pz" style="clip-path:${g.main}"><div class="tx"><span class="xx"><span class="w">${XX_WORDS[0]}</span></span>하지<br>않으면<br>못 나가는 방<small>2인 실시간 RP 웹게임</small></div></div>
+  <div class="pz" style="clip-path:${g.main}"><div class="tx"><span class="xx"><span class="w">${XX_WORDS[0][0]}</span></span><span class="xt">${XX_WORDS[0][1]}</span>지<br>않으면<br>못 나가는 방<small>2인 실시간 RP 웹게임</small></div></div>
   <div class="pz fan l" role="button" aria-label="방 만들기" data-k="${keys.l}" style="clip-path:${g.l}"><span>방 만들기</span><svg class="frim" viewBox="0 0 ${PW} ${PH}"><path d="${g.rimPieceL}"/></svg><i class="curl"></i></div>
   <div class="pz fan r" role="button" aria-label="코드로 시작하기" data-k="${keys.r}" style="clip-path:${g.r}"><span>코드로<br>시작하기</span><svg class="frim" viewBox="0 0 ${PW} ${PH}"><path d="${g.rimPieceR}"/></svg><i class="curl"></i></div>
   <svg class="rip" viewBox="0 0 ${PW} ${PH}"><defs><mask id="mkL" maskUnits="userSpaceOnUse"><path class="ml" d="${g.ripL}" stroke="#fff" stroke-width="14" fill="none" stroke-linecap="round"/></mask><mask id="mkR" maskUnits="userSpaceOnUse"><path class="mr" d="${g.ripR}" stroke="#fff" stroke-width="14" fill="none" stroke-linecap="round"/></mask></defs>

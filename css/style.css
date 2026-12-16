@@ -699,3 +699,4 @@ body[data-fx="off"] .corrBox .tvband { display: none; }
 /* 조선고딕은 굵기가 하나뿐이라, 굵은 글씨는 굵은고딕으로 바꿔 쓴다 (가짜 굵게 방지) */
 b, strong, h1, h2, h3, .ban, .nm, .ga, .gmini, .btn, .mini, #paneTabs button, #rpSend, .gpanel .gh b, .invTitle, .slot, .chip .nm, .chip .tags, .coldJoin .cj-t, .ctog, .codeBig b, .rollBan, .et, .who, .tlD, .cstep, .ccap .ga, #hdr .ico:last-child { font-family: var(--fh); font-weight: normal; }
 .slot small, .ga small, .ctog small { font-family: var(--f); font-weight: normal; }
+.xt { display: inline-block; transition: opacity .25s; } .xt.out { opacity: 0; }

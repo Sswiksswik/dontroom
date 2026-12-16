@@ -281,3 +281,4 @@ GitHub Pages(정적) + Firebase Realtime Database(실시간 중계). 각자 기�
 - (12/16 적용) 부서진 문 너머: 검은 것이 다가올수록 화면 전체 TV 노이즈가 짙어지고 빨라짐 + 복도에 TV 주사선과 흐르는 띠. 붉은 덮개는 쓰지 않음.
 - (12/16) 글꼴: 본문 조선가는고딕(JoseonGaneGothic), 굵은 글씨 조선굵은고딕(JoseonBoldGothic). 타이틀 종이 손글씨는 그리운 옥순이.
 - (12/16) 링크 이름 변경: https://cantroom.gimkimgim10.workers.dev (Cloudflare Worker 이름 cantroom). Firebase 프로젝트 이름은 dontroom 그대로(플레이어에게 안 보임).
+- (12/16) 타이틀 'XX' 낱말은 실제 12세 방에서만: 키스하지 / 배신하지 / 다 먹지 / 바치지 (시안의 고백·포옹·기도 등은 예시였음).
