@@ -1,11 +1,12 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261216145610';
-import * as E from './engine.js?v=20261216145610';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216145610';
-import * as MUS from './music.js?v=20261216145610';
-import { buildEndings } from './endings.js?v=20261216145610';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261216145610';
-import * as SND from './sound.js?v=20261216145610';
+import { Net } from './net.js?v=20261216150316';
+import * as E from './engine.js?v=20261216150316';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261216150316';
+import * as MUS from './music.js?v=20261216150316';
+import { buildEndings } from './endings.js?v=20261216150316';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261216150316';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261216150316';
+import * as SND from './sound.js?v=20261216150316';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -73,31 +74,59 @@ function enter(code, seat) {
 }
 
 // ── 타이틀 / 참가 ──
-function renderTitle() {
+// 회색 벽에 붙은 찢긴 종이. 왼쪽 아래 귀퉁이 = 방 만들기, 오른쪽 아래 = 코드로 시작하기
+function renderTitle(invite) {
   resetH('main'); setChrome(false); document.body.dataset.th = 'mono';
   const opts = ROOM_KEYS.map((k) => `<option value="${k}">${k} — ${esc((ROOMS[k].b || '정보가 다른 방').replace('{n}', 'n'))}</option>`).join('');
-  $('#main').innerHTML = `<div class="screen">
-    <div><h1 class="logo">0못방</h1><div class="sub" style="margin-top:8px">0 하지 않으면 나갈 수 없는 방 · 2인 RP 웹게임</div></div>
-    <div class="card stack">
-      <label class="toggle"><span>상대 수치 공개<br><span class="small muted">끄면 체력·멘탈이 숫자 대신 묘사로만 보입니다</span></span><input type="checkbox" id="optStats" checked></label>
-      ${DEV ? `<label class="toggle"><span>하루 1분 (테스트)</span><input type="checkbox" id="optFast" checked></label>
-      <div class="field"><label>방 지정 (테스트)</label><select id="optForce"><option value="">무작위</option>${opts}</select></div>` : ''}
-      <button class="btn pri" data-k="${hk('main', create)}">방 만들기</button>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const keys = {
+    l: hk('main', async () => {
+      const box = $('#cold'); if (box.dataset.busy) return;
+      $('#coldJoin').hidden = true;
+      await tear(box, 'l', { sound: SND.soundOn(), reduce });
+      const a = $('#coldAfter'); a.textContent = '방을 여는 중'; a.classList.add('on');
+      create(null);
+    }),
+    r: hk('main', async () => {
+      const box = $('#cold'); if (box.dataset.busy) return;
+      await tear(box, 'r', { sound: SND.soundOn(), reduce });
+      showJoin();
+    }),
+  };
+  const showJoin = () => { $('#cold').classList.add('joining'); const j = $('#coldJoin'); j.hidden = false; requestAnimationFrame(() => j.classList.add('on')); const i = $('#joinCode'); if (!invite) setTimeout(() => i.focus(), 350); };
+  $('#main').innerHTML = `<div class="cold" id="cold"><span class="lamp"></span>
+    <div class="paperBox">${titlePaper(Date.now() % 9973, keys)}</div>
+    <div class="coldAfter" id="coldAfter"></div>
+    <div class="coldJoin" id="coldJoin" hidden>
+      ${invite ? '<div class="cj-t">초대받았습니다</div>' : ''}
+      <input id="joinCode" maxlength="5" placeholder="코드 다섯 글자" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(invite || '')}">
+      <button class="btn pri" data-k="${hk('main', () => join($('#joinCode').value))}">${invite ? '이 방에 들어가기' : '들어가기'}</button>
+      <button class="btn ghost" data-k="${hk('main', () => { if (invite) history.replaceState(null, '', location.pathname + (LOCAL ? '?local=1' : '')); renderTitle(); })}">처음으로</button>
     </div>
-    <div class="card stack">
-      <div class="field"><label>코드로 참가</label><input id="joinCode" maxlength="5" placeholder="ABCDE" style="text-transform:uppercase;font-family:var(--mono);letter-spacing:.2em;font-size:18px"></div>
-      <button class="btn" data-k="${hk('main', () => join($('#joinCode').value))}">참가하기</button>
+    <div class="coldFoot">
+      <label class="ctog"><input type="checkbox" id="optStats" checked><span>상대 수치 공개<small>끄면 체력·멘탈이 숫자 대신 묘사로만 보입니다</small></span></label>
+      ${DEV ? `<label class="ctog"><input type="checkbox" id="optFast" checked><span>하루 1분 (테스트)</span></label><select id="optForce" class="cforce"><option value="">방 무작위 (테스트)</option>${opts}</select>` : ''}
+      <div class="cwarn">폭력, 죽음, 성적인 암시가 나옵니다. 친구끼리 하세요. · <a href="music.html" target="_blank">배경음악만 듣기</a></div>
     </div>
-    <a class="btn ghost" href="music.html" target="_blank">배경음악만 듣기</a>
-    <div class="sub center small">폭력, 죽음, 성적인 암시가 나옵니다. 친구끼리 하세요.</div>
   </div>`;
+  const box = $('#cold');
+  fitPaper(box); prepRip(box);
+  $('#joinCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') join(e.target.value); });
+  if (invite) showJoin();
+  // 'XX' 자리 낱말이 바뀐다
+  clearInterval(U.xxT); let wi = 0;
+  if (!reduce) U.xxT = setInterval(() => {
+    const w = document.querySelector('#cold .xx .w'); if (!w) return clearInterval(U.xxT);
+    wi = (wi + 1) % XX_WORDS.length; w.classList.add('out'); setTimeout(() => { w.textContent = XX_WORDS[wi]; w.classList.remove('out'); }, 260);
+  }, 2400);
+  if (!U.fitOn) { U.fitOn = 1; addEventListener('resize', () => { const b = $('#cold'); if (b) fitPaper(b); }); }
 }
 async function create(el) {
-  el.disabled = true;
+  if (el) el.disabled = true;
   try {
     const r = await U.net.createRoom({ showStats: $('#optStats').checked, fast: DEV && $('#optFast')?.checked, force: DEV ? ($('#optForce')?.value || null) : null });
     enter(r.code, r);
-  } catch (e) { el.disabled = false; toast('방을 만들지 못했다: ' + e.message); }
+  } catch (e) { if (el) el.disabled = false; toast('방을 만들지 못했습니다: ' + e.message); if ($('#cold')) renderTitle(); }
 }
 async function join(code) {
   code = (code || '').toUpperCase().trim();
@@ -105,15 +134,7 @@ async function join(code) {
   try { const r = await U.net.joinRoom(code); enter(r.code, r); }
   catch (e) { toast(e.message); }
 }
-function renderJoin(code) {
-  resetH('main'); setChrome(false);
-  $('#main').innerHTML = `<div class="screen">
-    <div><h1 class="logo">0못방</h1><div class="sub" style="margin-top:8px">초대받았습니다.</div></div>
-    <div class="card stack"><div class="code">${esc(code)}</div>
-    <button class="btn pri" data-k="${hk('main', () => join(code))}">이 방에 들어가기</button></div>
-    <button class="btn ghost" data-k="${hk('main', () => { history.replaceState(null, '', location.pathname + (LOCAL ? '?local=1' : '')); renderTitle(); })}">처음으로</button>
-  </div>`;
-}
+function renderJoin(code) { renderTitle(code); }
 
 // ── 상태 / 로그 수신 ──
 function onState(S) {
@@ -150,6 +171,7 @@ function onLog(key, l) {
 
 // ── 공통 렌더 ──
 function setChrome(play) {
+  document.body.classList.toggle('out', !play);
   $('#hdr').hidden = !play; $('#play').hidden = !play; $('#main').hidden = play;
   if (play) startMusicIf(); else if (U.S?.phase === 'end' || U.S?.phase === 'abandoned') MUS.stopMusic();
 }
@@ -270,7 +292,7 @@ function renderTpl() {
   $('#tplBox').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b>저장된 캐릭터</b>
       <button type="button" class="mini" data-k="${hk('tpl', () => tplSave(tplCur()))}">지금 내용 저장</button></div>
     ${a.length ? `<div class="tplList">${a.map((t) => `<span class="tpl"><button type="button" class="mini" data-k="${hk('tpl', () => tplLoad(t))}">${esc(t.pName)}${t.pAge ? ` · ${esc(t.pAge)}` : ''}${t.pJob ? ` · ${esc(t.pJob)}` : ''}</button><button type="button" class="mini x" title="삭제" data-k="${hk('tpl', () => { tplSet(tplList().filter((x) => x.pName !== t.pName)); renderTpl(); })}">×</button></span>`).join('')}</div>`
-      : '<div class="small muted">아직 없다. 만든 캐릭터는 시작할 때 자동으로 여기 저장된다. (이 기기에만)</div>'}`;
+      : '<div class="small muted">아직 없습니다. 만든 캐릭터는 시작할 때 이 기기에 자동으로 저장됩니다.</div>'}`;
 }
 function renderStats() {
   resetH('stat');
