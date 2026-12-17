@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217090058';
-import * as E from './engine.js?v=20261217090058';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217090058';
-import * as MUS from './music.js?v=20261217090058';
-import { buildEndings } from './endings.js?v=20261217090058';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217090058';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217090058';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217090058';
-import * as SND from './sound.js?v=20261217090058';
+import { Net } from './net.js?v=20261217090611';
+import * as E from './engine.js?v=20261217090611';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217090611';
+import * as MUS from './music.js?v=20261217090611';
+import { buildEndings } from './endings.js?v=20261217090611';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217090611';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217090611';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217090611';
+import * as SND from './sound.js?v=20261217090611';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -554,7 +554,7 @@ function renderStatus() {
   const p = me(), o = pt(), S = U.S;
   const bars = (x) => `<div class="bar"><i style="width:${Math.max(0, x.hp / x.hpMax * 100)}%"></i></div><div class="bar mp"><i style="width:${Math.max(0, x.mp / x.mpMax * 100)}%"></i></div>`;
   const nums = (x) => `<div class="bnum">체${x.hp} · 멘${x.mp}</div>`;
-  const inPit = E.active(p) && (p.away === 'pit' || !!(p.void && p.void.caught));
+  const inPit = E.active(p) && p.away === 'pit';
   $('#status').innerHTML = `
     <div class="chip" data-k="${hk('st', openSelf)}">${avHtml(U.pid, nm(U.pid))}<div class="info"><div class="nm">${esc(nm(U.pid))} <span class="tags">${statusTags(p)}</span></div>${bars(p)}${nums(p)}</div></div>
     ${inPit ? '<div class="chip o blk" aria-hidden="true"></div>' : `<div class="chip o" data-k="${hk('st', openPartner)}">${avHtml(E.other(U.pid), nm(E.other(U.pid)))}<div class="info"><div class="nm">${esc(nm(E.other(U.pid)))} <span class="tags">${E.active(o) && o.away === 'pit' ? '' : statusTags(o)}</span></div>
@@ -660,14 +660,14 @@ function fbm(seed) {
 function paintStain(cv, kind, cov) {
   if (!cv) return;
   if (!FIELDS) { const fib = new Float32Array(SW * SH); for (let i = 0; i < fib.length; i++) fib[i] = Math.random(); FIELDS = { blood: fbm(3), ink: fbm(11), fib }; }
-  const bl = kind === 'blood', F = FIELDS[kind], FB = FIELDS.fib, x = cv.getContext('2d'), im = x.createImageData(SW, SH), d = im.data;
+  const ctr = kind === 'center', bl = kind === 'blood' || ctr, F = FIELDS[ctr ? 'blood' : kind], FB = FIELDS.fib, x = cv.getContext('2d'), im = x.createImageData(SW, SH), d = im.data;
   const T = bl ? 1.15 - cov * 0.8 : 1 - cov * 0.9;
   for (let y = 0; y < SH; y++) for (let xx = 0; xx < SW; xx++) {
     const i = y * SW + xx; let v = F[i];
-    if (bl) { const dx = (xx / SW - 0.5) * 2, dy = (y / SH - 0.45) * 2, e = Math.min(1, Math.sqrt(dx * dx * 0.9 + dy * dy * 0.8)); v = v * 0.55 + e * 0.6 + (FB[i] - 0.5) * 0.012; }
+    if (bl) { const dx = (xx / SW - 0.5) * 2, dy = (y / SH - 0.45) * 2, e = Math.min(1, Math.sqrt(dx * dx * 0.9 + dy * dy * 0.8)); v = v * 0.55 + (ctr ? 1 - e : e) * 0.6 + (FB[i] - 0.5) * 0.012; }
     else v += (FB[i] - 0.5) * 0.03;
     const k = v - T; let A = 0, r = 0, g = 0, b = 0;
-    if (k > 0) { if (bl) { const rim = k < 0.018; A = rim ? 0.9 : Math.min(0.88, 0.42 + k * 2.4); r = rim ? 72 : 122 - Math.min(40, k * 90); g = rim ? 2 : 14; b = rim ? 6 : 18; } else A = k < 0.04 ? 0.35 : k < 0.1 ? 0.6 : 0.92; }
+    if (k > 0) { if (ctr) { const rim = k < 0.02; A = rim ? 0.85 : Math.min(0.8, 0.4 + k * 2); r = rim ? 58 : 112 - Math.min(36, k * 80); g = rim ? 6 : 20; b = rim ? 10 : 24; } else if (bl) { const rim = k < 0.018; A = rim ? 0.9 : Math.min(0.88, 0.42 + k * 2.4); r = rim ? 72 : 122 - Math.min(40, k * 90); g = rim ? 2 : 14; b = rim ? 6 : 18; } else A = k < 0.04 ? 0.35 : k < 0.1 ? 0.6 : 0.92; }
     d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = A * 255;
   }
   x.putImageData(im, 0, 0);
@@ -684,6 +684,7 @@ function paintVoid() {
   const fx = fxNow(), b = +box.dataset.blood, k = +box.dataset.ink;
   paintStain(box.querySelector('canvas.st-blood'), 'blood', fx === 'off' ? 0 : b);
   paintStain(box.querySelector('canvas.st-ink'), 'ink', k);
+  paintStain(box.querySelector('canvas.st-red'), 'center', fx === 'off' ? 0 : +box.dataset.red);
   SND.crackle(fx === 'off' ? 0 : +box.dataset.crk);
 }
 const VX = (s) => 22 + s * 6; // 걸음 → 복도 좌표
@@ -711,12 +712,16 @@ function renderVoid(p) {
   const tap = (fn) => hk('rv', (el, e) => { const svg = el.closest('svg'); if (!svg || !e) return; const d = corrDelta(svg, e); if (Math.abs(d.fwd) > 4) fn(d.fwd > 0 ? 'fwd' : 'back'); });
   const go = (dir) => { if (U.walking) return; U.walking = 1; U.net.act(U.code, U.pid, { t: 'voidMove', dir }).then(errT).finally(() => { U.walking = 0; }); };
   const stuck = () => { const s = $('#vStuck'); if (s) { s.classList.remove('on'); void s.offsetWidth; s.classList.add('on'); } };
-  let lv = 0, blood = 0, ink = 0, crk = 0, svg = '', cap = '', acts = [], extra = '';
+  let lv = 0, blood = 0, ink = 0, red = 0, crk = 0, svg = '', cap = '', acts = [], extra = '';
   const keys = { floor: '', pit: '', door: hk('rv', () => go('back')) };
   if (!v.rescue) {
     // 삼켜지는 사람
     const d = v.bk == null ? 99 : v.s - v.bk;
-    if (v.caught) { lv = 5; blood = 0.8; ink = v.faint ? 0.85 : 0.62; crk = 1; if (v.mad && !v.faint) { blood = 0.9; ink = 0.7; } }
+    if (v.caught) {
+      lv = 5; blood = 0.5; ink = v.faint ? 0.85 : 0.62; crk = 1;
+      const dd = ov && ov.rescue ? v.s - ov.s : 99; // 구하러 온 사람과의 거리
+      if (v.mad && !v.faint) { red = 0.92; ink = 0.7; } else if (!v.faint && dd <= 4) red = 0.3 + (4 - dd) * 0.15;
+    }
     else if (d <= 1) { lv = 4; blood = 0.72; crk = 0.8; } else if (d <= 3) { lv = 3; blood = 0.55; crk = 0.6; } else if (d <= 4) { lv = 2; blood = 0.35; crk = 0.4; } else if (v.bk != null) crk = 0.2;
     keys.floor = v.caught ? '' : tap(go);
     svg = corridorSvg({ kind: 'door', th: S.room?.th, me: [Math.min(VX(v.s), 140), W / 2], fade: 0, fogFrom: 110, fogOp: 0.95, pit: null, av: { src: U.av?.[U.pid], ch: nm(U.pid)[0] }, keys });
@@ -741,7 +746,7 @@ function renderVoid(p) {
     if (hit && !ov.faint) setTimeout(() => { if (U.S?.phase === 'play') renderView(); }, 6100 - (U.net.now() - ov.atkAt));
   }
   const panel = cap || acts.length ? `<div class="ccap dk${cap ? '' : ' only'}">${cap ? esc(cap) : ''}${voidActs(acts)}</div>` : '';
-  return `<div class="corrBox dark vlv${lv}" data-blood="${blood}" data-ink="${ink}" data-crk="${crk}"><div class="vwob">${voidBox(svg, lv)}<canvas class="st-blood" width="${SW}" height="${SH}"></canvas><canvas class="st-ink" width="${SW}" height="${SH}"></canvas></div>${extra}<i class="tvband"></i>${panel}</div>`;
+  return `<div class="corrBox dark vlv${lv}" data-blood="${blood}" data-ink="${ink}" data-red="${red}" data-crk="${crk}"><div class="vwob">${voidBox(svg, lv)}<canvas class="st-blood" width="${SW}" height="${SH}"></canvas><canvas class="st-ink" width="${SW}" height="${SH}"></canvas><canvas class="st-red" width="${SW}" height="${SH}"></canvas></div>${extra}<i class="tvband"></i>${panel}</div>`;
 }
 function renderView() {
   resetH('rv');
