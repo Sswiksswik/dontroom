@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261217161232';
+} from './data.js?v=20261217161607';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -1181,7 +1181,6 @@ function handle(G, pid, a) {
       // 15세 이상: 걷는 길 옆에 우물 같은 구멍 (두 군데, 왼쪽/오른쪽)
       if (ratingOf(S) >= 15 && !S.w.pits) { const st = shuffle([2, 3, 4, 5, 6, 7, 8]).slice(0, 2); S.w.pits = { [st[0]]: 'l', [st[1]]: 'r' }; }
       G.log(`${josa(me, '이')} 깨진 창틀을 넘어 바깥으로 나갔다.`, { big: true }); G.fx('door');
-      G.priv(pid, WALK[0]);
       return maybeEndDay(G);
     }
     case 'door': {
@@ -1361,7 +1360,6 @@ function awayAct(G, pid, a) {
         G.priv(pid, '문을 열었다.'); G.log(`창문 너머로 나간 ${josa(p.name, '은')} 돌아오지 않았다.`, { big: true });
         checkEnd(G); return;
       }
-      G.priv(pid, WALK[p.walk]);
       return spend(G, 1);
     }
     if (a.t === 'pitIn') {
@@ -1374,7 +1372,7 @@ function awayAct(G, pid, a) {
     }
     if (a.t === 'walkBack') {
       // 한 걸음씩 뒤로. 창문 앞(0)에서 한 번 더 가면 방으로 들어온다.
-      if ((p.walk || 0) > 0) { p.walk--; G.priv(pid, p.walk ? '뒤로 간다. 창문이 조금 커졌다.' : '뒤로 간다. 바로 앞에 창틀이 있다.'); return spend(G, 1); }
+      if ((p.walk || 0) > 0) { p.walk--; return spend(G, 1); }
       p.away = null; p.walk = 0; p.zone = 'liv';
       G.log(`${josa(p.name, '이')} 창틀을 넘어 다시 방으로 들어왔다. 얼굴이 하얗다.`, { big: true });
       return spend(G, 1);

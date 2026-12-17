@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217161232';
-import * as E from './engine.js?v=20261217161232';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217161232';
-import * as MUS from './music.js?v=20261217161232';
-import { buildEndings } from './endings.js?v=20261217161232';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217161232';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217161232';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217161232';
-import * as SND from './sound.js?v=20261217161232';
+import { Net } from './net.js?v=20261217161607';
+import * as E from './engine.js?v=20261217161607';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217161607';
+import * as MUS from './music.js?v=20261217161607';
+import { buildEndings } from './endings.js?v=20261217161607';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217161607';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217161607';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217161607';
+import * as SND from './sound.js?v=20261217161607';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -634,7 +634,7 @@ function renderWalk(p) {
     pit: hk('rv', () => doAct({ label: '구멍 안으로 들어간다', a: { t: 'pitIn' }, warn: true })),
   };
   const svg = corridorSvg({ kind: 'win', th: U.S.room?.th, me: [meX, W / 2], fade, fogFrom: Math.max(40, 110 - n * 10), fogOp: 0.7 + Math.min(0.2, n * 0.03), pit: side ? { x: meX + 22, y: side === 'l' ? W * 0.28 : W * 0.72 } : null, av: { src: U.av?.[U.pid], ch: nm(U.pid)[0] }, keys });
-  return `<div class="corrBox">${svg}<span class="cstep">${n} / 10</span><div class="ccap">${esc(WALK[n] || '')}</div></div>`;
+  return `<div class="corrBox">${svg}</div>`; // 걷는 동안은 글 없이 그림만
 }
 // 구멍 바닥: 까만 화면, 위쪽에 하얀 구멍, 어두운 유리 판
 function renderPit(p) {
