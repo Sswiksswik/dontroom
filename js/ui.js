@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217092927';
-import * as E from './engine.js?v=20261217092927';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217092927';
-import * as MUS from './music.js?v=20261217092927';
-import { buildEndings } from './endings.js?v=20261217092927';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217092927';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217092927';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217092927';
-import * as SND from './sound.js?v=20261217092927';
+import { Net } from './net.js?v=20261217093151';
+import * as E from './engine.js?v=20261217093151';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217093151';
+import * as MUS from './music.js?v=20261217093151';
+import { buildEndings } from './endings.js?v=20261217093151';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217093151';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217093151';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217093151';
+import * as SND from './sound.js?v=20261217093151';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -107,7 +107,7 @@ function renderTitle(invite) {
     <div class="coldFoot">
       <label class="ctog"><input type="checkbox" id="optStats" checked><span>상대 수치 공개<small>끄면 체력·멘탈이 숫자 대신 묘사로만 보입니다</small></span></label>
       ${DEV ? `<label class="ctog"><input type="checkbox" id="optFast" checked><span>하루 1분 (테스트)</span></label><select id="optForce" class="cforce"><option value="">방 무작위 (테스트)</option>${opts}</select>` : ''}
-      <div class="cwarn">폭력, 죽음, 성적인 암시가 나옵니다. 친구끼리 하세요. · <a href="music.html" target="_blank">배경음악만 듣기</a></div>
+      <div class="cwarn">폭력, 죽음, 성적인 암시가 나옵니다. @gimkimgim10 계정의 2차 지인 페어까지만 플레이 가능합니다. · <a href="music.html" target="_blank">배경음악만 듣기</a></div>
     </div>
   </div>`;
   const box = $('#cold');
