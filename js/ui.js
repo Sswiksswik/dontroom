@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217114424';
-import * as E from './engine.js?v=20261217114424';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217114424';
-import * as MUS from './music.js?v=20261217114424';
-import { buildEndings } from './endings.js?v=20261217114424';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217114424';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217114424';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217114424';
-import * as SND from './sound.js?v=20261217114424';
+import { Net } from './net.js?v=20261217114526';
+import * as E from './engine.js?v=20261217114526';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217114526';
+import * as MUS from './music.js?v=20261217114526';
+import { buildEndings } from './endings.js?v=20261217114526';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217114526';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217114526';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217114526';
+import * as SND from './sound.js?v=20261217114526';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -425,7 +425,7 @@ function preN() {
     const el = $('#rd'); if (!el) return;
     if (i++ > 16) {
       if (R.type === 'weight') el.textContent = R.n; else if (R.type === 'meat') el.textContent = R.n; else el.textContent = '?';
-      if (R.type === 'weight') { el.style.width = 'auto'; el.style.padding = '0 16px'; el.textContent = R.n + 'kg'; $('#rn').textContent = '두 사람 몸무게의 절반. 오차 ±5kg.'; }
+      if (R.type === 'weight') { el.style.width = 'auto'; el.style.padding = '0 16px'; el.textContent = R.n + 'kg'; $('#rn').textContent = '두 사람 몸무게를 더한 것의 4분의 3. 오차 ±5kg.'; }
       if (['kiss', 'wound'].includes(R.type)) $('#rn').textContent = '숫자는 방만 알고 있다.';
       setTimeout(() => { U.pre.stage = 'room'; sessionStorage.setItem(preKey(), 'room'); U.mainKey = ''; render(); }, 1700);
       return;
