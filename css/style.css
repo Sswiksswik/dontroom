@@ -661,7 +661,8 @@ body.out[data-th="mono"] #main .mini.on { background: var(--acc); color: var(--a
 /* 엔딩: 평면도를 크게 깔고 그 위에 유리 카드 */
 .endHero { position: sticky; top: 0; z-index: 0; margin: 0 -12px; pointer-events: none; }
 .endHero svg.iso { display: block; width: 100%; height: auto; max-height: 62vh; }
-.endWrap { position: relative; z-index: 1; margin-top: -18vw; }
+.endWrap { position: relative; z-index: 1; margin-top: calc(-1 * min(18vw, 70px)); }
+.endHero { padding-top: 8px; }
 .endWrap .ending, .endWrap .timeline, .endWrap > .card { padding: 16px; border-radius: 18px; background: rgb(255 255 255 / .34); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / .85), inset 0 0 0 1px rgb(255 255 255 / .3), 0 10px 26px rgb(var(--sh, 10 12 14) / .14); }
 body.out[data-th="mono"] .endWrap .ending { background: rgb(255 255 255 / .3); }
 
@@ -789,3 +790,12 @@ body[data-fx="low"] .corrBox.vq .vshk, body[data-fx="low"] .corrBox.vq .vwob, bo
 body[data-fx="off"] .corrBox.vq .vshk, body[data-fx="off"] .corrBox.vq .vwob, body[data-fx="off"] .corrBox.vq canvas.st-red { animation: none; }
 body[data-fx="low"] .corrBox .voil, body[data-fx="off"] .corrBox .voil { animation: none !important; }
 #timer .tpause { width: .62em; height: .75em; margin-right: 6px; vertical-align: -.05em; fill: currentColor; opacity: .75; }
+
+/* 과정 RP 켜기·끄기: 흰색 = 꺼짐(바로 판정), 검은색 = 켜짐(무제한 RP) */
+.rpBox { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.rpRow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rpT { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 14px; background: #f2f3f4; color: #1c1e21; box-shadow: -2px -2px 5px rgb(255 255 255 / .6), 2px 3px 7px rgb(28 32 38 / .18); transition: background .15s, color .15s, box-shadow .15s; }
+.rpT b { grid-row: 1 / 3; font-family: var(--fh); font-weight: normal; font-size: 26px; line-height: 1; -webkit-text-stroke: 0; }
+.rpT span { font-family: var(--fh); font-size: 14px; -webkit-text-stroke: 0; }
+.rpT small { font-size: 11.5px; opacity: .65; }
+.rpT.on { background: #16181b; color: #eef0f2; box-shadow: inset 2px 2px 6px rgb(0 0 0 / .5); }

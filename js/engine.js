@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261217110054';
+} from './data.js?v=20261217111505';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -582,7 +582,7 @@ export function bannerFor(S, pid) {
 export function makePlayer(d) {
   const hpMax = d.hpPt * 20, mpMax = d.mpPt * 20;
   return {
-    joined: true, ready: false, profiled: true, want: RATINGS.includes(+d.want) ? +d.want : 19,
+    joined: true, ready: false, profiled: true, want: RATINGS.includes(+d.want) ? +d.want : 19, rpR: !!d.rpR, rpG: !!d.rpG,
     name: d.name, age: d.age, height: d.height, kg0: d.kg, kg: d.kg, job: d.job, origin: d.origin, etc: d.etc || '',
     hpPt: d.hpPt, mpPt: d.mpPt, lk: d.lkPt,
     hpMax, hp: hpMax, mpMax, mp: mpMax,
@@ -974,8 +974,10 @@ function handle(G, pid, a) {
     } else if (S.phase === 'lobby') S.phase = 'profile';
     return;
   }
-  if (a.t === 'restart') { // 다시 하기: 같은 방, 같은 두 사람으로 처음부터
+  if (a.t === 'restart') { // 다시 하기: 같은 방, 같은 두 사람으로 처음부터 — 둘 다 누르면
     if (S.phase !== 'end') return;
+    S.again = S.again || {}; S.again[pid] = 1;
+    if (!PIDS.every((q) => !S.p[q] || S.again[q])) { G.sys(`${josa(p.name || '상대', '이')} 다시 하기를 눌렀습니다.`); return; }
     const keep = (q) => (S.p[q] ? { joined: true, cid: S.p[q].cid || null } : null);
     const p1 = keep('p1') || { joined: true }, p2 = keep('p2'), round = (S.round || 0) + 1;
     const fresh = newRoomState(S.code, { ...S.opts, force: null });
@@ -998,7 +1000,7 @@ function handle(G, pid, a) {
   if (a.t === 'resume') { if (S.freeze && S.freeze.r && S.freeze.r.offline) { freezeOff(G, 'offline'); G.sys('다시 연결됐다. 시간이 흐른다.'); } return; }
   if (a.t === 'sceneEnd') { if (S.scene && S.phase === 'play') resolveScene(G); return; }
   if (a.t === 'abandon') { if (S.phase !== 'end') { S.phase = 'abandoned'; } return; }
-  if (a.t === 'tick') { if (S.scene && G.now >= S.scene.until) resolveScene(G); advance(G); reqTimeout(G); idleEvent(G); return; }
+  if (a.t === 'tick') { if (S.scene && S.scene.until && G.now >= S.scene.until) resolveScene(G); advance(G); reqTimeout(G); idleEvent(G); return; }
   if (S.phase !== 'play') return;
   if (S.freeze && S.freeze.r && S.freeze.r.offline) return (G.err = '상대를 기다리는 중입니다. 시간이 멈춰 있습니다.');
   if (S.scene && !['respond', 'feel', 'inspect', 'lie'].includes(a.t)) return (G.err = '지금은 다른 것을 할 수 없습니다.');
@@ -1221,7 +1223,7 @@ function handle(G, pid, a) {
       if (a.kind === 'kiss') {
         G.log(`${josa(me, '이')} 차가운 ${cp.name}의 입술에 입을 맞췄다.`, { big: true }); addMp(G, p, -30);
         S.w.f.kissAny = 1;
-      if (S.room.type === 'kiss') { if (S.w.kissDay !== S.day) { S.w.kissDay = S.day; S.w.kissToday = 0; } if ((S.w.kissToday || 0) < 3) { S.w.kissToday = (S.w.kissToday || 0) + 1; S.w.kisses = (S.w.kisses || 0) + 1; } }
+      if (S.room.type === 'kiss') { if (S.w.kissDay !== S.day) { S.w.kissDay = S.day; S.w.kissToday = 0; } if ((S.w.kissToday || 0) < 3) { S.w.kissToday = (S.w.kissToday || 0) + 1; S.w.kisses = (S.w.kisses || 0) + 1; } else G.priv(pid, '더 해도 아무 느낌이 없다.'); }
         checkCond(G); return spend(G, 1);
       }
       if (a.kind === 'sex') { G.log(`${josa(me, '이')} ${cp.name}의 곁에 누웠다. 불이 꺼졌다.`, { big: true }); G.fx('lights'); startScene(G, { kind: 'csex', from: pid, q: a.q, dark: true, label: '불이 꺼져 있다.' }); return; }
@@ -1257,7 +1259,10 @@ function startScene(G, sc) {
   const S = G.S;
   if (S.scene) return false;
   const ms = SCENE_MS[sc.kind] || 600000;
-  S.scene = { ...sc, at: G.now, until: G.now + (S.opts.fast ? Math.min(ms, 20000) : ms) };
+  // 과정 롤플레이: R(관계)·G(상해: 절단·수술). 꺼져 있으면 바로 판정, 켜져 있으면 시간 제한 없이
+  const grp = ['sex', 'csex', 'forced'].includes(sc.kind) ? 'r' : ['cut', 'surgery'].includes(sc.kind) ? 'g' : null;
+  if (grp && !(S.rp && S.rp[grp])) { S.scene = { ...sc, at: G.now, until: G.now }; resolveScene(G); return true; }
+  S.scene = grp ? { ...sc, at: G.now, until: 0, endless: 1 } : { ...sc, at: G.now, until: G.now + (S.opts.fast ? Math.min(ms, 20000) : ms) };
   freezeOn(G, 'scene');
   if (sc.dark) G.fx('dark');
   return true;
@@ -1502,6 +1507,7 @@ const SOFT_ROOMS = ['kiss', 'sex', 'truth', 'love', 'memory'];
 const START_WEAPONS = ['knife', 'fknife', 'awl', 'icepick', 'scissors', 'hammer', 'bat', 'pipe', 'wrench'];
 function startPlay(G) {
   const S = G.S;
+  S.rp = { r: PIDS.every((q) => !S.p[q] || S.p[q].rpR), g: PIDS.every((q) => !S.p[q] || S.p[q].rpG) }; // 한 사람이라도 끄면 꺼짐
   S.lastAct = G.now;
   S.phase = 'play'; S.day = 1; S.dayStart = G.now; S.spent = 0; S.tickMin = 0;
   G.logs.push({ t: 'day', text: 'DAY 1', ts: G.now });
@@ -2059,7 +2065,7 @@ function phys(G, pid, kind) {
       addMp(G, p, 5, 'kiss');
       if (!t.sleep && !t.broken) t.feel = 'kiss';
       S.w.f.kissAny = 1;
-      if (S.room.type === 'kiss') { if (S.w.kissDay !== S.day) { S.w.kissDay = S.day; S.w.kissToday = 0; } if ((S.w.kissToday || 0) < 3) { S.w.kissToday = (S.w.kissToday || 0) + 1; S.w.kisses = (S.w.kisses || 0) + 1; } }
+      if (S.room.type === 'kiss') { if (S.w.kissDay !== S.day) { S.w.kissDay = S.day; S.w.kissToday = 0; } if ((S.w.kissToday || 0) < 3) { S.w.kissToday = (S.w.kissToday || 0) + 1; S.w.kisses = (S.w.kisses || 0) + 1; } else G.priv(pid, '더 해도 아무 느낌이 없다.'); }
       checkCond(G); return spend(G, 1);
     }
     case 'force': {

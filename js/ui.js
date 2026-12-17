@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217110054';
-import * as E from './engine.js?v=20261217110054';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217110054';
-import * as MUS from './music.js?v=20261217110054';
-import { buildEndings } from './endings.js?v=20261217110054';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217110054';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217110054';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217110054';
-import * as SND from './sound.js?v=20261217110054';
+import { Net } from './net.js?v=20261217111505';
+import * as E from './engine.js?v=20261217111505';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217111505';
+import * as MUS from './music.js?v=20261217111505';
+import { buildEndings } from './endings.js?v=20261217111505';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217111505';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217111505';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217111505';
+import * as SND from './sound.js?v=20261217111505';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -211,6 +211,8 @@ async function copy(t) { try { await navigator.clipboard.writeText(t); toast('�
 async function share(t) { if (navigator.share) { try { await navigator.share({ title: '0못방', text: '같이 갇히자', url: t }); } catch {} } else copy(t); }
 
 // ── 프로필 ──
+function rpNow() { if (U.draft.rp) return U.draft.rp; try { const v = JSON.parse(localStorage.getItem('dr.rp') || 'null'); if (v) return (U.draft.rp = { r: !!v.r, g: !!v.g }); } catch {} return (U.draft.rp = { r: false, g: false }); }
+function setRp(k) { const v = rpNow(); v[k] = !v[k]; try { localStorage.setItem('dr.rp', JSON.stringify(v)); } catch {} document.querySelectorAll('.rpT').forEach((b, i) => { const kk = i ? 'g' : 'r'; b.classList.toggle('on', v[kk]); b.querySelector('small').textContent = v[kk] ? '무제한 RP' : '바로 판정'; }); }
 function wantNow() { if (RATINGS.includes(+U.draft.want)) return +U.draft.want; try { const w = +localStorage.getItem('dr.want'); if (RATINGS.includes(w)) return w; } catch {} return 19; }
 // 수위 설명 + (15·19) 한 명이 반드시 죽는 방 주의
 const rateHtml = (r) => esc(RATING_INFO[r].txt) + (RATING_INFO[r].must ? `<b class="rateMust">${esc(RATING_INFO[r].must)}</b>` : '');
@@ -254,7 +256,10 @@ function renderProfile() {
         <div class="seg" id="wantSeg">${RATINGS.map((r) => `<button type="button" class="mini${wantNow() === r ? ' on' : ''}" data-r="${r}" data-k="${hk('main', () => setWant(r))}">${r}세</button>`).join('')}</div>
         <div class="rateTxt" id="rateTxt">${rateHtml(wantNow())}</div>
         <div class="small muted">두 사람이 고른 것 중 더 낮은 쪽으로 정해집니다. 누가 무엇을 골랐는지는 서로 보이지 않습니다.</div>
-        <details class="warnBox"><summary>모든 주의 요소</summary><div id="rateWarn">${esc(ratingWarns(wantNow()).join(' · '))}</div></details></div>
+        <details class="warnBox"><summary>모든 주의 요소</summary><div id="rateWarn">${esc(ratingWarns(wantNow()).join(' · '))}</div></details>
+        <div class="rpBox"><div class="small">오랜 시간이 걸리는 행위의 경우 바로 판정하지 않고 RP할 시간을 추가할지를 선택할 수 있습니다.</div>
+          <div class="rpRow">${[['r', 'R', '관계'], ['g', 'G', '상해']].map(([k, L, n]) => `<button type="button" class="rpT${rpNow()[k] ? ' on' : ''}" data-k="${hk('main', () => setRp(k))}"><b>${L}</b><span>${n}</span><small>${rpNow()[k] ? '무제한 RP' : '바로 판정'}</small></button>`).join('')}</div>
+          <div class="small muted">R은 성관계, G는 절단·수술입니다. 한 사람이라도 끄면 바로 판정합니다.</div></div></div>
       <div class="card" id="statBox"></div>
       <button class="btn pri" data-k="${hk('main', submitProfile)}">이 캐릭터로 시작</button>
     </div>`;
@@ -326,7 +331,7 @@ function randName() {
 }
 async function submitProfile(el) {
   const v = (id) => ($('#' + id).value || '').trim();
-  const d = { name: v('pName'), age: +v('pAge'), height: +v('pH'), kg: +v('pKg'), job: v('pJob'), origin: v('pOrigin'), etc: v('pEtc'), hpPt: U.prof.hp, mpPt: U.prof.mp, lkPt: U.prof.lk, want: wantNow() };
+  const d = { name: v('pName'), age: +v('pAge'), height: +v('pH'), kg: +v('pKg'), job: v('pJob'), origin: v('pOrigin'), etc: v('pEtc'), rpR: rpNow().r, rpG: rpNow().g, hpPt: U.prof.hp, mpPt: U.prof.mp, lkPt: U.prof.lk, want: wantNow() };
   if (!d.name) return toast('이름을 적어 주세요.');
   if (!d.age || d.age < 20) return toast('성인 캐릭터만 가능합니다. (20세 이상)');
   if (d.age > 110) return toast('나이는 110세까지 적을 수 있습니다.');
@@ -484,7 +489,7 @@ function renderHeader() {
 }
 function updateTimer() {
   const S = U.S, el = $('#timer'); if (!el || !S || S.phase !== 'play') return;
-  const sl = $('#sceneLeft'); if (sl && S.scene) { const left = Math.max(0, Math.ceil((S.scene.until - U.net.now()) / 1000)); sl.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; }
+  const sl = $('#sceneLeft'); if (sl && S.scene && S.scene.until) { const left = Math.max(0, Math.ceil((S.scene.until - U.net.now()) / 1000)); sl.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; }
   const gm = E.gameMinute(S, U.net.now()); const len = S.opts.fast ? 60000 : 900000;
   const remMs = Math.max(0, (DAY_MIN - gm) / DAY_MIN * len);
   const m = Math.floor(remMs / 60000), s = Math.floor(remMs / 1000) % 60;
@@ -593,9 +598,9 @@ function renderScene() {
   const mm = Math.floor(left / 60), ss = left % 60;
   return `<div class="scene ${sc.dark ? 'dark' : 'tense'}">
     <div class="sl">${esc(sc.label || '')}</div>
-    <div class="st" id="sceneLeft">${mm}:${String(ss).padStart(2, '0')}</div>
+    ${sc.endless ? '' : `<div class="st" id="sceneLeft">${mm}:${String(ss).padStart(2, '0')}</div>`}
     <div class="sh">${sc.dark ? '화면이 어둡습니다. 아래에서 대화할 수 있습니다.' : '곧 터집니다.'}</div>
-    <button class="btn ghost" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'sceneEnd' }).then(errT))}">바로 결과 보기</button>
+    <button class="btn ghost" data-k="${hk('rv', () => U.net.act(U.code, U.pid, { t: 'sceneEnd' }).then(errT))}">${sc.endless ? '결과 보기' : '바로 결과 보기'}</button>
   </div>`;
 }
 // 창문 너머: 아이소 하얀 복도. 누른 곳으로 걸어간다(무언가 생기면 멈춘다)
@@ -1242,7 +1247,8 @@ function renderEnd() {
       <div id="tl">${timelineHtml()}</div>
       <button class="btn" data-k="${hk('main', saveEndCard)}">엔딩 카드 저장 (이미지)</button>
       <button class="btn" data-k="${hk('main', exportLog)}">로그 저장 (txt)</button>
-      <button class="btn pri" data-k="${hk('main', () => U.net.act(U.code, U.pid, { t: 'restart' }).then(errT))}">다시 하기 (같은 두 사람)</button>
+      ${S.again && S.again[E.other(U.pid)] && !S.again[U.pid] ? '<div class="small muted center">상대가 새 판을 기다리고 있습니다. 엔딩 카드를 저장한 뒤 눌러도 됩니다.</div>' : ''}
+      <button class="btn pri" ${S.again && S.again[U.pid] ? 'disabled' : ''} data-k="${hk('main', () => U.net.act(U.code, U.pid, { t: 'restart' }).then(errT))}">${S.again && S.again[U.pid] ? '상대를 기다리는 중' : '다시 하기 (같은 두 사람)'}</button>
       <button class="btn ghost" data-k="${hk('main', goHome)}">처음으로</button>
     </div>`;
     SND.hum(false);
@@ -1326,7 +1332,7 @@ function loop() {
     SND.hum(SND.soundOn());
     MUS.setIntensity((!!S.scene && !['sex', 'csex'].includes(S.scene.kind)) || U.tenseDay === S.day || E.PIDS.some((x) => E.active(S.p[x]) && S.p[x].broken));
     const now = U.net.now(); const gm = E.gameMinute(S, now);
-    const need = (S.scene && now >= S.scene.until) || (!E.frozen(S) && (Math.floor(gm) > S.tickMin || gm >= DAY_MIN)) || (S.req && now > S.req.until);
+    const need = (S.scene && S.scene.until && now >= S.scene.until) || (!E.frozen(S) && (Math.floor(gm) > S.tickMin || gm >= DAY_MIN)) || (S.req && now > S.req.until);
     if (need) {
       if (!U.needSince) U.needSince = now;
       const partnerOff = U.online[E.other(U.pid)] === false;
