@@ -725,8 +725,8 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 /* 부서진 문 너머: 피에 젖는 종이, 먹 얼룩, 아찔함, 쓰러짐 */
 .corrBox .vworld { position: absolute; inset: 0; transform-origin: 50% 55%; }
 .corrBox .vworld svg.corr.vg { pointer-events: none; mix-blend-mode: screen; opacity: .5; }
-.corrBox .vworld svg.corr.vg.r { filter: url(#vR); animation: vgr 3.1s ease-in-out infinite; }
-.corrBox .vworld svg.corr.vg.c { filter: url(#vC); animation: vgc 3.7s ease-in-out infinite; }
+.corrBox .vworld svg.corr.vg.r { filter: sepia(1) saturate(6) hue-rotate(-45deg) brightness(.8); animation: vgr 3.1s ease-in-out infinite; }
+.corrBox .vworld svg.corr.vg.c { filter: sepia(1) saturate(4) hue-rotate(140deg) brightness(.8); animation: vgc 3.7s ease-in-out infinite; }
 @keyframes vgr { 0%, 100% { transform: translate(-5px, 1px) } 50% { transform: translate(-11px, -2px) } }
 @keyframes vgc { 0%, 100% { transform: translate(5px, -1px) } 50% { transform: translate(10px, 3px) } }
 .corrBox canvas.st-blood, .corrBox canvas.st-ink, .corrBox canvas.st-red { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: blur(.6px); }
@@ -750,13 +750,16 @@ body[data-fx="off"] .corrBox .vworld { animation: none !important; } body[data-f
 
 /* 날뛸 때: 붉은 것이 팍 번지고(한 번 터진 뒤 맥박처럼), 검은 바탕 위에 기름막 같은 무지갯빛이 일렁이고, 화면이 녹아내리듯 출렁인다 */
 .corrBox .vwob { position: absolute; inset: 0; }
-.corrBox.vlv6 .vwob { filter: url(#vWob); }
+.corrBox.vlv6 .vwob { animation: vmelt 2.6s ease-in-out infinite; }
+.corrBox.vlv6 canvas.st-red { animation: vmelt2 3.4s ease-in-out infinite; }
+@keyframes vmelt { 0%, 100% { transform: skew(0deg, 0deg) scale(1.06) } 20% { transform: skew(3deg, -1.5deg) scale(1.1, 1.03) } 45% { transform: skew(-2deg, 2deg) scale(1.04, 1.12) } 70% { transform: skew(2.5deg, 1deg) scale(1.12, 1.05) } }
+@keyframes vmelt2 { 0%, 100% { transform: scale(1) translate(0, 0) } 30% { transform: scale(1.08, .96) translate(2%, -1%) } 60% { transform: scale(.95, 1.07) translate(-2%, 1%) } }
 .corrBox.vlv6 .vworld { animation: vvert 3s ease-in-out infinite; }
 .corrBox.vlv6 .vworld svg.corr.vg { opacity: .8; }
-.corrBox .vred { position: absolute; inset: -20%; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(circle at 50% 45%, rgb(150 32 38 / .55) 0, rgb(105 20 26 / .4) 30%, rgb(60 10 14 / .25) 55%, transparent 72%); animation: vthrob 1.6s ease-in-out infinite; }
+.corrBox .vred { position: absolute; inset: -20%; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(circle at 50% 45%, rgb(92 34 34 / .5) 0, rgb(66 24 24 / .38) 30%, rgb(40 14 14 / .22) 55%, transparent 72%); animation: vthrob 1.6s ease-in-out infinite; }
 @keyframes vburst { 0% { transform: scale(.05); opacity: 1 } 60% { transform: scale(1.6); opacity: 1 } 100% { transform: scale(1.25); opacity: .85 } }
 @keyframes vthrob { 0%, 100% { transform: scale(1); opacity: .7 } 15% { transform: scale(1.12); opacity: 1 } 30% { transform: scale(1.03); opacity: .8 } 45% { transform: scale(1.09); opacity: .95 } }
-.corrBox .voil { position: absolute; inset: -30%; pointer-events: none; mix-blend-mode: screen; opacity: .55;
+.corrBox .voil { position: absolute; inset: -30%; pointer-events: none; mix-blend-mode: screen; opacity: .38;
   background: conic-gradient(from 0deg at 40% 55%, #c8204e, #c99a2a, #3fc47c, #2a9fc4, #7a3fc4, #c43fa6, #c8204e);
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27300%27%20height%3D%27300%27%3E%3Cfilter%20id%3D%27n%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%27.012%20.03%27%20numOctaves%3D%273%27%20seed%3D%272%27/%3E%3CfeColorMatrix%20values%3D%270%200%200%200%201%20%200%200%200%200%201%20%200%200%200%200%201%20%200%200%200%202.6%20-1.1%27/%3E%3C/filter%3E%3Crect%20width%3D%27300%27%20height%3D%27300%27%20filter%3D%27url%28%23n%29%27/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27300%27%20height%3D%27300%27%3E%3Cfilter%20id%3D%27n%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%27.012%20.03%27%20numOctaves%3D%273%27%20seed%3D%272%27/%3E%3CfeColorMatrix%20values%3D%270%200%200%200%201%20%200%200%200%200%201%20%200%200%200%200%201%20%200%200%200%202.6%20-1.1%27/%3E%3C/filter%3E%3Crect%20width%3D%27300%27%20height%3D%27300%27%20filter%3D%27url%28%23n%29%27/%3E%3C/svg%3E"); -webkit-mask-size: 300px 300px; mask-size: 300px 300px;
   animation: voil 9s linear infinite, vhue 4s linear infinite; }
@@ -764,5 +767,5 @@ body[data-fx="off"] .corrBox .vworld { animation: none !important; } body[data-f
 @keyframes vhue { to { filter: hue-rotate(360deg) } }
 .corrBox .ccap.only { padding: 0 14px; }
 .corrBox .ccap.only .vbtn .ag { margin: 0 -14px; }
-body[data-fx="low"] .corrBox.vlv6 .vwob { filter: none; } body[data-fx="low"] .corrBox .voil { animation: none; } body[data-fx="low"] .corrBox .vred { animation: none; }
-body[data-fx="off"] .corrBox .voil, body[data-fx="off"] .corrBox .vred { display: none; } body[data-fx="off"] .corrBox.vlv6 .vwob { filter: none; }
+body[data-fx="low"] .corrBox.vlv6 .vwob, body[data-fx="low"] .corrBox.vlv6 canvas.st-red { animation: none; } body[data-fx="low"] .corrBox .voil { animation: none; } body[data-fx="low"] .corrBox .vred { animation: none; }
+body[data-fx="off"] .corrBox .voil, body[data-fx="off"] .corrBox .vred { display: none; } body[data-fx="off"] .corrBox.vlv6 .vwob, body[data-fx="off"] .corrBox.vlv6 canvas.st-red { animation: none; }

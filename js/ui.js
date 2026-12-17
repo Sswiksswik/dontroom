@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217090611';
-import * as E from './engine.js?v=20261217090611';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217090611';
-import * as MUS from './music.js?v=20261217090611';
-import { buildEndings } from './endings.js?v=20261217090611';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217090611';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217090611';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217090611';
-import * as SND from './sound.js?v=20261217090611';
+import { Net } from './net.js?v=20261217091008';
+import * as E from './engine.js?v=20261217091008';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217091008';
+import * as MUS from './music.js?v=20261217091008';
+import { buildEndings } from './endings.js?v=20261217091008';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217091008';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217091008';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217091008';
+import * as SND from './sound.js?v=20261217091008';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -667,7 +667,7 @@ function paintStain(cv, kind, cov) {
     if (bl) { const dx = (xx / SW - 0.5) * 2, dy = (y / SH - 0.45) * 2, e = Math.min(1, Math.sqrt(dx * dx * 0.9 + dy * dy * 0.8)); v = v * 0.55 + (ctr ? 1 - e : e) * 0.6 + (FB[i] - 0.5) * 0.012; }
     else v += (FB[i] - 0.5) * 0.03;
     const k = v - T; let A = 0, r = 0, g = 0, b = 0;
-    if (k > 0) { if (ctr) { const rim = k < 0.02; A = rim ? 0.85 : Math.min(0.8, 0.4 + k * 2); r = rim ? 58 : 112 - Math.min(36, k * 80); g = rim ? 6 : 20; b = rim ? 10 : 24; } else if (bl) { const rim = k < 0.018; A = rim ? 0.9 : Math.min(0.88, 0.42 + k * 2.4); r = rim ? 72 : 122 - Math.min(40, k * 90); g = rim ? 2 : 14; b = rim ? 6 : 18; } else A = k < 0.04 ? 0.35 : k < 0.1 ? 0.6 : 0.92; }
+    if (k > 0) { if (ctr) { const rim = k < 0.02; A = rim ? 0.88 : Math.min(0.82, 0.42 + k * 2); r = rim ? 34 : 74 - Math.min(24, k * 60); g = rim ? 12 : 24 - Math.min(8, k * 20); b = rim ? 12 : 24 - Math.min(8, k * 20); } else if (bl) { const rim = k < 0.018; A = rim ? 0.9 : Math.min(0.88, 0.42 + k * 2.4); r = rim ? 40 : 84 - Math.min(26, k * 60); g = rim ? 12 : 26 - Math.min(8, k * 20); b = rim ? 12 : 26 - Math.min(8, k * 20); } else A = k < 0.04 ? 0.35 : k < 0.1 ? 0.6 : 0.92; }
     d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = A * 255;
   }
   x.putImageData(im, 0, 0);
@@ -700,7 +700,7 @@ function blackAhead(fx) { // 상대가 있는 앞쪽이 검다 (구하러 간 �
   return `<g filter="url(#vInk)" pointer-events="none"><polygon points="${[S2(fx, -5), S2(260, -5), S2(260, W + 5), S2(fx, W + 5)].join(' ')}" fill="#000"/><polygon points="${[S2(fx, 0), S2(260, 0), S2(260, 0, H + 5), S2(fx, 0, H + 5)].join(' ')}" fill="#000"/></g>`;
 }
 function fallenSvg(s, ch) { const [x, y] = cP(VX(s) + 2, 23); return `<g pointer-events="none"><ellipse cx="${x}" cy="${y + 1}" rx="15" ry="5" fill="rgb(0 0 0/.2)"/><ellipse cx="${x}" cy="${y - 3}" rx="11" ry="6.5" fill="#6c737a" stroke="#fff" stroke-width="1.4" transform="rotate(-18 ${x} ${y - 3})"/><text x="${x}" y="${y}" font-size="8" fill="#fff" text-anchor="middle" font-family="JoseonBoldGothic,sans-serif">${esc(ch)}</text></g>`; }
-const VOID_DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="vInk" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="5"/><feDisplacementMap in="SourceGraphic" scale="38"/></filter><filter id="vR"><feColorMatrix values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter><filter id="vC"><feColorMatrix values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter><filter id="vWob" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".008 .014" numOctaves="2" seed="4"><animate attributeName="baseFrequency" dur="6s" values=".008 .014;.014 .008;.006 .018;.008 .014" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="26"><animate attributeName="scale" dur="2.4s" values="18;34;22;30;18" repeatCount="indefinite"/></feDisplacementMap></filter></svg>';
+const VOID_DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="vInk" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="5"/><feDisplacementMap in="SourceGraphic" scale="38"/></filter><filter id="vR"><feColorMatrix values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter><filter id="vC"><feColorMatrix values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter></svg>';
 function voidBox(svg, lv, extra = '') { // lv: 0 평소, 2 피, 3 아찔, 4 더 아찔, 5 굳음
   const ghost = lv >= 3 ? svg.replace('<svg class="corr"', '<svg class="corr vg r"') + svg.replace('<svg class="corr"', '<svg class="corr vg c"') : '';
   return `${VOID_DEFS}<div class="vworld">${svg}${ghost}</div>`;
