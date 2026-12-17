@@ -1,6 +1,6 @@
 // 네트워크: Firebase Realtime Database (기본) / 로컬(같은 브라우저 두 탭, ?local=1 테스트용)
-import { FIREBASE_CONFIG } from './config.js?v=20261217160714';
-import { reduce, norm, newRoomState } from './engine.js?v=20261217160714';
+import { FIREBASE_CONFIG } from './config.js?v=20261217161232';
+import { reduce, norm, newRoomState } from './engine.js?v=20261217161232';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

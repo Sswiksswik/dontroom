@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261217160714';
+} from './data.js?v=20261217161232';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -696,7 +696,7 @@ function objectView_(S, pid, z, o) {
       v.title = '창문'; v.desc = WINDOW_STURDY;
       if (w.winOpen) v.desc = '창문이 열려 있다. 바람은 들어오지 않는다.\n\n' + (w.night ? WINDOW_NIGHT[Math.min(day, 5)] : WINDOW[Math.min(day, 5)]);
       v.acts.push(w.winOpen ? A('창문 닫기', { t: 'winClose' }, 0.3) : A('창문 열기', { t: 'winOpen' }, 0.5));
-      if (w.winBroken) { v.desc = '유리가 전부 깨져 나갔다. 창틀 아래로 바닥이 보이지 않는다. 바람도 없다.'; v.acts = [A('창틀을 넘어 나간다', { t: 'exitWindow' }, 0, { warn: '돌아올 수 없을지도 모릅니다.' })]; } // 창밖은 떨어지는 곳이 아니라 걷는 곳
+      if (w.winBroken) { v.desc = '유리가 전부 깨져 나갔다. 창틀 아래로 바닥이 보이지 않는다. 바람도 없다.'; v.acts = [A('창틀을 넘어 나간다', { t: 'exitWindow' }, 0, { warn: true })]; } // 창밖은 떨어지는 곳이 아니라 걷는 곳
       else if (day >= 2) v.acts.push(A('창문 부수기', { t: 'winBreak' }, 2, { warn: true }));
       break;
     }

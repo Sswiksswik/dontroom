@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217160714';
-import * as E from './engine.js?v=20261217160714';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217160714';
-import * as MUS from './music.js?v=20261217160714';
-import { buildEndings } from './endings.js?v=20261217160714';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217160714';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217160714';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217160714';
-import * as SND from './sound.js?v=20261217160714';
+import { Net } from './net.js?v=20261217161232';
+import * as E from './engine.js?v=20261217161232';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217161232';
+import * as MUS from './music.js?v=20261217161232';
+import { buildEndings } from './endings.js?v=20261217161232';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217161232';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217161232';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217161232';
+import * as SND from './sound.js?v=20261217161232';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -631,7 +631,7 @@ function renderWalk(p) {
       else if (d.fwd < -5) walkSteps('walkBack', 1);
     }),
     door: hk('rv', () => walkSteps('walkBack', 1)),
-    pit: hk('rv', () => doAct({ label: '구멍 안으로 들어간다', a: { t: 'pitIn' }, warn: '떨어집니다. 크게 다치고 피가 멈추지 않습니다' })),
+    pit: hk('rv', () => doAct({ label: '구멍 안으로 들어간다', a: { t: 'pitIn' }, warn: true })),
   };
   const svg = corridorSvg({ kind: 'win', th: U.S.room?.th, me: [meX, W / 2], fade, fogFrom: Math.max(40, 110 - n * 10), fogOp: 0.7 + Math.min(0.2, n * 0.03), pit: side ? { x: meX + 22, y: side === 'l' ? W * 0.28 : W * 0.72 } : null, av: { src: U.av?.[U.pid], ch: nm(U.pid)[0] }, keys });
   return `<div class="corrBox">${svg}<span class="cstep">${n} / 10</span><div class="ccap">${esc(WALK[n] || '')}</div></div>`;
@@ -978,7 +978,7 @@ function renderModal() {
   let html = '', talkable = false;
   if (U.confirm) {
     const { a, fn } = U.confirm;
-    html = `<div class="mt">${esc(a.label)}</div>${typeof a.warn === 'string' ? `<div class="muted">${esc(a.warn)}</div>` : ''}
+    html = `<div class="mt">${esc(a.label)}</div><div class="muted">${typeof a.warn === 'string' ? esc(a.warn) : '정말 할까요?'}</div>
       <button class="btn warn" data-k="${hk('md', () => { U.confirm = null; renderModal(); fn(); })}">한다</button>
       <button class="btn ghost" data-k="${hk('md', () => { U.confirm = null; renderModal(); })}">그만둔다</button>`;
   } else if (S.req && S.req.to === U.pid && S.req.kind === 'pick' && E.active(p)) {
