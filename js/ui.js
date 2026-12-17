@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217112343';
-import * as E from './engine.js?v=20261217112343';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217112343';
-import * as MUS from './music.js?v=20261217112343';
-import { buildEndings } from './endings.js?v=20261217112343';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217112343';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217112343';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217112343';
-import * as SND from './sound.js?v=20261217112343';
+import { Net } from './net.js?v=20261217114424';
+import * as E from './engine.js?v=20261217114424';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217114424';
+import * as MUS from './music.js?v=20261217114424';
+import { buildEndings } from './endings.js?v=20261217114424';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217114424';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217114424';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217114424';
+import * as SND from './sound.js?v=20261217114424';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -374,7 +374,7 @@ function renderPre() {
     if (U.pre.roulette === 'spin') body = `<div class="rollBan spin" id="rName">…</div>`;
     else if (R.A === U.pid) {
       body = `<div class="rollBan">${esc(p.name)}</div>`;
-      if (!R.opt) { canReady = false; body += `<div class="vdesc center">당신이 가장 중요하게 생각하는 것은?</div><div class="stack">${BETRAY_OPTS.map((x) => `<button class="btn opt" data-k="${hk('main', () => U.net.act(U.code, U.pid, { t: 'betrayPick', opt: x.id }))}">${esc(x.n)}</button>`).join('')}</div>`; }
+      if (!R.opt) { canReady = false; body += `<div class="vdesc center">당신이 가장 중요하게 생각하는 것은?</div><div class="stack">${BETRAY_OPTS.filter((x) => !(x.id === 'protect' && E.ratingOf(S) < 19)).map((x) => `<button class="btn opt" data-k="${hk('main', () => U.net.act(U.code, U.pid, { t: 'betrayPick', opt: x.id }))}">${esc(x.n)}</button>`).join('')}</div>`; }
       else body += `<div class="card center">당신이 고른 것: <b>${esc(BETRAY_OPTS.find((x) => x.id === R.opt).n)}</b><div class="small muted" style="margin-top:6px">상대는 이걸 모른다.</div></div>`;
     } else body = `<div class="rollBan">${esc(o.name)}</div><div class="card center">룰렛은 상대를 골랐다.<br><br><b>당신은 배신해야 한다.</b><div class="small muted" style="margin-top:6px">무엇을 배신해야 하는지는 모른다.</div></div>`;
   }

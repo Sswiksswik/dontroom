@@ -1,6 +1,6 @@
 // 엔딩 문장 조립
-import { DEATH_TXT, ENDING_TITLE } from './data.js?v=20261217112343';
-import { PIDS, other, josa } from './engine.js?v=20261217112343';
+import { DEATH_TXT, ENDING_TITLE } from './data.js?v=20261217114424';
+import { PIDS, other, josa } from './engine.js?v=20261217114424';
 
 const ida = (w) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이었' : '였'); };
 
@@ -42,7 +42,7 @@ function one(S, pid) {
       lines.push('하지만 돌아온 이후 세상은 그 이상 아무것도 바뀌지 않았다.');
       lines.push('모든 게 시작된 날은 우리가 그 방에서 눈을 뜬 날이었다.');
       if (oSurvived) lines.push(p.forgetPartner ? '가끔 모르는 얼굴이 떠오른다. 누군지는 모르겠다.' : `${oName}도 어딘가에서 같은 생각을 하고 있을까...`);
-      else if (!o.alive) lines.push(`하나 확실하게 알 수 있는 것은 이제는 ${josa(oName, '이')} 없다는 것 뿐이다.`);
+      else if (!o.alive) lines.push(`하나 확실하게 알 수 있는 것은 이제는 ${josa(oName, '이')} 없다는 것뿐이다.`);
     } else {
       lines.push(`${origin}에서 ${nm}의 시신이 발견됐다. 아무도 어떻게 거기 있었는지 설명하지 못했다.`);
       lines.push('그날 이후로 세상은 더 망가지지 않았다. 무언가 멈춘 것처럼. 시작은 두 사람이 사라진 날이었다.');
@@ -51,7 +51,7 @@ function one(S, pid) {
     if (!dead) {
       lines.push(`${origin}에서 눈을 떴다. 모든 게 꿈이었을까?`);
       lines.push('자리에서 일어나 시계를 본다. 여전히 오늘이고 달라진 것은 없다. 세상은 그대로 평범하다. 사소한 사고들과 범죄, 연예인 열애설 따위.');
-      if (oSurvived) lines.push(p.forgetPartner ? '달라진 것이라곤 핸드폰 연락처에 모르는 사람의 번호가 저장되어 있다는 것 뿐이다.' : '달라진 것이라곤 핸드폰 연락처에 적은 적 없는 사람의 번호가 저장되어 있다는 것 뿐이다.');
+      if (oSurvived) lines.push(p.forgetPartner ? '달라진 것이라곤 핸드폰 연락처에 모르는 사람의 번호가 저장되어 있다는 것뿐이다.' : '달라진 것이라곤 핸드폰 연락처에 적은 적 없는 사람의 번호가 저장되어 있다는 것뿐이다.');
       else lines.push(p.forgetPartner ? `실종 소식을 보도하는 뉴스에서 낯선 이름을 봤다. ${on}. 마지막 목격 장소는 ${o.origin}. 이상하게 그 이름에서 눈을 뗄 수가 없었다.` : `며칠 뒤 실종자를 찾는 뉴스에서 익숙한 이름을 봤다. ${on}. 마지막 목격 장소는 ${o.origin}... 꿈에서 본 얼굴이었다.`);
     } else {
       lines.push(`${josa(nm, '은')} 돌아오지 않았다. 당신은 ${origin}에서 마지막으로 목격된 뒤 실종 처리되었다.`);
@@ -60,7 +60,7 @@ function one(S, pid) {
   } else {
     if (!dead) {
       lines.push(`문을 나서니 ${ida(origin)}다. 아니, ${ida(origin)}던 곳이라고 해야 할까... 세상은 이미 끝나 있었다. 세상은 너무 고요해서 남은 것은 아무것도 없어 보였다.`);
-      if (oSurvived) lines.push(p.forgetPartner ? '내 옆에는 모르는 누군가가 서 있다.' : `이제 내 곁에는 ${oName} 뿐이다.`);
+      if (oSurvived) lines.push(p.forgetPartner ? '내 옆에는 모르는 누군가가 서 있다.' : `이제 내 곁에는 ${oName}뿐이다.`);
       else lines.push('이제 완전히 혼자다.');
     } else {
       lines.push(p.death && ['fall', 'void'].includes(p.death.cause) ? '아무것도 보이지 않는 곳에서 당신의 삶은 끝났다.' : '작은 방 안에서 당신의 삶은 끝났다. 이제 무엇도 느껴지지 않는다.');
