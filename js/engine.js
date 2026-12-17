@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261217085337';
+} from './data.js?v=20261217090058';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -1415,6 +1415,7 @@ function voidAct(G, pid, a) {
     if (v.faint) return (G.err = '아무것도 느껴지지 않는다.');
     const q = other(pid), r = S.p[q];
     if (a.t === 'voidAtk') { // 붉은 것을 공격한다
+      v.atkAt = G.now;
       const ok = voidDice(G, pid, q, 0, '공격');
       if (ok) { hurt(G, q, 12, { by: pid, cause: 'killed' }); G.log(`${josa(p.name, '이')} 짐승처럼 달려들었다. ${josa(r.name, '이')} 크게 다쳤다.`, { big: true }); G.fx('hit'); }
       else { hurt(G, pid, 6, { by: q, cause: 'killed' }); G.log(`${josa(p.name, '이')} 달려들다 나동그라졌다.`); }

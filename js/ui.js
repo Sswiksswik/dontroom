@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217085337';
-import * as E from './engine.js?v=20261217085337';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217085337';
-import * as MUS from './music.js?v=20261217085337';
-import { buildEndings } from './endings.js?v=20261217085337';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217085337';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217085337';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217085337';
-import * as SND from './sound.js?v=20261217085337';
+import { Net } from './net.js?v=20261217090058';
+import * as E from './engine.js?v=20261217090058';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217090058';
+import * as MUS from './music.js?v=20261217090058';
+import { buildEndings } from './endings.js?v=20261217090058';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217090058';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217090058';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217090058';
+import * as SND from './sound.js?v=20261217090058';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -699,7 +699,7 @@ function blackAhead(fx) { // 상대가 있는 앞쪽이 검다 (구하러 간 �
   return `<g filter="url(#vInk)" pointer-events="none"><polygon points="${[S2(fx, -5), S2(260, -5), S2(260, W + 5), S2(fx, W + 5)].join(' ')}" fill="#000"/><polygon points="${[S2(fx, 0), S2(260, 0), S2(260, 0, H + 5), S2(fx, 0, H + 5)].join(' ')}" fill="#000"/></g>`;
 }
 function fallenSvg(s, ch) { const [x, y] = cP(VX(s) + 2, 23); return `<g pointer-events="none"><ellipse cx="${x}" cy="${y + 1}" rx="15" ry="5" fill="rgb(0 0 0/.2)"/><ellipse cx="${x}" cy="${y - 3}" rx="11" ry="6.5" fill="#6c737a" stroke="#fff" stroke-width="1.4" transform="rotate(-18 ${x} ${y - 3})"/><text x="${x}" y="${y}" font-size="8" fill="#fff" text-anchor="middle" font-family="JoseonBoldGothic,sans-serif">${esc(ch)}</text></g>`; }
-const VOID_DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="vInk" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="5"/><feDisplacementMap in="SourceGraphic" scale="38"/></filter><filter id="vR"><feColorMatrix values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter><filter id="vC"><feColorMatrix values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter></svg>';
+const VOID_DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="vInk" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="5"/><feDisplacementMap in="SourceGraphic" scale="38"/></filter><filter id="vR"><feColorMatrix values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter><filter id="vC"><feColorMatrix values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter><filter id="vWob" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".008 .014" numOctaves="2" seed="4"><animate attributeName="baseFrequency" dur="6s" values=".008 .014;.014 .008;.006 .018;.008 .014" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="26"><animate attributeName="scale" dur="2.4s" values="18;34;22;30;18" repeatCount="indefinite"/></feDisplacementMap></filter></svg>';
 function voidBox(svg, lv, extra = '') { // lv: 0 평소, 2 피, 3 아찔, 4 더 아찔, 5 굳음
   const ghost = lv >= 3 ? svg.replace('<svg class="corr"', '<svg class="corr vg r"') + svg.replace('<svg class="corr"', '<svg class="corr vg c"') : '';
   return `${VOID_DEFS}<div class="vworld">${svg}${ghost}</div>`;
@@ -716,16 +716,15 @@ function renderVoid(p) {
   if (!v.rescue) {
     // 삼켜지는 사람
     const d = v.bk == null ? 99 : v.s - v.bk;
-    if (v.caught) { lv = 5; blood = 0.8; ink = v.faint ? 0.85 : 0.62; crk = 1; }
+    if (v.caught) { lv = 5; blood = 0.8; ink = v.faint ? 0.85 : 0.62; crk = 1; if (v.mad && !v.faint) { blood = 0.9; ink = 0.7; } }
     else if (d <= 1) { lv = 4; blood = 0.72; crk = 0.8; } else if (d <= 3) { lv = 3; blood = 0.55; crk = 0.6; } else if (d <= 4) { lv = 2; blood = 0.35; crk = 0.4; } else if (v.bk != null) crk = 0.2;
-    keys.floor = v.caught ? hk('rv', stuck) : tap(go);
+    keys.floor = v.caught ? '' : tap(go);
     svg = corridorSvg({ kind: 'door', th: S.room?.th, me: [Math.min(VX(v.s), 140), W / 2], fade: 0, fogFrom: 110, fogOp: 0.95, pit: null, av: { src: U.av?.[U.pid], ch: nm(U.pid)[0] }, keys });
     if (v.bk != null && !v.caught) svg = svg.replace('</svg>', blackBehind(VX(v.bk)) + '</svg>');
-    if (v.caught && v.mad && !v.faint) { // 다가온 상대는 붉은 것으로 보인다
-      extra = '<div class="vfoe"></div>';
-      acts = [{ label: '공격한다', a: { t: 'voidAtk' }, warn: true }, { label: '도망간다', a: { t: 'voidFlee' } }];
-      cap = '붉은 것이 다가왔다. 나를 찾고 있다.';
-    } else cap = v.faint ? '아무것도 느껴지지 않는다.' : v.caught ? '검은색이 전부 번졌다. 움직일 수 없다.' : v.bk == null ? (v.s < 6 ? '하얗다. 뒤를 보면 부서진 문이 아직 보인다.' : '하얗다.') : ['', '', '눈앞이 젖어 든다. 붉은 것이 번진다.', '시야 가장자리가 검게 물든다. 땅이 기운다.', '뒤가 어둡다. 걸을수록 더 가까워진다.'][Math.min(4, Math.max(2, 6 - d))] || '뒤가 어둡다. 걸을수록 더 가까워진다.';
+    if (v.caught && v.mad && !v.faint) { // 날뛴다: 붉은 것이 팍 번지고, 기름막 같은 빛이 일렁이며 화면이 녹아내린다
+      lv = 6; extra = '<div class="vred"></div><div class="voil"></div>';
+      acts = [{ label: '공격한다', a: { t: 'voidAtk' } }, { label: '도망간다', a: { t: 'voidFlee' } }];
+    } else cap = v.faint ? '아무것도 느껴지지 않는다.' : '';
   } else {
     // 구하러 간 사람
     const zone = ov ? Math.max(1, ov.s - 3) : 99, inB = v.s >= zone;
@@ -735,11 +734,14 @@ function renderVoid(p) {
     if (ov && !inB) svg = svg.replace('</svg>', blackAhead(VX(zone)) + '</svg>');
     if (ov && !p.carrying) svg = svg.replace('</svg>', fallenSvg(ov.s, nm(q)[0]) + '</svg>');
     const at = ov && v.s >= ov.s;
-    if (at && !ov.faint) acts = [{ label: `${E.josa(nm(q), '을')} 제압한다`, a: { t: 'voidAtk' }, warn: true }];
+    if (at && !ov.faint) acts = [{ label: `${E.josa(nm(q), '을')} 제압한다`, a: { t: 'voidAtk' } }];
     if (at && ov.faint && !p.carrying) acts = [{ label: `${E.josa(nm(q), '을')} 업는다`, a: { t: 'voidCarry' } }];
-    cap = p.carrying ? `${E.josa(nm(q), '을')} 업었다. 문 쪽으로 돌아간다.` : !ov ? '하얗다. 아무도 없다.' : at ? (ov.faint ? `${E.josa(nm(q), '이')} 쓰러져 있다. 숨은 쉰다.` : `${E.josa(nm(q), '이')} 날뛴다. 나를 알아보지 못한다.`) : inB ? '검은 곳으로 들어왔다. 머리가 울린다.' : `하얗다. 앞쪽이 검다. ${E.josa(nm(q), '은')} 저 안에 있다.`;
+    const hit = at && ov.atkAt && U.net.now() - ov.atkAt < 6000;
+    cap = at && ov.faint && !p.carrying ? `${E.josa(nm(q), '이')} 쓰러져 있다.` : hit ? `${E.josa(nm(q), '이')} 공격한다.` : '';
+    if (hit && !ov.faint) setTimeout(() => { if (U.S?.phase === 'play') renderView(); }, 6100 - (U.net.now() - ov.atkAt));
   }
-  return `<div class="corrBox dark vlv${lv}" data-blood="${blood}" data-ink="${ink}" data-crk="${crk}">${voidBox(svg, lv)}<canvas class="st-blood" width="${SW}" height="${SH}"></canvas><canvas class="st-ink" width="${SW}" height="${SH}"></canvas>${extra}<i class="tvband"></i><div class="vstuck" id="vStuck">몸이 움직이지 않는다.</div>${cap ? `<div class="ccap dk">${esc(cap)}${voidActs(acts)}</div>` : ''}</div>`;
+  const panel = cap || acts.length ? `<div class="ccap dk${cap ? '' : ' only'}">${cap ? esc(cap) : ''}${voidActs(acts)}</div>` : '';
+  return `<div class="corrBox dark vlv${lv}" data-blood="${blood}" data-ink="${ink}" data-crk="${crk}"><div class="vwob">${voidBox(svg, lv)}<canvas class="st-blood" width="${SW}" height="${SH}"></canvas><canvas class="st-ink" width="${SW}" height="${SH}"></canvas></div>${extra}<i class="tvband"></i>${panel}</div>`;
 }
 function renderView() {
   resetH('rv');
