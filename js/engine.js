@@ -146,6 +146,7 @@ function addMp(G, p, v, key) {
   const before = p.mp;
   p.mp = clamp(Math.round(p.mp + v), 0, p.mpMax);
   if (p.void && p.void.caught && !p.void.mad && p.mp < 1) { p.mp = 1; return p.mp - before; }
+  if (p.away === 'window' && p.mp < 1) { p.mp = 1; return p.mp - before; } // 창밖에서는 무너지지 않는다(날뛸 상대도 없고 움직일 수 없게 되면 갇힌다)
   if (p.mp <= 0 && before > 0 && p.alive) {
     if (!p.did.mindRoll) {
       p.did.mindRoll = 1;
@@ -836,7 +837,7 @@ function itemView_(S, pid, iid) {
   if (it.k === 'cards' && active(o2) && !o2.sleep && !o2.broken && !o2.bound) v.acts.push(A(`${josa(qn, '과')} 카드 게임`, { t: 'cards' }, 4));
   if (it.k === 'sedative') { if (partnerUsable) v.acts.push(A(`${qn}에게 놓는다`, { t: 'usePartner', iid, verb: 'sedate' }, 0.5, { warn: true })); v.acts.push(A('스스로 맞고 잠든다', { t: 'pill', iid }, 0.5)); }
   if (it.k === 'phone') v.acts.push(A('화면 켜기', { t: 'phone' }, 1));
-  if (['kit', 'towel', 'bandage'].includes(it.k)) v.acts.push(A('나에게 쓰기', { t: 'med', iid, tgt: 'self' }, 2, { disabled: (it.k !== 'kit' && !p.bleed) ? '피가 나고 있지 않습니다' : null }));
+  if (['kit', 'towel', 'bandage'].includes(it.k)) v.acts.push(A('나에게 쓰기', { t: 'med', iid, tgt: 'self' }, 2, { disabled: (it.k !== 'kit' && !p.bleed && !S.w.useSet.includes(iid)) ? '피가 나고 있지 않습니다' : null })); // 물건 사용 방의 테이블 붕대는 피가 안 나도 감을 수 있다
   if (k.t === 'gun' && !it.broken) {
     const ammo = hasK(S, p, (kk, ii) => ii.k === 'ammo' && ii.for === it.k);
     if (ammo && it.ammo <= 0) v.acts.push(A('장전하기', { t: 'load', iid }, 1));
@@ -1349,6 +1350,7 @@ function runEvent(G, ev) {
 const VOID_DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 function awayAct(G, pid, a) {
   const S = G.S, p = S.p[pid];
+  if (p.broken && p.away === 'window') { p.broken = false; p.calmed = false; p.mp = Math.max(1, p.mp); } // 예전 판에서 창밖에서 무너진 채 멈춘 사람 풀어 주기
   if (p.broken) return (G.err = '움직일 수 없다.');
   if (p.away === 'window') {
     if (a.t === 'walkOn') {
@@ -1689,7 +1691,8 @@ function pill(G, pid, a) {
 function med(G, pid, a) {
   const S = G.S, p = S.p[pid], it = S.it[a.iid];
   const tq = a.tgt === 'self' ? pid : other(pid), t = S.p[tq];
-  applyMed(G, pid, tq, a.iid);
+  if (S.w.useSet.includes(a.iid)) S.w.used[a.iid] = tq;
+  applyMed(G, pid, tq, a.iid); checkCond(G);
   return spend(G, 2);
 }
 function applyMed(G, by, tq, iid) {
@@ -1702,8 +1705,10 @@ function applyMed(G, by, tq, iid) {
     else { addHp(t, Math.round((it.heal || 35) / 2)); t.bleed = Math.max(t.inner ? 1 : 0, (t.bleed || 0) - 1); G.log(`${who} 치료하려 했지만 손이 떨렸다. 반쯤만 막았다.`); }
     S.w.f.kitUsed = 1; removeItem(S, p, iid);
   } else {
+    const had = (t.bleed || 0) > 0;
     t.bleed = t.inner ? t.bleed : Math.floor((t.bleed || 0) / 2);
-    G.log(`${who} ${it.k === 'towel' ? '수건으로' : '붕대로'} 눌러 지혈했다.`);
+    if (had) G.log(`${who} ${it.k === 'towel' ? '수건으로' : '붕대로'} 눌러 지혈했다.`);
+    else G.log(`${josa(p.name, '이')} ${by === tq ? '자기' : t.name + '의'} 팔에 ${it.k === 'towel' ? '수건을 둘렀다' : '붕대를 감았다'}.`); // 피가 안 나는데 쓴 경우
     removeItem(S, p, iid);
   }
   markUsed(G, iid, tq);
@@ -1836,7 +1841,7 @@ function randPart(t) { const ks = PART_KEYS.filter((k) => !t.cut[k] && k !== 'he
 function applyHelp(G, from, to, iid) {
   const S = G.S, f = S.p[from], t = S.p[to], it = S.it[iid]; if (!it) return;
   const k = K[it.k];
-  if (['kit', 'towel', 'bandage'].includes(it.k)) { applyMed(G, from, to, iid); return spend(G, 1); }
+  if (['kit', 'towel', 'bandage'].includes(it.k)) { if (S.w.useSet.includes(iid)) S.w.used[iid] = to; applyMed(G, from, to, iid); checkCond(G); return spend(G, 1); }
   if (it.k === 'blanket') { G.log(`${josa(f.name, '이')} ${t.name}에게 담요를 덮어줬다.`); addMp(G, t, 5, 'blanketed'); removeFromInv(f, iid); if (t.inv.length < INV_MAX) t.inv.push(iid); else S.w.floor.push(iid); return spend(G, 1); }
   if (it.k === 'vitamin') { G.log(`${josa(f.name, '이')} ${t.name}에게 비타민을 건넸다.`); it.uses = (it.uses ?? 5) - 1; if (once(t, 'vitamin')) addHp(t, 5); if (it.uses <= 0) removeItem(S, f, iid); return spend(G, 0.5); }
   if (['food', 'raw', 'drink', 'candy'].includes(k.t) || it.k === 'candy' || it.k === 'meat' || it.k === 'pain') {

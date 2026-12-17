@@ -96,6 +96,7 @@ class LocalNet {
   watchTyping(code, cb) { const st = {}; const h = (e) => { const m = e.data; if (m && m.code === code && m.typing) { if (m.on) st[m.typing] = m.ts; else delete st[m.typing]; cb({ ...st }); } }; this.bc.addEventListener('message', h); return () => this.bc.removeEventListener('message', h); }
 }
 
+function safe(o) { return JSON.parse(JSON.stringify(o, (k, v) => (v === undefined ? null : (typeof v === 'number' && !isFinite(v)) ? 0 : v))); }
 function clean(o) { return JSON.parse(JSON.stringify(o, (k, v) => (v === undefined ? null : v))); }
 
 // ── 공개 API ─────────────────────────────────────────────────────────
@@ -140,11 +141,13 @@ export class Net {
     return { code, pid, cid };
   }
 
-  act(code, pid, action) {
-    return this.impl.tx(code, (S) => {
-      const { S: S2, logs, err } = reduce(S, pid, action, this.now());
-      return { S: S2, logs, err };
-    });
+  async act(code, pid, action) {
+    try {
+      return await this.impl.tx(code, (S) => {
+        const { S: S2, logs, err } = reduce(S, pid, action, this.now());
+        return { S: safe(S2), logs, err }; // 서버가 받지 않는 값(undefined·NaN)이 섞이면 저장이 통째로 실패하므로 걸러 낸다
+      });
+    } catch (e) { console.error(e); return { committed: false, err: '저장하지 못했습니다: ' + (e && e.message || e) }; }
   }
   chat(code, entry) { return this.impl.pushLog(code, { ...entry, ts: this.now() }); }
   watch(code, onState, onLog) { return this.impl.watch(code, onState, onLog); }
