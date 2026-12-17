@@ -791,11 +791,12 @@ body[data-fx="off"] .corrBox.vq .vshk, body[data-fx="off"] .corrBox.vq .vwob, bo
 body[data-fx="low"] .corrBox .voil, body[data-fx="off"] .corrBox .voil { animation: none !important; }
 #timer .tpause { width: .62em; height: .75em; margin-right: 6px; vertical-align: -.05em; fill: currentColor; opacity: .75; }
 
-/* 과정 RP 켜기·끄기: 흰색 = 꺼짐(바로 판정), 검은색 = 켜짐(무제한 RP) */
-.rpBox { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
-.rpRow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.rpT { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 14px; background: #f2f3f4; color: #1c1e21; box-shadow: -2px -2px 5px rgb(255 255 255 / .6), 2px 3px 7px rgb(28 32 38 / .18); transition: background .15s, color .15s, box-shadow .15s; }
-.rpT b { grid-row: 1 / 3; font-family: var(--fh); font-weight: normal; font-size: 26px; line-height: 1; -webkit-text-stroke: 0; }
-.rpT span { font-family: var(--fh); font-size: 14px; -webkit-text-stroke: 0; }
-.rpT small { font-size: 11.5px; opacity: .65; }
-.rpT.on { background: #16181b; color: #eef0f2; box-shadow: inset 2px 2px 6px rgb(0 0 0 / .5); }
+/* 과정 RP 켜기·끄기: 가로로 긴 줄에 토글 스위치. 흰색 = 꺼짐(바로 판정), 검은색 = 켜짐(무제한 RP) */
+.rpBox { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.rpLine { display: flex; align-items: center; justify-content: space-between; padding: 10px 4px 2px; }
+.rpLine b { font-family: var(--fh); font-weight: normal; font-size: 22px; line-height: 1; -webkit-text-stroke: 0; }
+.rpSw { position: relative; width: 56px; height: 32px; flex: none; border-radius: 16px; padding: 0; background: #f4f5f6; box-shadow: inset 1px 1px 3px rgb(28 32 38 / .25), inset -1px -1px 2px rgb(255 255 255 / .8); transition: background .2s; }
+.rpSw i { position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #c9cbce; box-shadow: 0 1px 3px rgb(0 0 0 / .25); transition: transform .2s cubic-bezier(.3, .9, .4, 1), background .2s; }
+.rpSw.on { background: #16181b; }
+.rpSw.on i { transform: translateX(24px); background: #f4f5f6; }
+.rpDesc { padding: 0 4px 6px; }

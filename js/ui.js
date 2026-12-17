@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217111505';
-import * as E from './engine.js?v=20261217111505';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217111505';
-import * as MUS from './music.js?v=20261217111505';
-import { buildEndings } from './endings.js?v=20261217111505';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217111505';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217111505';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217111505';
-import * as SND from './sound.js?v=20261217111505';
+import { Net } from './net.js?v=20261217112027';
+import * as E from './engine.js?v=20261217112027';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217112027';
+import * as MUS from './music.js?v=20261217112027';
+import { buildEndings } from './endings.js?v=20261217112027';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217112027';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217112027';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217112027';
+import * as SND from './sound.js?v=20261217112027';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -212,7 +212,8 @@ async function share(t) { if (navigator.share) { try { await navigator.share({ t
 
 // ── 프로필 ──
 function rpNow() { if (U.draft.rp) return U.draft.rp; try { const v = JSON.parse(localStorage.getItem('dr.rp') || 'null'); if (v) return (U.draft.rp = { r: !!v.r, g: !!v.g }); } catch {} return (U.draft.rp = { r: false, g: false }); }
-function setRp(k) { const v = rpNow(); v[k] = !v[k]; try { localStorage.setItem('dr.rp', JSON.stringify(v)); } catch {} document.querySelectorAll('.rpT').forEach((b, i) => { const kk = i ? 'g' : 'r'; b.classList.toggle('on', v[kk]); b.querySelector('small').textContent = v[kk] ? '무제한 RP' : '바로 판정'; }); }
+const rpDesc = (k, on) => (k === 'r' ? (on ? '성관계 장면에서 시간 제한 없이 RP할 수 있습니다.' : '성관계는 바로 판정합니다.') : (on ? '절단·수술 장면에서 시간 제한 없이 RP할 수 있습니다.' : '절단·수술은 바로 판정합니다.'));
+function setRp(k) { const v = rpNow(); v[k] = !v[k]; try { localStorage.setItem('dr.rp', JSON.stringify(v)); } catch {} const sw = document.querySelector(`.rpSw[data-rp="${k}"]`); if (sw) { sw.classList.toggle('on', v[k]); sw.setAttribute('aria-checked', v[k]); } const d = document.querySelector(`.rpDesc[data-rpd="${k}"]`); if (d) d.textContent = rpDesc(k, v[k]); }
 function wantNow() { if (RATINGS.includes(+U.draft.want)) return +U.draft.want; try { const w = +localStorage.getItem('dr.want'); if (RATINGS.includes(w)) return w; } catch {} return 19; }
 // 수위 설명 + (15·19) 한 명이 반드시 죽는 방 주의
 const rateHtml = (r) => esc(RATING_INFO[r].txt) + (RATING_INFO[r].must ? `<b class="rateMust">${esc(RATING_INFO[r].must)}</b>` : '');
@@ -258,8 +259,8 @@ function renderProfile() {
         <div class="small muted">두 사람이 고른 것 중 더 낮은 쪽으로 정해집니다. 누가 무엇을 골랐는지는 서로 보이지 않습니다.</div>
         <details class="warnBox"><summary>모든 주의 요소</summary><div id="rateWarn">${esc(ratingWarns(wantNow()).join(' · '))}</div></details>
         <div class="rpBox"><div class="small">오랜 시간이 걸리는 행위의 경우 바로 판정하지 않고 RP할 시간을 추가할지를 선택할 수 있습니다.</div>
-          <div class="rpRow">${[['r', 'R', '관계'], ['g', 'G', '상해']].map(([k, L, n]) => `<button type="button" class="rpT${rpNow()[k] ? ' on' : ''}" data-k="${hk('main', () => setRp(k))}"><b>${L}</b><span>${n}</span><small>${rpNow()[k] ? '무제한 RP' : '바로 판정'}</small></button>`).join('')}</div>
-          <div class="small muted">R은 성관계, G는 절단·수술입니다. 한 사람이라도 끄면 바로 판정합니다.</div></div></div>
+          ${[['r', 'R'], ['g', 'G']].map(([k, L]) => `<div class="rpLine"><b>${L}</b><button type="button" role="switch" aria-checked="${rpNow()[k]}" class="rpSw${rpNow()[k] ? ' on' : ''}" data-rp="${k}" data-k="${hk('main', () => setRp(k))}"><i></i></button></div><div class="small muted rpDesc" data-rpd="${k}">${rpDesc(k, rpNow()[k])}</div>`).join('')}
+          <div class="small muted">한 사람이라도 끄면 바로 판정합니다.</div></div></div>
       <div class="card" id="statBox"></div>
       <button class="btn pri" data-k="${hk('main', submitProfile)}">이 캐릭터로 시작</button>
     </div>`;
