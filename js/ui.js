@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217091008';
-import * as E from './engine.js?v=20261217091008';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217091008';
-import * as MUS from './music.js?v=20261217091008';
-import { buildEndings } from './endings.js?v=20261217091008';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217091008';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217091008';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217091008';
-import * as SND from './sound.js?v=20261217091008';
+import { Net } from './net.js?v=20261217091522';
+import * as E from './engine.js?v=20261217091522';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217091522';
+import * as MUS from './music.js?v=20261217091522';
+import { buildEndings } from './endings.js?v=20261217091522';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217091522';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217091522';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217091522';
+import * as SND from './sound.js?v=20261217091522';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -712,7 +712,7 @@ function renderVoid(p) {
   const tap = (fn) => hk('rv', (el, e) => { const svg = el.closest('svg'); if (!svg || !e) return; const d = corrDelta(svg, e); if (Math.abs(d.fwd) > 4) fn(d.fwd > 0 ? 'fwd' : 'back'); });
   const go = (dir) => { if (U.walking) return; U.walking = 1; U.net.act(U.code, U.pid, { t: 'voidMove', dir }).then(errT).finally(() => { U.walking = 0; }); };
   const stuck = () => { const s = $('#vStuck'); if (s) { s.classList.remove('on'); void s.offsetWidth; s.classList.add('on'); } };
-  let lv = 0, blood = 0, ink = 0, red = 0, crk = 0, svg = '', cap = '', acts = [], extra = '';
+  let lv = 0, blood = 0, ink = 0, red = 0, wq = 0, crk = 0, svg = '', cap = '', acts = [], extra = '';
   const keys = { floor: '', pit: '', door: hk('rv', () => go('back')) };
   if (!v.rescue) {
     // 삼켜지는 사람
@@ -720,7 +720,7 @@ function renderVoid(p) {
     if (v.caught) {
       lv = 5; blood = 0.5; ink = v.faint ? 0.85 : 0.62; crk = 1;
       const dd = ov && ov.rescue ? v.s - ov.s : 99; // 구하러 온 사람과의 거리
-      if (v.mad && !v.faint) { red = 0.92; ink = 0.7; } else if (!v.faint && dd <= 4) red = 0.3 + (4 - dd) * 0.15;
+      if (v.mad && !v.faint) { red = 0.92; ink = 0.7; wq = 1; } else if (!v.faint && dd <= 4) { red = 0.3 + (4 - dd) * 0.15; wq = (5 - dd) / 6; }
     }
     else if (d <= 1) { lv = 4; blood = 0.72; crk = 0.8; } else if (d <= 3) { lv = 3; blood = 0.55; crk = 0.6; } else if (d <= 4) { lv = 2; blood = 0.35; crk = 0.4; } else if (v.bk != null) crk = 0.2;
     keys.floor = v.caught ? '' : tap(go);
@@ -746,7 +746,7 @@ function renderVoid(p) {
     if (hit && !ov.faint) setTimeout(() => { if (U.S?.phase === 'play') renderView(); }, 6100 - (U.net.now() - ov.atkAt));
   }
   const panel = cap || acts.length ? `<div class="ccap dk${cap ? '' : ' only'}">${cap ? esc(cap) : ''}${voidActs(acts)}</div>` : '';
-  return `<div class="corrBox dark vlv${lv}" data-blood="${blood}" data-ink="${ink}" data-red="${red}" data-crk="${crk}"><div class="vwob">${voidBox(svg, lv)}<canvas class="st-blood" width="${SW}" height="${SH}"></canvas><canvas class="st-ink" width="${SW}" height="${SH}"></canvas><canvas class="st-red" width="${SW}" height="${SH}"></canvas></div>${extra}<i class="tvband"></i>${panel}</div>`;
+  return `<div class="corrBox dark vlv${lv}${wq ? ' vq' : ''}" style="--wq:${wq.toFixed(2)}" data-blood="${blood}" data-ink="${ink}" data-red="${red}" data-crk="${crk}"><div class="vshk"><div class="vwob">${voidBox(svg, lv)}<canvas class="st-blood" width="${SW}" height="${SH}"></canvas><canvas class="st-ink" width="${SW}" height="${SH}"></canvas><canvas class="st-red" width="${SW}" height="${SH}"></canvas></div>${extra}<i class="tvband"></i></div>${panel}</div>`;
 }
 function renderView() {
   resetH('rv');

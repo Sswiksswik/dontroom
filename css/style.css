@@ -750,8 +750,6 @@ body[data-fx="off"] .corrBox .vworld { animation: none !important; } body[data-f
 
 /* 날뛸 때: 붉은 것이 팍 번지고(한 번 터진 뒤 맥박처럼), 검은 바탕 위에 기름막 같은 무지갯빛이 일렁이고, 화면이 녹아내리듯 출렁인다 */
 .corrBox .vwob { position: absolute; inset: 0; }
-.corrBox.vlv6 .vwob { animation: vmelt 2.6s ease-in-out infinite; }
-.corrBox.vlv6 canvas.st-red { animation: vmelt2 3.4s ease-in-out infinite; }
 @keyframes vmelt { 0%, 100% { transform: skew(0deg, 0deg) scale(1.06) } 20% { transform: skew(3deg, -1.5deg) scale(1.1, 1.03) } 45% { transform: skew(-2deg, 2deg) scale(1.04, 1.12) } 70% { transform: skew(2.5deg, 1deg) scale(1.12, 1.05) } }
 @keyframes vmelt2 { 0%, 100% { transform: scale(1) translate(0, 0) } 30% { transform: scale(1.08, .96) translate(2%, -1%) } 60% { transform: scale(.95, 1.07) translate(-2%, 1%) } }
 .corrBox.vlv6 .vworld { animation: vvert 3s ease-in-out infinite; }
@@ -769,3 +767,23 @@ body[data-fx="off"] .corrBox .vworld { animation: none !important; } body[data-f
 .corrBox .ccap.only .vbtn .ag { margin: 0 -14px; }
 body[data-fx="low"] .corrBox.vlv6 .vwob, body[data-fx="low"] .corrBox.vlv6 canvas.st-red { animation: none; } body[data-fx="low"] .corrBox .voil { animation: none; } body[data-fx="low"] .corrBox .vred { animation: none; }
 body[data-fx="off"] .corrBox .voil, body[data-fx="off"] .corrBox .vred { display: none; } body[data-fx="off"] .corrBox.vlv6 .vwob, body[data-fx="off"] .corrBox.vlv6 canvas.st-red { animation: none; }
+
+/* 다가올수록 화면 전체가 크게 일렁이고 흔들린다 (--wq: 0~1) */
+.corrBox .vshk { position: absolute; inset: 0; }
+.corrBox.vq .vshk { inset: -8%; animation: vshake calc(.5s - var(--wq) * .38s) steps(2) infinite; }
+.corrBox.vq .vwob { animation: vmeltQ calc(3.4s - var(--wq) * 1.6s) ease-in-out infinite; }
+.corrBox.vq canvas.st-red { animation: vmelt2 calc(4s - var(--wq) * 1.8s) ease-in-out infinite; }
+@keyframes vshake { 0% { transform: translate(calc(var(--wq) * 5px), calc(var(--wq) * -3px)) rotate(calc(var(--wq) * .6deg)) } 50% { transform: translate(calc(var(--wq) * -6px), calc(var(--wq) * 4px)) rotate(calc(var(--wq) * -.7deg)) } 100% { transform: translate(calc(var(--wq) * 3px), calc(var(--wq) * 5px)) rotate(calc(var(--wq) * .3deg)) } }
+@keyframes vmeltQ {
+  0%, 100% { transform: skew(0deg, 0deg) rotate(0deg) scale(calc(1 + var(--wq) * .05)); filter: blur(0) }
+  20% { transform: skew(calc(var(--wq) * 7deg), calc(var(--wq) * -3deg)) rotate(calc(var(--wq) * 3deg)) scale(calc(1 + var(--wq) * .14), calc(1 + var(--wq) * .04)); filter: blur(calc(var(--wq) * 1.2px)) }
+  45% { transform: skew(calc(var(--wq) * -5deg), calc(var(--wq) * 4deg)) rotate(calc(var(--wq) * -4deg)) scale(calc(1 + var(--wq) * .04), calc(1 + var(--wq) * .16)); filter: blur(calc(var(--wq) * 2.4px)) }
+  70% { transform: skew(calc(var(--wq) * 6deg), calc(var(--wq) * 2deg)) rotate(calc(var(--wq) * 2deg)) scale(calc(1 + var(--wq) * .16), calc(1 + var(--wq) * .06)); filter: blur(calc(var(--wq) * .8px)) }
+}
+@keyframes vmelt2 { 0%, 100% { transform: scale(1) translate(0, 0) } 30% { transform: scale(calc(1 + var(--wq) * .1), calc(1 - var(--wq) * .05)) translate(calc(var(--wq) * 3%), -1%) } 60% { transform: scale(calc(1 - var(--wq) * .05), calc(1 + var(--wq) * .1)) translate(calc(var(--wq) * -3%), 1%) } }
+/* 기름막은 돌지 않고 흘러가기만 */
+.corrBox .voil { animation: voilDrift 7s linear infinite, vhue 6s linear infinite !important; }
+@keyframes voilDrift { from { -webkit-mask-position: 0 0; mask-position: 0 0 } to { -webkit-mask-position: 300px 150px; mask-position: 300px 150px } }
+body[data-fx="low"] .corrBox.vq .vshk, body[data-fx="low"] .corrBox.vq .vwob, body[data-fx="low"] .corrBox.vq canvas.st-red { animation: none; }
+body[data-fx="off"] .corrBox.vq .vshk, body[data-fx="off"] .corrBox.vq .vwob, body[data-fx="off"] .corrBox.vq canvas.st-red { animation: none; }
+body[data-fx="low"] .corrBox .voil, body[data-fx="off"] .corrBox .voil { animation: none !important; }
