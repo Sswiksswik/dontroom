@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217091522';
-import * as E from './engine.js?v=20261217091522';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217091522';
-import * as MUS from './music.js?v=20261217091522';
-import { buildEndings } from './endings.js?v=20261217091522';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217091522';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217091522';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217091522';
-import * as SND from './sound.js?v=20261217091522';
+import { Net } from './net.js?v=20261217091834';
+import * as E from './engine.js?v=20261217091834';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217091834';
+import * as MUS from './music.js?v=20261217091834';
+import { buildEndings } from './endings.js?v=20261217091834';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217091834';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217091834';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217091834';
+import * as SND from './sound.js?v=20261217091834';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -718,16 +718,16 @@ function renderVoid(p) {
     // 삼켜지는 사람
     const d = v.bk == null ? 99 : v.s - v.bk;
     if (v.caught) {
-      lv = 5; blood = 0.5; ink = v.faint ? 0.85 : 0.62; crk = 1;
+      lv = 5; ink = v.faint ? 0.85 : 0.62; crk = 1; // 굳은 뒤로는 붉은색 없이 검어진 화면만
       const dd = ov && ov.rescue ? v.s - ov.s : 99; // 구하러 온 사람과의 거리
-      if (v.mad && !v.faint) { red = 0.92; ink = 0.7; wq = 1; } else if (!v.faint && dd <= 4) { red = 0.3 + (4 - dd) * 0.15; wq = (5 - dd) / 6; }
+      if (v.mad && !v.faint) { ink = 0.7; wq = 1; } else if (!v.faint && dd <= 4) wq = (5 - dd) / 6;
     }
     else if (d <= 1) { lv = 4; blood = 0.72; crk = 0.8; } else if (d <= 3) { lv = 3; blood = 0.55; crk = 0.6; } else if (d <= 4) { lv = 2; blood = 0.35; crk = 0.4; } else if (v.bk != null) crk = 0.2;
     keys.floor = v.caught ? '' : tap(go);
     svg = corridorSvg({ kind: 'door', th: S.room?.th, me: [Math.min(VX(v.s), 140), W / 2], fade: 0, fogFrom: 110, fogOp: 0.95, pit: null, av: { src: U.av?.[U.pid], ch: nm(U.pid)[0] }, keys });
     if (v.bk != null && !v.caught) svg = svg.replace('</svg>', blackBehind(VX(v.bk)) + '</svg>');
     if (v.caught && v.mad && !v.faint) { // 날뛴다: 붉은 것이 팍 번지고, 기름막 같은 빛이 일렁이며 화면이 녹아내린다
-      lv = 6; extra = '<div class="vred"></div><div class="voil"></div>';
+      lv = 6;
       acts = [{ label: '공격한다', a: { t: 'voidAtk' } }, { label: '도망간다', a: { t: 'voidFlee' } }];
     } else cap = v.faint ? '아무것도 느껴지지 않는다.' : '';
   } else {
