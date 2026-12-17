@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261217091834';
+} from './data.js?v=20261217092732';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -1124,7 +1124,7 @@ function handle(G, pid, a) {
       else { addMp(G, p, 3, 'photo'); G.priv(pid, `DAY ${it.day}의 ${it.ofName}. 지금보다 조금 덜 지쳐 보인다.`); }
       return spend(G, 1);
     }
-    case 'radio': { const i = (S.w.radioIdx || 0) % RADIO.length; S.w.radioIdx = i + 1; G.priv(pid, '📻 ' + RADIO[i]); addMp(G, p, i % 2 ? -3 : 3, 'radio'); return spend(G, 2); }
+    case 'radio': { const i = (S.w.radioIdx || 0) % RADIO.length; S.w.radioIdx = i + 1; G.priv(pid, '라디오 — ' + RADIO[i]); addMp(G, p, i % 2 ? -3 : 3, 'radio'); return spend(G, 2); }
     case 'cards': {
       if (!active(o2) || o2.sleep || o2.broken || o2.bound) return (G.err = '같이 할 사람이 없다.');
       G.log(`${josa(me, '이')} ${josa(o2.name, '과')} 카드 게임을 했다. ${pick(['한 판은 이기고 한 판은 졌다.', '몇 판째 같은 사람이 이긴다.', '규칙을 서로 다르게 알고 있었다.', '중간에 둘 다 말이 없어졌다.'])}`);
@@ -1417,7 +1417,7 @@ function voidAct(G, pid, a) {
     if (a.t === 'voidAtk') { // 붉은 것을 공격한다
       v.atkAt = G.now;
       const ok = voidDice(G, pid, q, 0, '공격');
-      if (ok) { hurt(G, q, 12, { by: pid, cause: 'killed' }); G.log(`${josa(p.name, '이')} 짐승처럼 달려들었다. ${josa(r.name, '이')} 크게 다쳤다.`, { big: true }); G.fx('hit'); }
+      if (ok) { hurt(G, q, 12, { by: pid, cause: 'killed' }); if (r.void) r.void.s = Math.max(0, r.void.s - 2); G.log(`${josa(p.name, '이')} 짐승처럼 달려들었다. ${josa(r.name, '이')} 크게 다쳐 뒤로 밀려났다.`, { big: true }); G.fx('hit'); }
       else { hurt(G, pid, 6, { by: q, cause: 'killed' }); G.log(`${josa(p.name, '이')} 달려들다 나동그라졌다.`); }
       return spend(G, 1);
     }
@@ -1642,7 +1642,7 @@ function readBook(G, pid, iid) {
   const left = pool.map((_, i) => i).filter((i) => !used.includes(i));
   if (!left.length) { G.priv(pid, `${josa(k.n, '은')} 이미 다 읽었다. 같은 내용이다.`); return spend(G, 1); }
   const i = pick(left); S.w.readUsed[cat] = [...used, i];
-  G.priv(pid, `📖 ${k.n} — ${pool[i]}`);
+  G.priv(pid, `『${k.n}』 — ${pool[i]}`);
   if ((k.mp || 0) > 0) addMp(G, p, k.mp, 'read'); else addMp(G, p, k.mp || 0);
   return spend(G, 3);
 }
@@ -1706,7 +1706,7 @@ function tv(G, pid) {
   const pool = TV[d]; const idx = (p.tvIdx || 0) % pool.length; p.tvIdx = idx + 1;
   const P1 = S.p.p1, P2 = S.p.p2;
   const txt = pool[idx].replace('{A}', P1.name).replace('{Aa}', P1.age).replace('{Ao}', P1.origin).replace('{B}', P2.name).replace('{Ba}', P2.age).replace('{Bo}', P2.origin);
-  G.priv(pid, '📺 ' + txt); G.fx('tv');
+  G.priv(pid, 'TV — ' + txt); G.fx('tv');
   if (once(p, 'tv')) addMp(G, p, -TV_MP[d]);
   if (S.day >= 2 && !p.tvChoice) p.feel = 'tv';
   return spend(G, 2);

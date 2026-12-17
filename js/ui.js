@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217091834';
-import * as E from './engine.js?v=20261217091834';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217091834';
-import * as MUS from './music.js?v=20261217091834';
-import { buildEndings } from './endings.js?v=20261217091834';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217091834';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217091834';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217091834';
-import * as SND from './sound.js?v=20261217091834';
+import { Net } from './net.js?v=20261217092732';
+import * as E from './engine.js?v=20261217092732';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217092732';
+import * as MUS from './music.js?v=20261217092732';
+import { buildEndings } from './endings.js?v=20261217092732';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217092732';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217092732';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217092732';
+import * as SND from './sound.js?v=20261217092732';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -488,7 +488,7 @@ function updateTimer() {
   const gm = E.gameMinute(S, U.net.now()); const len = S.opts.fast ? 60000 : 900000;
   const remMs = Math.max(0, (DAY_MIN - gm) / DAY_MIN * len);
   const m = Math.floor(remMs / 60000), s = Math.floor(remMs / 1000) % 60;
-  el.textContent = `${E.frozen(S) ? '⏸ ' : ''}${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  el.innerHTML = `${E.frozen(S) ? '<small class="tpause">멈춤</small>' : ''}${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 function statusTags(p) {
@@ -741,9 +741,9 @@ function renderVoid(p) {
     const at = ov && v.s >= ov.s;
     if (at && !ov.faint) acts = [{ label: `${E.josa(nm(q), '을')} 제압한다`, a: { t: 'voidAtk' } }];
     if (at && ov.faint && !p.carrying) acts = [{ label: `${E.josa(nm(q), '을')} 업는다`, a: { t: 'voidCarry' } }];
-    const hit = at && ov.atkAt && U.net.now() - ov.atkAt < 6000;
+    const hit = ov && ov.atkAt && U.net.now() - ov.atkAt < 6000;
     cap = at && ov.faint && !p.carrying ? `${E.josa(nm(q), '이')} 쓰러져 있다.` : hit ? `${E.josa(nm(q), '이')} 공격한다.` : '';
-    if (hit && !ov.faint) setTimeout(() => { if (U.S?.phase === 'play') renderView(); }, 6100 - (U.net.now() - ov.atkAt));
+    if (hit && ov && !ov.faint) setTimeout(() => { if (U.S?.phase === 'play') renderView(); }, 6100 - (U.net.now() - ov.atkAt));
   }
   const panel = cap || acts.length ? `<div class="ccap dk${cap ? '' : ' only'}">${cap ? esc(cap) : ''}${voidActs(acts)}</div>` : '';
   return `<div class="corrBox dark vlv${lv}${wq ? ' vq' : ''}" style="--wq:${wq.toFixed(2)}" data-blood="${blood}" data-ink="${ink}" data-red="${red}" data-crk="${crk}"><div class="vshk"><div class="vwob">${voidBox(svg, lv)}<canvas class="st-blood" width="${SW}" height="${SH}"></canvas><canvas class="st-ink" width="${SW}" height="${SH}"></canvas><canvas class="st-red" width="${SW}" height="${SH}"></canvas></div>${extra}<i class="tvband"></i></div>${panel}</div>`;
