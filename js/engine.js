@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261217093151';
+} from './data.js?v=20261217094251';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -551,7 +551,7 @@ export function setupRoom(S, forceType) {
       w.table = shuffle(w.table);
       break;
     }
-    case 'kill': w.gallows = 1; put(S, 'table', 'knife'); put(S, 'table', 'rope'); survival(); break;
+    case 'kill': put(S, 'table', 'knife'); put(S, 'table', 'rope'); survival(); break;
     case 'sex': put(S, 'table', 'condom'); put(S, 'table', 'gel'); put(S, 'table', 'perfume', 1, { uses: 5 }); survival(); break;
     case 'stab': for (const k of shuffle(STAB_BLADES).slice(0, 2)) put(S, 'table', k); survival(); break;
     case 'love': survival(); put(S, 'table', 'candle', 1, { uses: 3 }); break;
@@ -612,7 +612,6 @@ export function zoneObjects(S, pid, z) {
     list.push({ o: 'sofa', n: '소파' }, { o: 'tv', n: '텔레비전' }, { o: 'table', n: '테이블' }, { o: 'window', n: '창문' }, { o: 'shelf', n: '책장' });
     list.push({ o: 'side', n: '협탁' });
     list.push({ o: 'deco', n: w.deco === 'mirror' ? '거울' : '화분' });
-    if (w.gallows) list.push({ o: 'gallows', n: '교수대' });
     if (w.floor.length) list.push({ o: 'floor', n: `바닥 (${w.floor.length})` });
   }
   if (z === 'door') {
