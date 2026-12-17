@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217112027';
-import * as E from './engine.js?v=20261217112027';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217112027';
-import * as MUS from './music.js?v=20261217112027';
-import { buildEndings } from './endings.js?v=20261217112027';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217112027';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217112027';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217112027';
-import * as SND from './sound.js?v=20261217112027';
+import { Net } from './net.js?v=20261217112343';
+import * as E from './engine.js?v=20261217112343';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217112343';
+import * as MUS from './music.js?v=20261217112343';
+import { buildEndings } from './endings.js?v=20261217112343';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217112343';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217112343';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217112343';
+import * as SND from './sound.js?v=20261217112343';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -258,7 +258,7 @@ function renderProfile() {
         <div class="rateTxt" id="rateTxt">${rateHtml(wantNow())}</div>
         <div class="small muted">두 사람이 고른 것 중 더 낮은 쪽으로 정해집니다. 누가 무엇을 골랐는지는 서로 보이지 않습니다.</div>
         <details class="warnBox"><summary>모든 주의 요소</summary><div id="rateWarn">${esc(ratingWarns(wantNow()).join(' · '))}</div></details>
-        <div class="rpBox"><div class="small">오랜 시간이 걸리는 행위의 경우 바로 판정하지 않고 RP할 시간을 추가할지를 선택할 수 있습니다.</div>
+        <div class="rpBox"><div class="small">오랜 시간이 걸리는 행위의 경우 RP할 시간의 유무를 선택 가능합니다.</div>
           ${[['r', 'R'], ['g', 'G']].map(([k, L]) => `<div class="rpLine"><b>${L}</b><button type="button" role="switch" aria-checked="${rpNow()[k]}" class="rpSw${rpNow()[k] ? ' on' : ''}" data-rp="${k}" data-k="${hk('main', () => setRp(k))}"><i></i></button></div><div class="small muted rpDesc" data-rpd="${k}">${rpDesc(k, rpNow()[k])}</div>`).join('')}
           <div class="small muted">한 사람이라도 끄면 바로 판정합니다.</div></div></div>
       <div class="card" id="statBox"></div>
