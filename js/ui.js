@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217161607';
-import * as E from './engine.js?v=20261217161607';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217161607';
-import * as MUS from './music.js?v=20261217161607';
-import { buildEndings } from './endings.js?v=20261217161607';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217161607';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217161607';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217161607';
-import * as SND from './sound.js?v=20261217161607';
+import { Net } from './net.js?v=20261217165039';
+import * as E from './engine.js?v=20261217165039';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217165039';
+import * as MUS from './music.js?v=20261217165039';
+import { buildEndings } from './endings.js?v=20261217165039';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217165039';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217165039';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217165039';
+import * as SND from './sound.js?v=20261217165039';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -578,10 +578,10 @@ function notices() {
   if (!p.alive) out.push(`<div class="notice warn">당신은 죽었습니다. 대화는 1분에 한 번, 30자까지 남길 수 있습니다. 말은 끊겨서 띄엄띄엄 들립니다.</div>`);
   else if (p.out) out.push(`<div class="notice">당신은 방을 나왔다. ${p.out.via === 'window' ? '하얀 공간을 걷고 있습니다.' : ''} 남은 사람을 지켜볼 수 있습니다.</div>`);
   else if (S.w.f.refused && S.w.f.refused.by === E.other(U.pid) && S.w.f.refused.day === S.day && E.active(pt()) && !pt().sleep && !S.scene && !E.heldBy(S, p)) {
-    const fa = { label: '억지로 한다', a: { t: 'phys', kind: 'force' }, warn: '신체 대항. 지면 내가 제압당합니다' };
+    const fa = { label: '억지로 한다', a: { t: 'phys', kind: 'force' }, warn: true };
     out.push(`<div class="notice">${esc(E.josa(nm(E.other(U.pid)), '이'))} 거절했다. <button class="mini warn" data-k="${hk('rv', () => doAct(fa))}">억지로 한다</button></div>`);
   }
-  else if (E.heldBy(S, p)) out.push(`<div class="notice warn">붙잡혀 있다. ${esc(E.josa(nm(p.subdued.by), '이'))} 놓아줄 때까지 움직일 수 없다. 대화는 할 수 있다. ${p.subdued.tried ? '<span class="muted">(뿌리치기 실패)</span>' : `<button class="mini warn" data-k="${hk('rv', () => doAct({ label: '뿌리친다', a: { t: 'shakeOff' }, warn: '한 번만 시도할 수 있습니다. 신체 대항, 실패하면 체력이 깎입니다' }))}">뿌리친다</button>`}</div>`);
+  else if (E.heldBy(S, p)) out.push(`<div class="notice warn">붙잡혀 있다. ${esc(E.josa(nm(p.subdued.by), '이'))} 놓아줄 때까지 움직일 수 없다. 대화는 할 수 있다. ${p.subdued.tried ? '<span class="muted">(뿌리치기 실패)</span>' : `<button class="mini warn" data-k="${hk('rv', () => doAct({ label: '뿌리친다', a: { t: 'shakeOff' }, warn: true }))}">뿌리친다</button>`}</div>`);
   else {
     if (p.broken) out.push(`<div class="notice warn">정신이 무너졌습니다. 더 이상 행동을 고를 수 없습니다. 대화만 할 수 있습니다.</div>`);
     if (p.sleep) {
@@ -1079,7 +1079,7 @@ function setupRp() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { U.unread = 0; document.title = '0못방'; } });
   inp.addEventListener('focus', () => setTimeout(scrollRp, 250));
   inp.addEventListener('blur', () => setTimeout(() => document.body.classList.remove('kb'), 150));
-  $('#lieBtn').addEventListener('click', () => { U.confirm = { a: { label: '방금 한 말은 거짓말이었다', warn: '몸이 크게 다칩니다' }, fn: () => U.net.act(U.code, U.pid, { t: 'lie' }).then(errT) }; renderModal(); });
+  $('#lieBtn').addEventListener('click', () => { U.confirm = { a: { label: '방금 한 말은 거짓말이었다', warn: true }, fn: () => U.net.act(U.code, U.pid, { t: 'lie' }).then(errT) }; renderModal(); });
   const vv = window.visualViewport;
   const base = { h: window.innerHeight };
   const fit = () => {
