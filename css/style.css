@@ -787,4 +787,4 @@ body[data-fx="off"] .corrBox .voil, body[data-fx="off"] .corrBox .vred { display
 body[data-fx="low"] .corrBox.vq .vshk, body[data-fx="low"] .corrBox.vq .vwob, body[data-fx="low"] .corrBox.vq canvas.st-red { animation: none; }
 body[data-fx="off"] .corrBox.vq .vshk, body[data-fx="off"] .corrBox.vq .vwob, body[data-fx="off"] .corrBox.vq canvas.st-red { animation: none; }
 body[data-fx="low"] .corrBox .voil, body[data-fx="off"] .corrBox .voil { animation: none !important; }
-#timer .tpause { font-size: .72em; margin-right: 5px; opacity: .7; font-family: var(--fh); letter-spacing: 0; }
+#timer .tpause { width: .62em; height: .75em; margin-right: 6px; vertical-align: -.05em; fill: currentColor; opacity: .75; }

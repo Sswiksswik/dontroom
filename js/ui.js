@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217092732';
-import * as E from './engine.js?v=20261217092732';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217092732';
-import * as MUS from './music.js?v=20261217092732';
-import { buildEndings } from './endings.js?v=20261217092732';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217092732';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217092732';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217092732';
-import * as SND from './sound.js?v=20261217092732';
+import { Net } from './net.js?v=20261217092927';
+import * as E from './engine.js?v=20261217092927';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217092927';
+import * as MUS from './music.js?v=20261217092927';
+import { buildEndings } from './endings.js?v=20261217092927';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217092927';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217092927';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217092927';
+import * as SND from './sound.js?v=20261217092927';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -488,7 +488,7 @@ function updateTimer() {
   const gm = E.gameMinute(S, U.net.now()); const len = S.opts.fast ? 60000 : 900000;
   const remMs = Math.max(0, (DAY_MIN - gm) / DAY_MIN * len);
   const m = Math.floor(remMs / 60000), s = Math.floor(remMs / 1000) % 60;
-  el.innerHTML = `${E.frozen(S) ? '<small class="tpause">멈춤</small>' : ''}${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  el.innerHTML = `${E.frozen(S) ? '<svg class="tpause" viewBox="0 0 10 12" aria-label="멈춤"><rect x="1" y="1" width="2.4" height="10" rx="1.2"/><rect x="6.6" y="1" width="2.4" height="10" rx="1.2"/></svg>' : ''}${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 function statusTags(p) {
