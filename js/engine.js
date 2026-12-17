@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261217121401';
+} from './data.js?v=20261217160714';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -847,7 +847,7 @@ function itemView_(S, pid, iid) {
   if (weapon) {
     const verb = k.t === 'gun' ? 'shoot' : k.t === 'blade' ? 'stab' : k.t === 'bind' ? 'strangle' : 'hit';
     const vn = { shoot: '쏜다', stab: '찌른다', hit: '내려친다', strangle: '목을 조른다' }[verb];
-    if (partnerUsable) v.acts.push(A(`${qn}에게 사용 — ${vn}`, { t: 'usePartner', iid, verb }, 0.5, { warn: true, needPart: incap(o2), note: incap(o2) ? null : '상대에게 묻습니다' }));
+    if (partnerUsable) v.acts.push(A(`${qn}에게 사용 — ${vn}`, { t: 'usePartner', iid, verb }, 0.5, { warn: incap(o2) ? true : null, needPart: incap(o2), note: incap(o2) ? null : '상대에게 묻습니다' })); // 상대에게 묻는 건 확인 창 생략, 못 움직이는 상대에게 바로 쓸 때만 확인
     if (verb !== 'strangle') v.acts.push(A(`나에게 사용 — ${vn}`, { t: 'useSelf', iid, verb }, 0.5, { warn: true, needPart: true }));
     if (k.cut) {
       if (partnerUsable) v.acts.push(A(`${qn}의 신체를 자른다`, { t: 'usePartner', iid, verb: 'cut' }, 3, { warn: true, needPart: incap(o2), cut: true }));
@@ -904,7 +904,7 @@ function partnerView_(S, pid) {
   const atk = [], give = [], phys = [];
   for (const iid of p.inv) {
     const it = S.it[iid], k = K[it.k] || {};
-    if (['blade', 'blunt', 'gun'].includes(k.t) && !(k.t === 'gun' && it.broken)) atk.push(A(`${josa(itemName(S, iid, pid), '으로')} 공격`, { t: 'attack', iid }, 0.5, { warn: '묻지 않고 바로 공격합니다. 상대는 행운으로 피할 수 있습니다.', note: '바로 공격' }));
+    if (['blade', 'blunt', 'gun'].includes(k.t) && !(k.t === 'gun' && it.broken)) atk.push(A(`${josa(itemName(S, iid, pid), '으로')} 공격`, { t: 'attack', iid }, 0.5, { note: '바로 공격' })); // 확인 창 없이 바로
   }
   for (const iid of p.inv) give.push(A(`${itemName(S, iid, pid)} 넘기기`, { t: 'give', iid }, 0.3, { disabled: invFull(o2) ? '손이 가득 찼습니다' : null }));
   if (o2.broken && !o2.calmed) {
