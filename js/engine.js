@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261217114526';
+} from './data.js?v=20261217121401';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -29,7 +29,8 @@ export function josa(w, j) {
 }
 
 export const luckBonus = (lk) => (lk <= 3 ? -1 : lk <= 5 ? 0 : lk <= 7 ? 1 : lk <= 9 ? 2 : 3);
-const lb = (p) => luckBonus(p.lk) - Math.min(3, p.drunk || 0); // 취하면 다이스가 불리해진다
+let LB_SEEN = null; // 이번 행동에서 다이스를 굴린 사람 (중심 잃음 -1은 한 번 쓰면 사라진다)
+const lb = (p) => { if (p.offBal && LB_SEEN) LB_SEEN.add(p); return luckBonus(p.lk) - Math.min(3, p.drunk || 0) - (p.offBal ? 1 : 0); }; // 취하면 다이스가 불리해진다
 const d10 = () => ri(1, 10);
 
 // 표시용 이름 (기억방 반영)
@@ -845,7 +846,7 @@ function itemView_(S, pid, iid) {
   if (weapon) {
     const verb = k.t === 'gun' ? 'shoot' : k.t === 'blade' ? 'stab' : k.t === 'bind' ? 'strangle' : 'hit';
     const vn = { shoot: '쏜다', stab: '찌른다', hit: '내려친다', strangle: '목을 조른다' }[verb];
-    if (partnerUsable) v.acts.push(A(`${qn}에게 사용 — ${vn}`, { t: 'usePartner', iid, verb }, 0.5, { warn: true, needPart: incap(o2) }));
+    if (partnerUsable) v.acts.push(A(`${qn}에게 사용 — ${vn}`, { t: 'usePartner', iid, verb }, 0.5, { warn: true, needPart: incap(o2), note: incap(o2) ? null : '상대에게 묻습니다' }));
     if (verb !== 'strangle') v.acts.push(A(`나에게 사용 — ${vn}`, { t: 'useSelf', iid, verb }, 0.5, { warn: true, needPart: true }));
     if (k.cut) {
       if (partnerUsable) v.acts.push(A(`${qn}의 신체를 자른다`, { t: 'usePartner', iid, verb: 'cut' }, 3, { warn: true, needPart: incap(o2), cut: true }));
@@ -902,7 +903,7 @@ function partnerView_(S, pid) {
   const atk = [], give = [], phys = [];
   for (const iid of p.inv) {
     const it = S.it[iid], k = K[it.k] || {};
-    if (['blade', 'blunt', 'gun'].includes(k.t) && !(k.t === 'gun' && it.broken)) atk.push(A(`${josa(itemName(S, iid, pid), '으로')} 공격`, { t: 'attack', iid }, 0.5, { warn: true }));
+    if (['blade', 'blunt', 'gun'].includes(k.t) && !(k.t === 'gun' && it.broken)) atk.push(A(`${josa(itemName(S, iid, pid), '으로')} 공격`, { t: 'attack', iid }, 0.5, { warn: '묻지 않고 바로 공격합니다. 상대는 행운으로 피할 수 있습니다.', note: '바로 공격' }));
   }
   for (const iid of p.inv) give.push(A(`${itemName(S, iid, pid)} 넘기기`, { t: 'give', iid }, 0.3, { disabled: invFull(o2) ? '손이 가득 찼습니다' : null }));
   if (o2.broken && !o2.calmed) {
@@ -954,8 +955,11 @@ export function describePartner(S, pid) {
 export function reduce(S0, pid, a, now) {
   const S = norm(JSON.parse(JSON.stringify(S0)));
   const G = ctx(S, now);
+  LB_SEEN = new Set();
   try { handle(G, pid, a); }
   catch (e) { G.err = String(e && e.message || e); console.error(e); }
+  for (const q of LB_SEEN) q.offBal = 0;
+  LB_SEEN = null;
   const rd = G.S.round || 0;
   return { S: JSON.parse(JSON.stringify(G.S)), logs: G.logs.map((l) => ({ rd, ...l })), err: G.err };
 }
@@ -1903,11 +1907,29 @@ function useSelf(G, pid, a) {
   }
   return weaponHit(G, pid, pid, a.iid, a.verb, a.part);
 }
+// 상대를 눌러서 하는 공격: 묻지 않고 바로. 맞는 사람이 행운으로 자동 회피 판정
+const ATK_CD = 5000, DODGE_NEED = 7;
 function attack(G, pid, iid) {
   const S = G.S, p = S.p[pid], q = other(pid), t = S.p[q], it = S.it[iid], k = K[it.k];
   if (!active(t) || !p.inv.includes(iid)) return;
-  if (S.w.useSet.includes(iid)) S.w.used[iid] = q;
+  if (p.atkCd && G.now < p.atkCd) return (G.err = '아직 숨을 고르는 중이다. 바로 다시 휘두를 수 없다.');
   const verb = k.t === 'gun' ? 'shoot' : k.t === 'blade' ? 'stab' : 'hit';
+  if (k.t === 'gun' && (it.broken || !it.ammo)) return weaponHit(G, pid, q, iid, verb, randPart(t)); // 고장·빈 총은 그 자리에서 철컥
+  p.atkCd = G.now + ATK_CD;
+  const nm = itemName(S, iid, pid);
+  G.log(k.t === 'gun' ? `${josa(p.name, '이')} ${t.name}에게 ${josa(nm, '을')} 겨눴다.` : `${josa(p.name, '이')} ${t.name}에게 ${josa(nm, '을')} 휘둘렀다.`, { big: true });
+  if (!incap(t)) { // 자거나 묶이거나 붙잡힌 사람은 피할 수 없다
+    const r = d10(), b = lb(t), ok = r + b >= DODGE_NEED;
+    G.dice(`${t.name} 회피 판정 (행운): 1d10=${r}${fmtB(b)} → ${r + b} · ${ok ? '성공' : '실패'} (${DODGE_NEED} 이상)`); G.fx('dice');
+    if (ok) {
+      if (k.t === 'gun') { it.ammo--; G.fx('gun'); }
+      G.log(`${josa(t.name, '은')} ${p.name}의 공격을 회피했다.`);
+      G.log(`${josa(p.name, '은')} 중심을 잃었다. (다음 판정 -1)`);
+      p.offBal = 1; LB_SEEN && LB_SEEN.delete(p);
+      return spend(G, 0.5);
+    }
+  }
+  if (S.w.useSet.includes(iid)) S.w.used[iid] = q;
   return weaponHit(G, pid, q, iid, verb, randPart(t));
 }
 
