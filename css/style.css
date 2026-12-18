@@ -801,6 +801,12 @@ body[data-fx="low"] .corrBox .voil, body[data-fx="off"] .corrBox .voil { animati
 .rpSw.on i { transform: translateX(24px); background: #f4f5f6; }
 .rpDesc { padding: 0 4px 6px; }
 
-/* AI 사용 고지 */
-.ainote p{margin:4px 0 0;line-height:1.65;font-size:.92em}
-.ainote b{font-family:'JoseonBoldGothic',sans-serif;font-weight:normal}
+
+/* 크레딧 */
+.credits{text-align:center;padding:6px 0 4px;font-size:.88em;color:var(--mute)}
+.credits .ctitle{font-family:'OksuniSNostalgicHandwriting',sans-serif;font-size:1.5em;color:var(--ink);margin:0 0 14px;-webkit-text-stroke:0}
+.credits .crow{display:flex;justify-content:center;gap:10px;margin:5px 0}
+.credits .crow span:first-child{min-width:5.5em;text-align:right;opacity:.75}
+.credits .crow span:last-child{text-align:left;color:var(--ink);flex:0 1 auto}
+.credits .cnote{margin:16px 0 4px;font-size:.92em}
+.credits .ccopy{font-size:.85em;opacity:.7}
