@@ -808,5 +808,6 @@ body[data-fx="low"] .corrBox .voil, body[data-fx="off"] .corrBox .voil { animati
 .credits .crow{display:flex;justify-content:center;gap:10px;margin:5px 0}
 .credits .crow span:first-child{min-width:5.5em;text-align:right;opacity:.75}
 .credits .crow span:last-child{text-align:left;color:var(--ink);flex:0 1 auto}
-.credits .cnote{margin:16px 0 4px;font-size:.92em}
+.credits .chead{margin:14px 0 4px;color:var(--ink);font-family:'JoseonBoldGothic',sans-serif}
+.credits .cai{text-align:left;display:inline-block;margin:6px auto 10px;line-height:1.7}
 .credits .ccopy{font-size:.85em;opacity:.7}

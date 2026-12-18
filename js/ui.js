@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261219012659';
-import * as E from './engine.js?v=20261219012659';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261219012659';
-import * as MUS from './music.js?v=20261219012659';
-import { buildEndings } from './endings.js?v=20261219012659';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261219012659';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261219012659';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261219012659';
-import * as SND from './sound.js?v=20261219012659';
+import { Net } from './net.js?v=20261219013046';
+import * as E from './engine.js?v=20261219013046';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261219013046';
+import * as MUS from './music.js?v=20261219013046';
+import { buildEndings } from './endings.js?v=20261219013046';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261219013046';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261219013046';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261219013046';
+import * as SND from './sound.js?v=20261219013046';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -939,15 +939,20 @@ function openAiNote() {
     sheetHtml('크레딧', `<div class="credits">
       <div class="ctitle">XX하지 않으면 못 나가는 방</div>
       ${row('기획 · 설계', '@gimkimgim10')}
-      ${row('개발', 'Claude (Anthropic) · 생성형 AI')}
-      ${row('글꼴', '조선가는고딕 · 조선굵은고딕 · 그리운 옥순이')}
-      ${row('효과음', 'Pixabay')}
-      <div class="cnote" id="aiNum">이 게임의 코드는 생성형 AI로 작성되었습니다.</div>
+      <div class="chead">자료 출처</div>
+      ${row('글꼴', '조선가는고딕 · 조선굵은고딕 · 그리운 옥순이 (눈누)')}
+      ${row('효과음', '종이 찢는 소리 (Pixabay)')}
+      <div class="cai">
+        <div class="chead">[생성형 AI 사용 안내]</div>
+        <div>• 사용 도구: Claude Opus 5.5 (Anthropic)</div>
+        <div id="aiNum">• 활용 범위: 코드 전체, 게임 문장 일부 초안</div>
+        <div>• 기획 · 검수: @gimkimgim10</div>
+      </div>
       <div class="ccopy">© 2026 @gimkimgim10</div>
     </div>`);
     fetch('version.json?' + Date.now()).then((r) => r.json()).then((j) => {
       const el = document.getElementById('aiNum'); if (!el || !j.commits) return;
-      el.textContent = `이 게임의 코드는 생성형 AI로 작성되었습니다 · 커밋 ${j.commits} · ${Number(j.lines).toLocaleString()}줄`;
+      el.textContent = `• 활용 범위: 코드 전체(${Number(j.lines).toLocaleString()}줄), 게임 문장 일부 초안`;
     }).catch(() => {});
   });
 }
