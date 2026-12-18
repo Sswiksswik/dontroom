@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>0못방 — 진행 기록</title>
+<style>
+body{margin:0;background:#e4e7ea;color:#0a0c0e;font:15px/1.6 system-ui,sans-serif;word-break:keep-all}
+.w{max-width:720px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:20px;margin:0 0 4px}.m{color:#4f555b;font-size:13px}
+form{display:flex;gap:8px;margin:14px 0}input{flex:1;font:inherit;padding:10px 12px;border:0;border-radius:10px;text-transform:uppercase}
+button{font:inherit;border:0;border-radius:10px;padding:10px 16px;background:#0a0c0e;color:#fff}
+.l{background:rgb(255 255 255/.5);border-radius:12px;padding:12px 14px;margin-top:12px}
+.r{padding:3px 0;border-bottom:1px solid rgb(0 0 0/.05)}.r:last-child{border:0}
+.t{color:#6c737a;font-size:12px;margin-right:6px;font-variant-numeric:tabular-nums}
+.sys{color:#4f555b}.dice{color:#6c737a;font-size:13px}.chat{color:#9aa0a6;font-size:13px}
+</style></head><body><div class="w">
+<h1>진행 기록</h1>
+<div class="m">방 코드로 그 판의 진행(행동·사건·주사위·엔딩)만 봅니다. 대화 내용과 '나만 보이는' 문장은 보여 주지 않고, 대화가 오간 자리만 표시합니다.</div>
+<form id="f"><input id="c" maxlength="5" placeholder="방 코드 5자리"><button>보기</button></form>
+<div id="out"></div>
+</div>
+<script>
+const DB = 'https://dontroom-default-rtdb.asia-southeast1.firebasedatabase.app';
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const hm = (ts) => { const d = new Date(ts); return isNaN(d) ? '' : `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+async function show(code) {
+  const out = document.getElementById('out'); out.textContent = '불러오는 중…';
+  try {
+    const [st, lg] = await Promise.all([fetch(`${DB}/rooms/${code}/state.json`).then((r) => r.json()), fetch(`${DB}/rooms/${code}/log.json`).then((r) => r.json())]);
+    if (!st) { out.textContent = '그런 방이 없습니다. (지워졌거나 코드가 다릅니다)'; return; }
+    const names = ['p1', 'p2'].map((q) => st.p && st.p[q] && st.p[q].name).filter(Boolean).join(' · ');
+    const L = Object.values(lg || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    let html = `<div class="l"><b>${esc(names || '(이름 없음)')}</b><div class="m">방 종류 ${esc(st.room && st.room.type || '-')} · ${esc(st.phase)} · ${esc(st.day || 0)}일째 · 만든 때 ${hm(st.created)}</div></div><div class="l">`;
+    let chatRun = 0;
+    const flush = () => { if (chatRun) { html += `<div class="r chat">(대화 ${chatRun}줄)</div>`; chatRun = 0; } };
+    for (const l of L) {
+      if (l.t === 'chat') { chatRun++; continue; }
+      if (!['act', 'sys', 'dice'].includes(l.t)) continue;
+      flush();
+      html += `<div class="r ${l.t}"><span class="t">${hm(l.ts)}</span>${esc(l.text)}</div>`;
+    }
+    flush();
+    out.innerHTML = html + '</div>';
+  } catch (e) { out.textContent = '불러오지 못했습니다: ' + e.message; }
+}
+document.getElementById('f').onsubmit = (e) => { e.preventDefault(); const c = document.getElementById('c').value.trim().toUpperCase(); if (/^[A-Z2-9]{5}$/.test(c)) { history.replaceState(null, '', '?room=' + c); show(c); } };
+const q = new URLSearchParams(location.search).get('room'); if (q) { document.getElementById('c').value = q; show(q.toUpperCase()); }
+</script></body></html>
