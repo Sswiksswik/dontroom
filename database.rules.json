@@ -7,12 +7,22 @@
         ".read": "$code.matches(/^[A-Z2-9]{5}$/)",
         ".write": "$code.matches(/^[A-Z2-9]{5}$/)",
         "avatar": {
-          "$pid": { ".validate": "newData.isString() && newData.val().length < 40000 && newData.val().beginsWith('data:image/')" }
+          "$pid": {
+            ".validate": "newData.isString() && newData.val().length < 40000 && newData.val().beginsWith('data:image/')"
+          }
         },
         "log": {
-          "$id": { ".validate": "newData.hasChildren(['t']) && (!newData.child('text').exists() || newData.child('text').val().length < 2000)" }
+          "$id": {
+            ".validate": "newData.hasChildren(['t']) && (!newData.child('text').exists() || newData.child('text').val().length < 2000)"
+          }
+        },
+        "at": {
+          ".validate": "newData.isNumber() && newData.val() <= now + 60000"
         }
-      }
+      },
+      ".indexOn": [
+        "at"
+      ]
     }
   }
 }

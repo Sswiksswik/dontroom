@@ -355,3 +355,9 @@ GitHub Pages(정적) + Firebase Realtime Database(실시간 중계). 각자 기�
 ## AI 사용 고지 (12/19)
 - (지금은 숨김: ui.js SHOW_CREDITS = false, 개발 마무리 뒤 켬) 메뉴(≡) → 크레딧: 제목 / 기획·설계 / 자료 출처(글꼴: 눈누, 효과음: Pixabay) / [생성형 AI 사용 안내] 사용 도구·활용 범위(코드 줄 수 자동)·기획 검수 / © 2026 @gimkimgim10.
 - 숫자(커밋 수, 코드 줄 수)는 tools/bump.sh가 배포 때마다 version.json에 적고, 화면이 그걸 읽어 표시한다.
+
+## 관리 (12/19)
+- 저장소는 공개 유지, 오픈소스 아님. README '이용 안내'에 복제·재배포·다른 주소 운영 금지와 이용 범위를 적음. 치트는 막지 않는다(지인용).
+- 검수 스크립트를 저장소로: tests/play.mjs(하네스), tests/rooms.mjs(방별 풀이). `node tests/rooms.mjs [방] [p1|p2]`.
+- 오래된 방 정리: 행동이 저장될 때마다(최대 1분에 한 번) rooms/{코드}/at 에 서버 시각을 적는다. worker.js가 매일 새벽 4시(한국)에 at이 3일 넘은 방을 최대 200개씩 지운다(만든 지 3일 안 된 방은 남김).
+  - 필요한 설정: Firebase 규칙에 rooms ".indexOn": ["at"] (database.rules.json), Cloudflare 워커 비밀 FIREBASE_SECRET(= Firebase 데이터베이스 비밀번호). 비밀이 없으면 아무것도 지우지 않는다.

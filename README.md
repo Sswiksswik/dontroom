@@ -26,3 +26,12 @@ database.rules.json Realtime Database 보안 규칙 (Firebase 콘솔 → 규칙 
 
 ## Firebase 규칙
 콘솔 → Realtime Database → 규칙 탭에 `database.rules.json` 내용을 붙여넣고 게시.
+
+## 검수
+- `node tests/rooms.mjs` — 방마다 화면에 뜨는 버튼만 눌러 처음부터 끝까지 진행하고, 두 사람 화면 문장을 출력한다. 방 하나만: `node tests/rooms.mjs kiss p1`. 수위·과정 RP: `RATING=15 RP=1 node tests/rooms.mjs sex`.
+- 출력 끝에 `문제:`가 나오면 그 부분을 확인한다.
+
+## 이용 안내
+- 지인끼리 플레이하기 위해 만든 게임이라 코드를 공개해 두었을 뿐, 오픈소스로 배포하는 것이 아닙니다.
+- 허락 없이 복제·재배포하거나 다른 주소에 올려 운영하지 말아 주세요.
+- 폭력, 죽음, 성적인 암시가 나옵니다. @gimkimgim10 계정의 2차 지인 페어까지만 플레이할 수 있습니다.

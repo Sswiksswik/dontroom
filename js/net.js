@@ -1,6 +1,6 @@
 // 네트워크: Firebase Realtime Database (기본) / 로컬(같은 브라우저 두 탭, ?local=1 테스트용)
-import { FIREBASE_CONFIG } from './config.js?v=20261219013424';
-import { reduce, norm, newRoomState } from './engine.js?v=20261219013424';
+import { FIREBASE_CONFIG } from './config.js?v=20261219014220';
+import { reduce, norm, newRoomState } from './engine.js?v=20261219014220';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -22,7 +22,8 @@ class FirebaseNet {
   now() { return Date.now() + (this.offset || 0); }
   r(path) { return this.d.ref(this.db, path); }
   async exists(code) { const s = await this.d.get(this.r(`rooms/${code}/state`)); return s.exists() ? s.val() : null; }
-  async create(code, state) { await this.d.set(this.r(`rooms/${code}/state`), state); }
+  async create(code, state) { await this.d.set(this.r(`rooms/${code}/state`), state); this.touch(code); }
+  touch(code) { this.d.set(this.r(`rooms/${code}/at`), this.d.serverTimestamp()).catch(() => {}); } // 마지막으로 움직인 때 (오래 안 쓴 방 정리용)
   async tx(code, fn) {
     let logs = [], err = null;
     const res = await this.d.runTransaction(this.r(`rooms/${code}/state`), (cur) => {
@@ -32,7 +33,7 @@ class FirebaseNet {
       if (out.abort) return undefined;
       return out.S;
     }, { applyLocally: true });
-    if (res.committed) for (const l of logs) await this.pushLog(code, l);
+    if (res.committed) { for (const l of logs) await this.pushLog(code, l); if (!this._tAt || Date.now() - this._tAt > 60000) { this._tAt = Date.now(); this.touch(code); } }
     return { committed: res.committed, err, logs };
   }
   async pushLog(code, entry) { await this.d.push(this.r(`rooms/${code}/log`), clean(entry)); }

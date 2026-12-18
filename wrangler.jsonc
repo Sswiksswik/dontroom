@@ -1,6 +1,8 @@
 {
-  // Cloudflare Workers 정적 배포 설정 (빌드 없음, 저장소 파일을 그대로 서빙)
+  // Cloudflare Workers 배포 설정 (빌드 없음, 저장소 파일을 그대로 서빙 + 하루 한 번 오래된 방 정리)
   "name": "cantroom",
+  "main": "worker.js",
   "compatibility_date": "2025-12-01",
-  "assets": { "directory": "./", "not_found_handling": "single-page-application" }
+  "assets": { "directory": "./", "binding": "ASSETS", "not_found_handling": "single-page-application" },
+  "triggers": { "crons": ["0 19 * * *"] } // 매일 새벽 4시(한국 시간)
 }
