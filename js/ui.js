@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261217165039';
-import * as E from './engine.js?v=20261217165039';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261217165039';
-import * as MUS from './music.js?v=20261217165039';
-import { buildEndings } from './endings.js?v=20261217165039';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261217165039';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261217165039';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261217165039';
-import * as SND from './sound.js?v=20261217165039';
+import { Net } from './net.js?v=20261219012458';
+import * as E from './engine.js?v=20261219012458';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261219012458';
+import * as MUS from './music.js?v=20261219012458';
+import { buildEndings } from './endings.js?v=20261219012458';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261219012458';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261219012458';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261219012458';
+import * as SND from './sound.js?v=20261219012458';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -926,7 +926,26 @@ function openMenu() {
       <div><div class="small muted" style="margin-bottom:6px">화면 효과 <span style="opacity:.75">· 노이즈, 깜빡임, 흔들림, 가장자리 어두워짐</span></div><div class="seg">${[['on', '켜기'], ['low', '줄이기'], ['off', '끄기']].map(([k, n]) => `<button type="button" class="mini${fxNow() === k ? ' on' : ''}" data-k="${hk('sh', () => { setFx(k); openMenu(); })}">${n}</button>`).join('')}</div></div>
       <button class="btn" data-k="${hk('sh', exportLog)}">로그 저장 (txt)</button>
       <button class="btn" data-k="${hk('sh', () => copy(linkFor(U.code)))}">초대 링크 복사 (재접속용)</button>
+      <button class="btn" data-k="${hk('sh', openAiNote)}">AI 사용 고지</button>
       <div class="small muted">방 코드 ${esc(U.code)} · ${U.pid === 'p1' ? '방장' : '참가자'}</div></div>`);
+  });
+}
+
+// AI 사용 고지: 숫자는 배포할 때 tools/bump.sh가 version.json에 적는다
+function openAiNote() {
+  openSheet(() => {
+    resetH('sa');
+    sheetHtml('AI 사용 고지', `<div class="stack ainote">
+      <p>이 게임은 생성형 AI(Anthropic의 Claude)를 써서 만들었습니다.</p>
+      <div><b>사람이 한 일</b><p>기획, 방 조건과 규칙 설계, 화면과 연출 방향, 엔딩 문장, 플레이 테스트. 무엇을 넣고 뺄지는 모두 제작자(@gimkimgim10)가 정했습니다.</p></div>
+      <div><b>AI가 한 일</b><p>코드 전부(게임 엔진, 화면, 평면도 그림, 화면 효과, 배경음악과 효과음을 만드는 코드), 게임 속 문장 초안 상당수(사건, TV, 책, 직업·장소 목록 등), 버그 검수와 자동 테스트.</p></div>
+      <div><b>얼마나</b><p id="aiNum">코드는 처음부터 끝까지 AI가 작성했습니다.</p></div>
+      <div><b>AI를 쓰지 않은 것</b><p>글꼴: 조선가는고딕, 조선굵은고딕, 그리운 옥순이(눈누 무료 글꼴). 종이 찢는 소리: Pixabay. 이미지 생성 AI는 쓰지 않았고, 그림은 모두 코드로 그렸습니다.</p></div>
+    </div>`);
+    fetch('version.json?' + Date.now()).then((r) => r.json()).then((j) => {
+      const el = document.getElementById('aiNum'); if (!el || !j.commits) return;
+      el.textContent = `코드는 처음부터 끝까지 AI가 작성했습니다. 고친 횟수(커밋) ${j.commits}번, 코드 ${Number(j.lines).toLocaleString()}줄 · 2026년 12월 15일부터.`;
+    }).catch(() => {});
   });
 }
 

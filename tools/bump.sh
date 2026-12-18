@@ -3,5 +3,7 @@
 V=$(date +%Y%m%d%H%M%S)
 cd "$(dirname "$0")/.."
 sed -i -E "s#(\.(js|css))\?v=[0-9]+#\1?v=$V#g" index.html music.html js/*.js
-printf '{"v":"%s"}\n' "$V" > version.json
+C=$(( $(git rev-list --count HEAD 2>/dev/null || echo 0) + 1 )) # 이번 커밋까지 센 수 (AI 사용 고지에 표시)
+L=$(cat js/*.js css/*.css index.html music.html | wc -l | tr -d ' ')
+printf '{"v":"%s","commits":%s,"lines":%s}\n' "$V" "$C" "$L" > version.json
 echo "version $V"

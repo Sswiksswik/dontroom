@@ -800,3 +800,7 @@ body[data-fx="low"] .corrBox .voil, body[data-fx="off"] .corrBox .voil { animati
 .rpSw.on { background: #16181b; }
 .rpSw.on i { transform: translateX(24px); background: #f4f5f6; }
 .rpDesc { padding: 0 4px 6px; }
+
+/* AI 사용 고지 */
+.ainote p{margin:4px 0 0;line-height:1.65;font-size:.92em}
+.ainote b{font-family:'JoseonBoldGothic',sans-serif;font-weight:normal}
