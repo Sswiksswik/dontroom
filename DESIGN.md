@@ -361,3 +361,7 @@ GitHub Pages(정적) + Firebase Realtime Database(실시간 중계). 각자 기�
 - 검수 스크립트를 저장소로: tests/play.mjs(하네스), tests/rooms.mjs(방별 풀이). `node tests/rooms.mjs [방] [p1|p2]`.
 - 오래된 방 정리: 행동이 저장될 때마다(최대 1분에 한 번) rooms/{코드}/at 에 서버 시각을 적는다. worker.js가 매일 새벽 4시(한국)에 at이 3일 넘은 방을 최대 200개씩 지운다(만든 지 3일 안 된 방은 남김).
   - 필요한 설정: Firebase 규칙에 rooms ".indexOn": ["at"] (database.rules.json), Cloudflare 워커 비밀 FIREBASE_SECRET(= Firebase 데이터베이스 비밀번호). 비밀이 없으면 아무것도 지우지 않는다.
+
+## 화장실 문 (12/19)
+- 평면도 화장실 벽 틈에 닫힌 문을 그림. 볼일 문장: "문을 잠그고 볼일을 봤다."
+- 게임 문장 검수표(Sheets, https://claude.ai/artifact/E89aAhXJ2UeL1QUVFmCi1L): 지금 문장/고칠 문장. 사용자가 고친 뒤 "반영해 줘"라고 하면 고칠 문장이 채워진 줄만 코드에 반영.

@@ -6,7 +6,7 @@ import {
   K, PARTS, PART_KEYS, SMALL_PARTS, C, INV_MAX, DAY_MIN, REQ_SEC, ROOMS, ROOM_KEYS, DIFF_SETS, BETRAY_OPTS, MEMORIES,
   TV, TV_MP, WINDOW, WINDOW_NIGHT, WALK, PHONE_RX, READS, RADIO, RECIPES, dishName, DOOR_TXT, WINDOW_STURDY, BLADES, STAB_BLADES, BLUNTS, GUNS, BOMBS,
   RATINGS, ROOM_RATING, DIFF_R15, DIFF_R19,
-} from './data.js?v=20261219014220';
+} from './data.js?v=20261219033519';
 
 // ── 유틸 ────────────────────────────────────────────────────────────
 export const PIDS = ['p1', 'p2'];
@@ -1107,7 +1107,7 @@ function handle(G, pid, a) {
       G.priv(pid, '물을 마셨다. 쇠 맛이 난다.'); return spend(G, 1);
     }
     case 'wash': addMp(G, p, 9, 'wash'); G.log(`${josa(me, '이')} 씻었다.`); return spend(G, 3);
-    case 'toilet': addMp(G, p, 3, 'toilet'); G.priv(pid, '볼일을 봤다. 문을 잠그는 습관이 남아 있다. 잠글 문도 없는데.'); return spend(G, 1);
+    case 'toilet': addMp(G, p, 3, 'toilet'); G.priv(pid, '문을 잠그고 볼일을 봤다.'); return spend(G, 1);
     case 'bedRest': addMp(G, p, 5, 'bedrest'); G.priv(pid, '천장을 보고 누웠다. 형광등 소리가 웅웅거린다.'); return spend(G, 3);
     case 'sofaRest': addMp(G, p, 5, 'sofa'); G.priv(pid, '소파에 몸을 묻었다. 아주 잠깐 아무 생각도 들지 않았다.'); return spend(G, 2);
     case 'readShelf': case 'read': return readBook(G, pid, a.iid || pick(S.w.shelf));

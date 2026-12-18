@@ -74,6 +74,8 @@ export function isoPlan(o) {
   const it = [];
   for (const g of SEG) it.push([g[0] + g[1] + g[2] + g[3], wallBox(g[0], g[1], g[2], g[3], WH, t.neu)]);
   for (const f of FURN) it.push([2 * f[0] + f[2] + 2 * f[1] + f[3], box(...f, t.neu)]);
+  // 화장실 문 (거실 쪽 벽 틈에 닫힌 문)
+  it.push([216, box(38.7, 64.2, 0.6, 9.6, 12, mix(t.neu, t.acc, 0.3))]);
   // 현관문 (열리면 밝게)
   it.push([160, pl([P(80, 3.85), P(90, 3.85), P(90, 3.85, 12), P(80, 3.85, 12)], o.open ? mix(t.acc, '#ffffff', 0.55) : t.acc, np)]);
   it.sort((a, b) => a[0] - b[0]);
