@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261219013046';
-import * as E from './engine.js?v=20261219013046';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261219013046';
-import * as MUS from './music.js?v=20261219013046';
-import { buildEndings } from './endings.js?v=20261219013046';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261219013046';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261219013046';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261219013046';
-import * as SND from './sound.js?v=20261219013046';
+import { Net } from './net.js?v=20261219013424';
+import * as E from './engine.js?v=20261219013424';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261219013424';
+import * as MUS from './music.js?v=20261219013424';
+import { buildEndings } from './endings.js?v=20261219013424';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261219013424';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261219013424';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261219013424';
+import * as SND from './sound.js?v=20261219013424';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -926,12 +926,13 @@ function openMenu() {
       <div><div class="small muted" style="margin-bottom:6px">화면 효과 <span style="opacity:.75">· 노이즈, 깜빡임, 흔들림, 가장자리 어두워짐</span></div><div class="seg">${[['on', '켜기'], ['low', '줄이기'], ['off', '끄기']].map(([k, n]) => `<button type="button" class="mini${fxNow() === k ? ' on' : ''}" data-k="${hk('sh', () => { setFx(k); openMenu(); })}">${n}</button>`).join('')}</div></div>
       <button class="btn" data-k="${hk('sh', exportLog)}">로그 저장 (txt)</button>
       <button class="btn" data-k="${hk('sh', () => copy(linkFor(U.code)))}">초대 링크 복사 (재접속용)</button>
-      <button class="btn" data-k="${hk('sh', openAiNote)}">크레딧</button>
+      ${SHOW_CREDITS ? `<button class="btn" data-k="${hk('sh', openAiNote)}">크레딧</button>` : ''}
       <div class="small muted">방 코드 ${esc(U.code)} · ${U.pid === 'p1' ? '방장' : '참가자'}</div></div>`);
   });
 }
 
 // AI 사용 고지: 숫자는 배포할 때 tools/bump.sh가 version.json에 적는다
+const SHOW_CREDITS = false; // 개발 마무리 뒤에 켠다
 function openAiNote() {
   openSheet(() => {
     resetH('sa');
