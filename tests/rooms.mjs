@@ -60,8 +60,8 @@ const R = {
     T.tr.p1.push('   (사용 ' + Object.keys(T.S.w.used).length + '/' + T.S.w.useSet.length + ')');
     finish(T);
   },
-  kill(T) { take(T, 'p1', /식칼/); for (let i = 0; i < 8 && T.S.p.p2.alive; i++) { T.do('p1', /도현에게 사용 — 찌른다/); if (T.S.req) T.answer('p2', 'accept'); } finish(T); },
-  stab(T) { take(T, 'p1', /^liv\/테이블/); T.do('p1', /도현에게 사용 — 찌른다/); if (T.S.req) T.answer('p2', 'accept'); finish(T); },
+  kill(T) { take(T, 'p1', /식칼/); for (let i = 0; i < 8 && T.S.p.p2.alive; i++) { T.do('p1', /도현에게 사용: 찌른다/); if (T.S.req) T.answer('p2', 'accept'); } finish(T); },
+  stab(T) { take(T, 'p1', /^liv\/테이블/); T.do('p1', /도현에게 사용: 찌른다/); if (T.S.req) T.answer('p2', 'accept'); finish(T); },
   wound(T) { const n = T.S.room.n; T.tr.p1.push(`  (목표 ${n}개)`); take(T, 'p1', /^liv\/테이블/); for (let i = 0; i < n + 1 && T.S.p.p2.alive && !T.S.w.cond; i++) { T.do('p1', /도현에게 사용/); if (T.S.req) T.answer('p2', 'accept'); } finish(T); },
   meat(T) {
     const n = T.S.room.n; T.tr.p1.push(`  (목표 ${n}kg)`);
@@ -73,7 +73,7 @@ const R = {
   mad(T) { T.S.p.p1.mp = 1; T.S.p.p1.did.mindRoll = 1; for (let i = 0; i < 4 && !T.S.w.f.mad; i++) T.do('p1', /^보기$/, {}, /^liv\/텔레비전/); finish(T, 2); },
   betray(T) {
     const A = T.S.room.A, B = A === 'p1' ? 'p2' : 'p1'; T.raw(A, { t: 'betrayPick', opt: 'unhurt' }); T.tr[A].push('  (배신 조건: 내가 다치지 않는 것)');
-    take(T, B, /식칼/); T.do(B, new RegExp(`${T.nm(A)}에게 사용 — 찌른다`)); if (T.S.req) T.answer(A, 'accept');
+    take(T, B, /식칼/); T.do(B, new RegExp(`${T.nm(A)}에게 사용: 찌른다`)); if (T.S.req) T.answer(A, 'accept');
     finish(T);
   },
   diff(T) {
@@ -82,8 +82,8 @@ const R = {
     if (R.truth === 'a') {
       const go = { door: () => { T.sleep(); T.sleep(); for (let i = 0; i < 12 && !T.S.w.doorBroken; i++) T.do(A, /^부수기$/, {}, /^door/); },
         win: () => { T.sleep(); for (let i = 0; i < 12 && !T.S.w.winBroken; i++) T.do(A, /창문 부수기/, {}, /창문/); },
-        kill: () => { take(T, A, /식칼/); for (let i = 0; i < 8 && T.S.p[B].alive; i++) { T.do(A, /에게 사용 — 찌른다/); if (T.S.req) T.answer(B, 'accept'); } },
-        blood: () => { take(T, A, /식칼/); T.do(A, /나에게 사용 — 찌른다/); },
+        kill: () => { take(T, A, /식칼/); for (let i = 0; i < 8 && T.S.p[B].alive; i++) { T.do(A, /에게 사용: 찌른다/); if (T.S.req) T.answer(B, 'accept'); } },
+        blood: () => { take(T, A, /식칼/); T.do(A, /나에게 사용: 찌른다/); },
         cut: () => { take(T, A, /식칼/); T.do(A, /내 신체를 자른다/, { part: 'lhand' }); if (T.S.scene) T.raw(A, { t: 'sceneEnd' }); },
         bind: () => { take(T, A, /밧줄/); T.do(A, /싸우기|제압/); T.do(A, /묶는다/); },
         kiss: () => T.do(A, /^키스$/),

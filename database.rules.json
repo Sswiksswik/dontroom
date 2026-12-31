@@ -23,6 +23,13 @@
       ".indexOn": [
         "at"
       ]
+    },
+    "roomAt": {
+      ".indexOn": ".value",
+      "$code": {
+        ".write": "$code.matches(/^[A-Z2-9]{5}$/)",
+        ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+      }
     }
   }
 }

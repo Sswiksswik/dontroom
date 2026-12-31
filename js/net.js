@@ -1,6 +1,6 @@
 // 네트워크: Firebase Realtime Database (기본) / 로컬(같은 브라우저 두 탭, ?local=1 테스트용)
-import { FIREBASE_CONFIG } from './config.js?v=20261219033519';
-import { reduce, norm, newRoomState } from './engine.js?v=20261219033519';
+import { FIREBASE_CONFIG } from './config.js?v=20261231173510';
+import { reduce, norm, newRoomState } from './engine.js?v=20261231173510';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -23,7 +23,9 @@ class FirebaseNet {
   r(path) { return this.d.ref(this.db, path); }
   async exists(code) { const s = await this.d.get(this.r(`rooms/${code}/state`)); return s.exists() ? s.val() : null; }
   async create(code, state) { await this.d.set(this.r(`rooms/${code}/state`), state); this.touch(code); }
-  touch(code) { this.d.set(this.r(`rooms/${code}/at`), this.d.serverTimestamp()).catch(() => {}); } // 마지막으로 움직인 때 (오래 안 쓴 방 정리용)
+  // 마지막으로 움직인 때 (오래 안 쓴 방 정리용): 방 안과, 정리 워커가 가볍게 읽는 roomAt 두 군데에 같이 적는다
+  touch(code) { const t = this.d.serverTimestamp(); this.d.update(this.r('/'), { [`rooms/${code}/at`]: t, [`roomAt/${code}`]: t }).catch(() => {}); }
+  touchSoon(code) { if (!this._tAt || Date.now() - this._tAt > 60000) { this._tAt = Date.now(); this.touch(code); } }
   async tx(code, fn) {
     let logs = [], err = null;
     const res = await this.d.runTransaction(this.r(`rooms/${code}/state`), (cur) => {
@@ -33,10 +35,10 @@ class FirebaseNet {
       if (out.abort) return undefined;
       return out.S;
     }, { applyLocally: true });
-    if (res.committed) { for (const l of logs) await this.pushLog(code, l); if (!this._tAt || Date.now() - this._tAt > 60000) { this._tAt = Date.now(); this.touch(code); } }
+    if (res.committed) { for (const l of logs) { try { await this.pushLog(code, l); } catch { try { await this.pushLog(code, l); } catch (e) { console.error('문장 저장 실패', e); } } } this.touchSoon(code); }
     return { committed: res.committed, err, logs };
   }
-  async pushLog(code, entry) { await this.d.push(this.r(`rooms/${code}/log`), clean(entry)); }
+  async pushLog(code, entry) { const c = clean(entry); if (typeof c.text === 'string' && c.text.length > 1900) c.text = c.text.slice(0, 1900); await this.d.push(this.r(`rooms/${code}/log`), c); }
   watch(code, onState, onLog) {
     const u1 = this.d.onValue(this.r(`rooms/${code}/state`), (s) => onState(s.val() ? norm(s.val()) : null));
     const u2 = this.d.onChildAdded(this.r(`rooms/${code}/log`), (s) => onLog(s.key, s.val()));
@@ -150,7 +152,7 @@ export class Net {
       });
     } catch (e) { console.error(e); return { committed: false, err: '저장하지 못했습니다: ' + (e && e.message || e) }; }
   }
-  chat(code, entry) { return this.impl.pushLog(code, { ...entry, ts: this.now() }); }
+  chat(code, entry) { if (this.impl.touchSoon) this.impl.touchSoon(code); return this.impl.pushLog(code, { ...entry, ts: this.now() }); }
   watch(code, onState, onLog) { return this.impl.watch(code, onState, onLog); }
   presence(code, pid) { this.impl.presence(code, pid); }
   watchPresence(code, cb) { return this.impl.watchPresence(code, cb); }

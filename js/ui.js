@@ -1,13 +1,13 @@
 // 0못방 — 화면
-import { Net } from './net.js?v=20261219033519';
-import * as E from './engine.js?v=20261219033519';
-import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261219033519';
-import * as MUS from './music.js?v=20261219033519';
-import { buildEndings } from './endings.js?v=20261219033519';
-import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261219033519';
-import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261219033519';
-import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261219033519';
-import * as SND from './sound.js?v=20261219033519';
+import { Net } from './net.js?v=20261231173510';
+import * as E from './engine.js?v=20261231173510';
+import { ROOMS, ROOM_KEYS, PARTS, PART_KEYS, BETRAY_OPTS, K, DAY_MIN, REQ_SEC, INV_MAX, RELS, NAMES, SURNAMES, JOBS, ORIGINS, TIPS, WALK, RATINGS, ROOM_RATING, RATING_INFO, ratingWarns, isLoveConfession, catOf, CAT_NAME } from './data.js?v=20261231173510';
+import * as MUS from './music.js?v=20261231173510';
+import { buildEndings } from './endings.js?v=20261231173510';
+import { isoPlan, ISO_SPOT, P as isoP } from './iso.js?v=20261231173510';
+import { titlePaper, fitPaper, prepRip, tear, XX_WORDS } from './title.js?v=20261231173510';
+import { corridorSvg, corrDelta, COR, cP } from './corridor.js?v=20261231173510';
+import * as SND from './sound.js?v=20261231173510';
 
 const qs = new URLSearchParams(location.search);
 const DEV = qs.has('dev');
@@ -107,7 +107,7 @@ function renderTitle(invite) {
     <div class="coldFoot">
       <label class="ctog"><input type="checkbox" id="optStats" checked><span>상대 수치 공개<small>끄면 체력·멘탈이 숫자 대신 묘사로만 보입니다</small></span></label>
       ${DEV ? `<label class="ctog"><input type="checkbox" id="optFast" checked><span>하루 1분 (테스트)</span></label><select id="optForce" class="cforce"><option value="">방 무작위 (테스트)</option>${opts}</select>` : ''}
-      <div class="cwarn">폭력, 죽음, 성적인 암시가 나옵니다. @gimkimgim10 계정의 2차 지인 페어까지만 플레이 가능합니다. · <a href="music.html" target="_blank">배경음악만 듣기</a></div>
+      <div class="cwarn">폭력, 죽음, 자해, 성적인 암시가 나옵니다. @gimkimgim10 계정의 2차 지인 페어까지만 플레이 가능합니다. · <a href="music.html" target="_blank">배경음악만 듣기</a></div>
     </div>
   </div>`;
   const box = $('#cold');
@@ -245,7 +245,7 @@ function renderProfile() {
           <div class="photoRow"><div id="pPhotoPrev">${d.avatar ? `<div class="av big img"><img src="${d.avatar}" alt=""></div>` : `<div class="av big">${esc((d.pName || '?')[0])}</div>`}</div>
           <label class="mini" style="cursor:pointer">사진 고르기<input id="pPhoto" type="file" accept="image/*" hidden></label>
           ${d.avatar ? `<button type="button" class="mini" data-k="${hk('main', () => { U.draft.avatar = null; U.mainKey = null; renderProfile(); })}">빼기</button>` : ''}</div></div>
-        <div class="field"><label>이름</label><div class="inrow"><input id="pName" placeholder="예: 서윤" value="${esc(d.pName || '')}"><button type="button" class="mini dice" aria-label="무작위" title="무작위" data-k="${hk('main', randName)}">${DICE}</button></div></div>
+        <div class="field"><label>이름</label><div class="inrow"><input id="pName" maxlength="20" placeholder="예: 서윤" value="${esc(d.pName || '')}"><button type="button" class="mini dice" aria-label="무작위" title="무작위" data-k="${hk('main', randName)}">${DICE}</button></div></div>
 
         <div class="row2">${rf('pAge', '나이', '20~110', 'number', 'min="20" max="110" inputmode="numeric"')}${rf('pJob', '직업', '예: 편의점 파트타임 직원')}</div>
         <div class="row2">${rf('pH', '키 (cm)', '130~220', 'number', 'min="130" max="220" inputmode="decimal"')}${rf('pKg', '몸무게 (kg)', '30~200', 'number', 'min="30" max="200" inputmode="decimal"')}</div>
@@ -575,14 +575,15 @@ function setTab(id) {
 // 방 뷰
 function notices() {
   const p = me(), S = U.S, out = [];
-  if (!p.alive) out.push(`<div class="notice warn">당신은 죽었습니다. 대화는 1분에 한 번, 30자까지 남길 수 있습니다. 말은 끊겨서 띄엄띄엄 들립니다.</div>`);
-  else if (p.out) out.push(`<div class="notice">당신은 방을 나왔다. ${p.out.via === 'window' ? '하얀 공간을 걷고 있습니다.' : ''} 남은 사람을 지켜볼 수 있습니다.</div>`);
+  if (!p.alive) out.push(`<div class="notice warn">죽었습니다. 대화는 1분에 한 번, 30자까지 남길 수 있습니다. 말은 끊겨서 띄엄띄엄 들립니다.</div>`);
+  else if (p.out) out.push(`<div class="notice">방을 나왔습니다. ${p.out.via === 'window' ? '하얀 공간을 걷고 있습니다.' : ''} 남은 사람을 지켜볼 수 있습니다.</div>`);
   else if (S.w.f.refused && S.w.f.refused.by === E.other(U.pid) && S.w.f.refused.day === S.day && E.active(pt()) && !pt().sleep && !S.scene && !E.heldBy(S, p)) {
     const fa = { label: '억지로 한다', a: { t: 'phys', kind: 'force' }, warn: true };
     out.push(`<div class="notice">${esc(E.josa(nm(E.other(U.pid)), '이'))} 거절했다. <button class="mini warn" data-k="${hk('rv', () => doAct(fa))}">억지로 한다</button></div>`);
   }
   else if (E.heldBy(S, p)) out.push(`<div class="notice warn">붙잡혀 있다. ${esc(E.josa(nm(p.subdued.by), '이'))} 놓아줄 때까지 움직일 수 없다. 대화는 할 수 있다. ${p.subdued.tried ? '<span class="muted">(뿌리치기 실패)</span>' : `<button class="mini warn" data-k="${hk('rv', () => doAct({ label: '뿌리친다', a: { t: 'shakeOff' }, warn: true }))}">뿌리친다</button>`}</div>`);
   else {
+    if (E.canQuit(S, U.pid)) { const qa = { label: '모든 것을 그만둔다', a: { t: 'quitAll' }, warn: true, yes: '좋은 생각이다.', no: '재고한다.' }; out.push(`<div class="notice"><button class="mini warn" data-k="${hk('rv', () => doAct(qa))}">모든 것을 그만둔다</button></div>`); }
     if (p.broken) out.push(`<div class="notice warn">정신이 무너졌습니다. 더 이상 행동을 고를 수 없습니다. 대화만 할 수 있습니다.</div>`);
     if (p.sleep) {
       if (p.sedated || p.calmed) { const M = (U.S.day - 1) * DAY_MIN + E.gameMinute(U.S, U.net.now()); const left = p.wakeAt ? Math.max(0, Math.ceil(p.wakeAt - M)) : null; out.push(`<div class="notice">약 기운에 깊이 잠들어 있다.${left != null ? ` 약 ${left}분 뒤 깹니다.` : ''} 말을 할 수 없습니다.</div>`); }
@@ -1007,8 +1008,8 @@ function renderModal() {
   if (U.confirm) {
     const { a, fn } = U.confirm;
     html = `<div class="mt">${esc(a.label)}</div><div class="muted">${typeof a.warn === 'string' ? esc(a.warn) : '정말 할까요?'}</div>
-      <button class="btn warn" data-k="${hk('md', () => { U.confirm = null; renderModal(); fn(); })}">한다</button>
-      <button class="btn ghost" data-k="${hk('md', () => { U.confirm = null; renderModal(); })}">그만둔다</button>`;
+      <button class="btn warn" data-k="${hk('md', () => { U.confirm = null; renderModal(); fn(); })}">${esc(a.yes || '한다')}</button>
+      <button class="btn ghost" data-k="${hk('md', () => { U.confirm = null; renderModal(); })}">${esc(a.no || '그만둔다')}</button>`;
   } else if (S.req && S.req.to === U.pid && S.req.kind === 'pick' && E.active(p)) {
     const r = S.req, t = S.p[r.from], rk = S.it[r.iid] && K[S.it[r.iid].k];
     const smallOnly = r.verb === 'cut' && rk && !rk.cut;
@@ -1201,7 +1202,7 @@ function scrollRp() { const b = $('#rpLog'); b.scrollTop = b.scrollHeight; }
 
 function exportLog() {
   const S = U.S;
-  const lines = [`0못방 — ${E.bannerFor(S, U.pid)}`, `${S.p.p1.name} / ${S.p.p2.name} (${S.opts.rel || ''})`, ''];
+  const lines = [`0못방 - ${E.bannerFor(S, U.pid)}`, `${S.p.p1.name} / ${S.p.p2.name} (${S.opts.rel || ''})`, ''];
   for (const l of U.logs) {
     if (l.t === 'chat') lines.push(`${l.dead ? '(죽은 자) ' : ''}${l.name}: ${l.text}`);
     else if (l.t === 'day') lines.push('', `── ${l.text} ──`);
@@ -1289,7 +1290,7 @@ function renderEnd() {
 function diffReveal(S) {
   const R = S.room; if (R.type !== 'diff' || !R.truth) return '';
   const A = R.A, B = E.other(A), ba = E.bannerFor(S, A), bb = E.bannerFor(S, B);
-  const row = (pid, b, t) => `<div class="${t ? '' : 'muted'}">${esc(S.p[pid].name)}: 「${esc(b)}」 ${t ? '— <b>진짜</b>' : '— 거짓'}</div>`;
+  const row = (pid, b, t) => `<div class="${t ? '' : 'muted'}">${esc(S.p[pid].name)}: 「${esc(b)}」 ${t ? '<b>진짜</b>' : '거짓'}</div>`;
   return `<div class="card small stack">${row(A, ba, R.truth === 'a')}${row(B, bb, R.truth === 'b')}</div>`;
 }
 function timelineHtml() {
@@ -1325,6 +1326,7 @@ function playFx(name, l = {}) {
   if (name === 'dark') { /* 장면 화면이 어두워짐 — renderView 에서 처리 */ }
   if (name === 'lights') { document.body.classList.add('blackout'); if (U.S?.phase === 'play') renderView(); clearTimeout(playFx.bo); playFx.bo = setTimeout(() => { document.body.classList.remove('blackout'); if (U.S?.phase === 'play') renderView(); }, 8000); }
   if (name === 'fall') { const d = document.createElement('div'); d.className = 'fallbk'; fx.appendChild(d); setTimeout(() => d.classList.add('off'), 2600); setTimeout(() => d.remove(), 3600); }
+  if (name === 'quit') { const d = document.createElement('div'); d.className = 'dark quit'; fx.appendChild(d); requestAnimationFrame(() => d.classList.add('on')); setTimeout(() => d.classList.remove('on'), 3200); setTimeout(() => d.remove(), 4600); }
   if (name === 'death') { const d = document.createElement('div'); d.className = 'dark on'; fx.appendChild(d); setTimeout(() => d.classList.remove('on'), 900); setTimeout(() => d.remove(), 2400); }
   if (name === 'day') { const d = document.createElement('div'); d.className = 'dayc'; d.textContent = `DAY ${U.S?.day || ''}`; fx.appendChild(d); requestAnimationFrame(() => d.classList.add('on')); setTimeout(() => d.classList.remove('on'), 1600); setTimeout(() => d.remove(), 2600); }
 }
